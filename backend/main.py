@@ -249,6 +249,18 @@ def get_next_number():
         return {"next_number": "INV/2025/001"}
     except: return {"next_number": "INV/2025/001"}
 
+# --- TAMBAHAN BARU: AUTO NUMBER PEMBELIAN ---
+@app.get("/purchases/next-number")
+def get_next_purchase_number():
+    try:
+        res = supabase.table("purchases").select("purchase_number").order("id", desc=True).limit(1).execute()
+        if not res.data: return {"next_number": "PUR/2025/001"}
+        parts = res.data[0]['purchase_number'].split('/')
+        if len(parts) == 3 and parts[2].isdigit(): 
+            return {"next_number": f"PUR/2025/{int(parts[2])+1:03d}"}
+        return {"next_number": "PUR/2025/001"}
+    except: return {"next_number": "PUR/2025/001"}
+
 @app.get("/reports/download")
 def download_excel(start_date: str, end_date: str):
     try:

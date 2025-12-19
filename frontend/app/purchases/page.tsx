@@ -4,7 +4,7 @@ import axios from "axios";
 import Link from "next/link";
 import { Plus, Trash2, Save, ArrowLeft, ShoppingCart } from "lucide-react";
 
-type Product = { id: number; name: string; cost_price: number }; // Pakai cost_price
+type Product = { id: number; name: string; cost_price: number };
 type Supplier = { id: number; name: string };
 type Account = { account_code: string; account_name: string };
 type Row = { product_id: string; qty: number; cost: number; subtotal: number };
@@ -30,7 +30,19 @@ export default function PurchasePage() {
       try {
         const pRes = await axios.get("http://localhost:8000/products");
         const sRes = await axios.get("http://localhost:8000/suppliers");
-        const aRes = await axios.get("http://localhost:8000/accounts"); // Untuk pilih bayar pakai apa
+        const aRes = await axios.get("http://localhost:8000/accounts");
+
+        // --- AMBIL NOMOR OTOMATIS DARI BACKEND ---
+        try {
+          const nRes = await axios.get(
+            "http://localhost:8000/purchases/next-number"
+          );
+          if (nRes.data.next_number) setPurchNumber(nRes.data.next_number);
+        } catch (e) {
+          console.log("Gagal ambil nomor otomatis");
+        }
+        // -----------------------------------------
+
         setProducts(pRes.data);
         setSuppliers(sRes.data);
         // Filter akun hanya tipe Asset (Kas/Bank) utk pembayaran
@@ -86,7 +98,8 @@ export default function PurchasePage() {
     try {
       await axios.post("http://localhost:8000/purchases", payload);
       alert("✅ Pembelian Berhasil! Stok Bertambah.");
-      setRows([{ product_id: "", qty: 1, cost: 0, subtotal: 0 }]);
+      // Refresh halaman atau reset form & ambil nomor baru
+      window.location.reload();
     } catch (error) {
       alert("Gagal menyimpan.");
     } finally {
@@ -148,13 +161,13 @@ export default function PurchasePage() {
             </div>
             <div>
               <label className="block text-sm font-semibold text-gray-600 mb-1">
-                No. Nota
+                No. Nota (Otomatis)
               </label>
               <input
                 type="text"
-                className="w-full border p-2 rounded"
+                className="w-full border p-2 rounded bg-gray-100"
                 value={purchNumber}
-                onChange={(e) => setPurchNumber(e.target.value)}
+                readOnly
               />
             </div>
             <div>
@@ -202,10 +215,12 @@ export default function PurchasePage() {
                   <td className="p-2">
                     <input
                       type="number"
+                      step="0.01" // Agar browser menampilkan panah desimal
                       className="w-full border p-2 rounded text-center"
                       value={row.qty}
                       onChange={(e) =>
-                        updateRow(idx, "qty", parseInt(e.target.value) || 0)
+                        // PERBAIKAN: Gunakan parseFloat agar bisa desimal (1.5)
+                        updateRow(idx, "qty", parseFloat(e.target.value) || 0)
                       }
                     />
                   </td>
