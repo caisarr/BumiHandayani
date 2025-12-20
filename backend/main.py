@@ -1,4 +1,5 @@
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import FastAPI, HTTPException, Query, Depends, status
+from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from pydantic import BaseModel
 from typing import List, Optional, Dict, Any
 from supabase import create_client, Client
@@ -32,7 +33,30 @@ if not url or not key:
 
 supabase: Client = create_client(url, key)
 
-app = FastAPI()
+# --- SECURITY SETUP ---
+security = HTTPBearer()
+
+def verify_token(credentials: HTTPAuthorizationCredentials = Depends(security)):
+    """Verifikasi Token JWT dari Supabase"""
+    token = credentials.credentials
+    try:
+        user = supabase.auth.get_user(token)
+        if not user:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Token tidak valid atau kadaluwarsa",
+                headers={"WWW-Authenticate": "Bearer"},
+            )
+        return user
+    except Exception as e:
+        logger.error(f"Auth Error: {e}")
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Gagal otentikasi",
+        )
+
+# Inisialisasi FastAPI dengan proteksi global (kecuali OPTIONS/CORS)
+app = FastAPI(dependencies=[Depends(verify_token)])
 
 app.add_middleware(
     CORSMiddleware,
@@ -214,6 +238,7 @@ def create_invoice(payload: InvoiceCreateSchema):
 @app.put("/invoices/{invoice_id}")
 def update_invoice(invoice_id: int, payload: InvoiceCreateSchema):
     try:
+        # NOTE: Implementasi Jurnal Pembalik disarankan di sini untuk keamanan audit
         old_items = supabase.table("invoice_items").select("*").eq("invoice_id", invoice_id).execute().data
         if not old_items: raise HTTPException(status_code=404, detail="Invoice tidak ditemukan")
 

@@ -1,6 +1,7 @@
 "use client";
+
 import { useState, useEffect } from "react";
-import { api } from "@/lib/axios";
+import { api } from "@/lib/axios"; // Pastikan path ini sesuai
 import {
   FileText,
   Download,
@@ -24,17 +25,67 @@ export default function ReportsPage() {
 
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(false);
+  const [downloading, setDownloading] = useState(false);
+
+  // --- FUNGSI PENCARI TOKEN (SUPABASE FRIENDLY) ---
+  const getToken = () => {
+    // 1. Coba ambil dari key "token" biasa (manual login)
+    let token = localStorage.getItem("token");
+
+    // 2. Jika kosong, coba cari format Supabase (sb-xxxx-auth-token)
+    if (!token) {
+      // Cari key yang berawalan "sb-" dan berakhiran "-auth-token"
+      const key = Object.keys(localStorage).find(
+        (k) => k.startsWith("sb-") && k.endsWith("-auth-token")
+      );
+      if (key) {
+        const sessionStr = localStorage.getItem(key);
+        if (sessionStr) {
+          try {
+            const session = JSON.parse(sessionStr);
+            token = session.access_token; // Ambil access_token dari dalam JSON
+          } catch (e) {
+            console.error("Gagal parsing session Supabase", e);
+          }
+        }
+      }
+    }
+    return token;
+  };
 
   const fetchReports = async () => {
+    const token = getToken();
+
+    // DEBUG: Cek di Console (F12) apakah tokennya ketemu?
+    console.log("DEBUG FETCH - Token yang dikirim:", token);
+
+    if (!token) {
+      console.warn("Token KOSONG. User mungkin belum login.");
+      return;
+    }
+
     setLoading(true);
     try {
-      const res = await api.get(
-        `/reports/view?start_date=${startDate}&end_date=${endDate}`
-      );
+      const res = await api.get("/reports/view", {
+        params: {
+          start_date: startDate,
+          end_date: endDate,
+        },
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+      console.log("Data berhasil diambil:", res.data);
       setData(res.data);
-    } catch (error) {
+    } catch (error: any) {
       console.error("Gagal ambil laporan:", error);
-      alert("Gagal memuat laporan. Cek backend.");
+
+      if (error.response?.status === 401) {
+        console.error(
+          "Token ditolak Backend (401). Jangan logout dulu, cek tokennya."
+        );
+        // alert("Sesi error (401), tapi saya tidak akan logout otomatis dulu agar bisa di-debug.");
+      }
     } finally {
       setLoading(false);
     }
@@ -44,13 +95,50 @@ export default function ReportsPage() {
     fetchReports();
   }, [startDate, endDate]);
 
-  const handleDownload = () => {
-    // Ambil base URL dari env atau default localhost
-    const baseUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
-    window.open(
-      `${baseUrl}/reports/download?start_date=${startDate}&end_date=${endDate}`,
-      "_blank"
-    );
+  const handleDownload = async () => {
+    const token = getToken();
+
+    if (!token) {
+      alert("Token tidak ditemukan! Silakan login ulang.");
+      return;
+    }
+
+    setDownloading(true);
+
+    try {
+      const response = await api.get("/reports/download", {
+        params: {
+          start_date: startDate,
+          end_date: endDate,
+        },
+        responseType: "blob",
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+
+      const url = window.URL.createObjectURL(new Blob([response.data]));
+      const link = document.createElement("a");
+      link.href = url;
+      link.setAttribute("download", `Laporan_${startDate}_${endDate}.xlsx`);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link); // Cara hapus paling aman
+      window.URL.revokeObjectURL(url);
+    } catch (error: any) {
+      console.error("Gagal download excel:", error);
+
+      if (error.response?.status === 401) {
+        alert("Gagal Download: 401 Unauthorized (Token Ditolak).");
+      } else if (error.response?.data instanceof Blob) {
+        const text = await error.response.data.text();
+        alert("Error Backend: " + text);
+      } else {
+        alert("Gagal mendownload laporan.");
+      }
+    } finally {
+      setDownloading(false);
+    }
   };
 
   const formatRp = (val: number) =>
@@ -99,14 +187,34 @@ export default function ReportsPage() {
                 className="text-sm outline-none font-medium text-slate-600"
               />
             </div>
+
             <button
               onClick={handleDownload}
-              className="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-md text-sm font-bold flex items-center gap-2 transition"
+              disabled={downloading}
+              className={`${
+                downloading
+                  ? "bg-slate-400 cursor-not-allowed"
+                  : "bg-green-600 hover:bg-green-700"
+              } text-white px-4 py-2 rounded-md text-sm font-bold flex items-center gap-2 transition`}
             >
-              <Download size={16} /> Excel
+              {downloading ? (
+                "Loading..."
+              ) : (
+                <>
+                  <Download size={16} /> Excel
+                </>
+              )}
             </button>
           </div>
         </div>
+
+        {/* LOG DEBUGGING: TAMPILKAN JIKA DATA KOSONG */}
+        {!data && !loading && (
+          <div className="bg-red-50 text-red-600 p-4 rounded mb-4 border border-red-200">
+            Data Kosong. Cek Console (F12) untuk melihat apakah Token terbaca
+            "null"?
+          </div>
+        )}
 
         {/* SUMMARY CARDS */}
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
@@ -148,11 +256,9 @@ export default function ReportsPage() {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
           {/* TABEL LABA RUGI */}
           <div className="bg-white rounded-xl shadow border border-slate-100 overflow-hidden">
+            {/* Header Tabel */}
             <div className="bg-blue-900 text-white px-6 py-4 flex justify-between items-center">
               <h3 className="font-bold">Laporan Laba Rugi</h3>
-              <span className="text-xs bg-blue-800 px-2 py-1 rounded">
-                Income Statement
-              </span>
             </div>
             <div className="p-6">
               {loading ? (
@@ -160,32 +266,21 @@ export default function ReportsPage() {
               ) : (
                 <table className="w-full text-sm">
                   <tbody className="divide-y divide-slate-50">
-                    {data?.laba_rugi?.map((row: any, idx: number) => {
-                      const isBold =
-                        row.Deskripsi.includes("TOTAL") ||
-                        row.Deskripsi.includes("LABA");
-                      const isResult = row.Deskripsi.includes("LABA BERSIH");
-                      return (
-                        <tr key={idx} className={isResult ? "bg-blue-50" : ""}>
-                          <td
-                            className={`py-3 ${
-                              isBold
-                                ? "font-bold text-slate-800"
-                                : "text-slate-600"
-                            }`}
-                          >
-                            {row.Deskripsi}
-                          </td>
-                          <td
-                            className={`py-3 text-right font-mono ${
-                              isBold ? "font-bold" : ""
-                            } ${isResult ? "text-blue-700 text-lg" : ""}`}
-                          >
-                            {formatRp(row.Jumlah)}
-                          </td>
-                        </tr>
-                      );
-                    })}
+                    {data?.laba_rugi?.map((row: any, idx: number) => (
+                      <tr
+                        key={idx}
+                        className={
+                          row.Deskripsi.includes("LABA BERSIH")
+                            ? "bg-blue-50"
+                            : ""
+                        }
+                      >
+                        <td className="py-3 text-slate-600">{row.Deskripsi}</td>
+                        <td className="py-3 text-right font-mono">
+                          {formatRp(row.Jumlah)}
+                        </td>
+                      </tr>
+                    ))}
                   </tbody>
                 </table>
               )}
@@ -196,9 +291,6 @@ export default function ReportsPage() {
           <div className="bg-white rounded-xl shadow border border-slate-100 overflow-hidden">
             <div className="bg-slate-800 text-white px-6 py-4 flex justify-between items-center">
               <h3 className="font-bold">Neraca Keuangan</h3>
-              <span className="text-xs bg-slate-700 px-2 py-1 rounded">
-                Balance Sheet
-              </span>
             </div>
             <div className="p-6">
               {loading ? (
@@ -206,29 +298,14 @@ export default function ReportsPage() {
               ) : (
                 <table className="w-full text-sm">
                   <tbody className="divide-y divide-slate-50">
-                    {data?.neraca?.map((row: any, idx: number) => {
-                      const isBold = row.Deskripsi.includes("TOTAL");
-                      return (
-                        <tr key={idx}>
-                          <td
-                            className={`py-3 ${
-                              isBold
-                                ? "font-bold text-slate-800"
-                                : "text-slate-600"
-                            }`}
-                          >
-                            {row.Deskripsi}
-                          </td>
-                          <td
-                            className={`py-3 text-right font-mono ${
-                              isBold ? "font-bold text-slate-900" : ""
-                            }`}
-                          >
-                            {formatRp(row.Jumlah)}
-                          </td>
-                        </tr>
-                      );
-                    })}
+                    {data?.neraca?.map((row: any, idx: number) => (
+                      <tr key={idx}>
+                        <td className="py-3 text-slate-600">{row.Deskripsi}</td>
+                        <td className="py-3 text-right font-mono">
+                          {formatRp(row.Jumlah)}
+                        </td>
+                      </tr>
+                    ))}
                   </tbody>
                 </table>
               )}
@@ -248,7 +325,6 @@ function Card({ title, value, icon, color, bg, loading }: any) {
       currency: "IDR",
       maximumFractionDigits: 0,
     }).format(val || 0);
-
   return (
     <div className="bg-white p-5 rounded-xl shadow-sm border border-slate-200 flex items-center gap-4 hover:shadow-md transition">
       <div className={`${bg} ${color} p-3 rounded-lg`}>{icon}</div>

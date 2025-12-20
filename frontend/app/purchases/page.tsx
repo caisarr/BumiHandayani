@@ -1,6 +1,6 @@
 "use client";
 import { useState, useEffect } from "react";
-import axios from "axios";
+import { api } from "@/lib/axios"; // ✅ PERBAIKAN 1: Pakai API secure
 import Link from "next/link";
 import { Plus, Trash2, Save, ArrowLeft, ShoppingCart } from "lucide-react";
 
@@ -30,15 +30,14 @@ export default function PurchasePage() {
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const pRes = await axios.get("http://localhost:8000/products");
-        const sRes = await axios.get("http://localhost:8000/suppliers");
-        const aRes = await axios.get("http://localhost:8000/accounts");
+        // ✅ PERBAIKAN 2: Hapus http://localhost:8000 dan ganti axios dengan api
+        const pRes = await api.get("/products");
+        const sRes = await api.get("/suppliers");
+        const aRes = await api.get("/accounts");
 
         // --- AMBIL NOMOR OTOMATIS DARI BACKEND ---
         try {
-          const nRes = await axios.get(
-            "http://localhost:8000/purchases/next-number"
-          );
+          const nRes = await api.get("/purchases/next-number");
           if (nRes.data.next_number) setPurchNumber(nRes.data.next_number);
         } catch (e) {
           console.log("Gagal ambil nomor otomatis");
@@ -111,11 +110,14 @@ export default function PurchasePage() {
     };
 
     try {
-      await axios.post("http://localhost:8000/purchases", payload);
+      // ✅ PERBAIKAN 3: Gunakan api.post dan hapus localhost
+      await api.post("/purchases", payload);
       alert("✅ Stok Berhasil Ditambahkan!");
       window.location.reload();
-    } catch (error) {
-      alert("Gagal menyimpan data.");
+    } catch (error: any) {
+      // Tambahkan error handling yang lebih baik
+      const errMsg = error.response?.data?.detail || "Gagal menyimpan data.";
+      alert(errMsg);
       console.error(error);
     } finally {
       setLoading(false);
