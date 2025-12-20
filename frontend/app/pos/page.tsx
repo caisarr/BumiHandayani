@@ -1,6 +1,6 @@
 "use client";
 import { useState, useEffect } from "react";
-import axios from "axios";
+import { api } from "@/lib/axios";
 import Link from "next/link";
 import {
   Plus,
@@ -11,9 +11,12 @@ import {
   Printer,
   LayoutDashboard,
   Package,
+  User,
+  ArrowLeft,
+  Home,
 } from "lucide-react";
 
-// Tipe Data
+// --- TIPE DATA ---
 type Product = {
   id: number;
   name: string;
@@ -32,64 +35,63 @@ type Row = {
 };
 
 export default function InvoicePage() {
-  // State Data Master
+  // --- STATE ---
   const [products, setProducts] = useState<Product[]>([]);
   const [contacts, setContacts] = useState<Contact[]>([]);
 
-  // State Invoice
+  // Informasi Toko (Sender)
   const [storeName, setStoreName] = useState("Lobster Food Supply");
   const [storeAddress, setStoreAddress] = useState(
-    "Jl. Gudang Sentral No. 88, Jakarta\nSupplier Bahan Pokok & Sayur Segar"
+    "Jl. Gudang Sentral No. 88, Jakarta\nTelp: 0812-3456-7890\nSupplier Bahan Pokok & Sayur Segar"
   );
 
-  // Default nomor loading dulu...
+  // Informasi Invoice
   const [invNumber, setInvNumber] = useState("Loading...");
   const [invDate, setInvDate] = useState(
     new Date().toISOString().split("T")[0]
   );
 
-  // Info Pelanggan
+  // Informasi Pelanggan (Receiver)
   const [selectedContactId, setSelectedContactId] = useState("");
   const [custName, setCustName] = useState("");
   const [custAddress, setCustAddress] = useState("");
 
+  // Data Transaksi
   const [rows, setRows] = useState<Row[]>([
     { product_id: "", qty: 1, price: 0, cost: 0, subtotal: 0 },
   ]);
   const [loading, setLoading] = useState(false);
   const [notes, setNotes] = useState(
-    "Barang yang sudah dibeli tidak dapat ditukar, kecuali busuk/rusak saat penerimaan."
+    "Barang yang sudah dibeli tidak dapat ditukar, kecuali rusak saat penerimaan. Harap simpan bukti ini."
   );
 
-  // --- 1. AMBIL DATA (PRODUCTS, CONTACTS, & NOMOR OTOMATIS) ---
+  // --- USE EFFECT (LOAD DATA) ---
   useEffect(() => {
     const fetchData = async () => {
       try {
-        // Panggil 3 Endpoint sekaligus
-        const pRes = await axios.get("http://localhost:8000/products");
-        const cRes = await axios.get("http://localhost:8000/contacts");
-        const nRes = await axios.get(
-          "http://localhost:8000/invoices/next-number"
-        ); // <-- INI YANG TADI KURANG
-
+        const [pRes, cRes, nRes] = await Promise.all([
+          api.get("/products"),
+          api.get("/contacts"),
+          api.get("/invoices/next-number"),
+        ]);
         setProducts(pRes.data);
         setContacts(cRes.data);
-        setInvNumber(nRes.data.next_number); // <-- Set Nomor Otomatis (misal: INV/2025/005)
+        setInvNumber(nRes.data.next_number);
       } catch (err) {
         console.error("Gagal konek backend:", err);
-        setInvNumber("INV/MANUAL"); // Fallback jika error
+        setInvNumber("OFFLINE");
       }
     };
     fetchData();
   }, []);
 
-  // --- 2. HANDLERS ---
+  // --- HANDLERS ---
   const handleContactChange = (id: string) => {
     setSelectedContactId(id);
     const contact = contacts.find((c) => c.id.toString() === id);
     if (contact) {
       setCustName(contact.name);
-      setCustAddress(contact.address || "Alamat belum diisi");
+      setCustAddress(contact.address || "");
     } else {
       setCustName("");
       setCustAddress("");
@@ -112,18 +114,26 @@ export default function InvoicePage() {
     setRows(newRows);
   };
 
-  const addRow = () =>
+  const addRow = () => {
     setRows([
       ...rows,
       { product_id: "", qty: 1, price: 0, cost: 0, subtotal: 0 },
     ]);
-  const removeRow = (index: number) =>
-    setRows(rows.filter((_, i) => i !== index));
+  };
+
+  const removeRow = (index: number) => {
+    if (rows.length > 1) {
+      setRows(rows.filter((_, i) => i !== index));
+    }
+  };
+
   const grandTotal = rows.reduce((acc, curr) => acc + curr.subtotal, 0);
 
   const handleSubmit = async () => {
-    if (!selectedContactId)
-      return alert("Pilih Dapur/Mitra dulu dari database!");
+    if (!selectedContactId) return alert("⚠️ Pilih Pelanggan terlebih dahulu!");
+    if (rows.length === 0 || !rows[0].product_id)
+      return alert("⚠️ Belum ada barang yang dipilih.");
+
     setLoading(true);
     const payload = {
       contact_id: parseInt(selectedContactId),
@@ -136,323 +146,414 @@ export default function InvoicePage() {
         cost: r.cost,
       })),
     };
+
     try {
-      await axios.post("http://localhost:8000/invoices", payload);
-      alert("✅ Surat Jalan / Invoice Berhasil Disimpan!");
+      await api.post("/invoices", payload);
+      alert("✅ Transaksi Berhasil Disimpan!");
 
-      // Refresh Nomor Otomatis setelah simpan (biar jadi urutan berikutnya)
-      const nRes = await axios.get(
-        "http://localhost:8000/invoices/next-number"
-      );
+      // Reset & Refresh
+      const nRes = await api.get("/invoices/next-number");
       setInvNumber(nRes.data.next_number);
-
-      // Reset Form
       setRows([{ product_id: "", qty: 1, price: 0, cost: 0, subtotal: 0 }]);
-    } catch (error) {
-      alert("❌ Gagal menyimpan. Mungkin nomor invoice kembar? Coba refresh.");
+    } catch (error: any) {
+      const msg = error.response?.data?.detail || "Terjadi kesalahan.";
+      alert(`❌ Gagal: ${msg}`);
     } finally {
       setLoading(false);
     }
   };
 
+  // --- RENDER ---
   return (
-    <div className="min-h-screen bg-gray-50 font-sans text-gray-800 print:bg-white print:p-0">
-      {/* NAVBAR */}
-      <nav className="sticky top-0 z-50 bg-white/80 backdrop-blur-md border-b border-gray-200 shadow-sm print:hidden">
+    <div className="min-h-screen bg-slate-100 font-sans text-slate-800 print:bg-white print:text-black">
+      {/* ================= NAVBAR (HIDDEN ON PRINT) ================= */}
+      <nav className="sticky top-0 z-50 bg-white/90 backdrop-blur-md border-b border-slate-200 shadow-sm print:hidden">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center h-16">
-            <div className="flex items-center gap-2">
-              <div className="bg-blue-600 p-2 rounded-lg text-white">
-                <LayoutDashboard size={20} />
-              </div>
-              <div>
-                <h1 className="text-xl font-bold text-gray-900 tracking-tight">
-                  Lobster Food
-                </h1>
-                <p className="text-xs text-gray-500 font-medium">
-                  Distribution System
-                </p>
+            <div className="flex items-center gap-4">
+              <Link
+                href="/"
+                className="p-2 -ml-2 rounded-full hover:bg-slate-100 text-slate-500 hover:text-blue-600 transition-colors"
+                title="Kembali ke Dashboard"
+              >
+                <ArrowLeft size={24} />
+              </Link>
+              <div className="flex items-center gap-3">
+                <div className="bg-blue-600 p-2 rounded-lg text-white">
+                  <LayoutDashboard size={20} />
+                </div>
+                <div>
+                  <h1 className="text-lg font-bold text-slate-900 leading-none">
+                    Lobster POS
+                  </h1>
+                  <p className="text-xs text-slate-500 font-medium">
+                    Distribution System
+                  </p>
+                </div>
               </div>
             </div>
-            <div className="flex items-center gap-2">
-              <Link
-                href="/products"
-                className="nav-item text-green-700 bg-green-50 hover:bg-green-100 border-green-200"
-              >
-                <Package size={16} />{" "}
-                <span className="hidden sm:inline">Stok Gudang</span>
+            <div className="flex items-center gap-1 md:gap-3">
+              <Link href="/" className="nav-btn group hidden md:flex">
+                <Home
+                  size={18}
+                  className="text-slate-500 group-hover:text-slate-800"
+                />
+                <span>Home</span>
               </Link>
-              <Link
-                href="/purchases"
-                className="nav-item text-purple-700 bg-purple-50 hover:bg-purple-100 border-purple-200"
-              >
-                <ShoppingCart size={16} />{" "}
-                <span className="hidden sm:inline">Restock</span>
+              <div className="h-6 w-px bg-slate-200 hidden md:block mx-1"></div>
+              <Link href="/products" className="nav-btn">
+                <Package size={18} />{" "}
+                <span className="hidden sm:inline">Stok</span>
               </Link>
-              <Link
-                href="/general-journal"
-                className="nav-item text-orange-700 bg-orange-50 hover:bg-orange-100 border-orange-200"
-              >
-                <Plus size={16} />{" "}
-                <span className="hidden sm:inline">Jurnal</span>
+              <Link href="/purchases" className="nav-btn">
+                <ShoppingCart size={18} />{" "}
+                <span className="hidden sm:inline">Belanja</span>
               </Link>
-              <Link
-                href="/reports"
-                className="nav-item text-blue-700 bg-blue-50 hover:bg-blue-100 border-blue-200"
-              >
-                <FileText size={16} />{" "}
-                <span className="hidden sm:inline">Laporan</span>
+              <Link href="/transactions" className="nav-btn">
+                <FileText size={18} />{" "}
+                <span className="hidden sm:inline">Riwayat</span>
               </Link>
             </div>
           </div>
         </div>
       </nav>
 
-      {/* KONTEN */}
-      <main className="max-w-5xl mx-auto py-8 px-4 sm:px-6 print:py-0 print:px-0">
-        <div className="bg-white shadow-xl rounded-xl overflow-hidden border border-gray-100 print:shadow-none print:border-none print:rounded-none">
-          {/* Toolbar */}
-          <div className="bg-gray-50/50 border-b px-6 py-3 flex justify-between items-center print:hidden">
-            <span className="text-xs font-medium text-gray-500 uppercase tracking-wider">
-              Input Pengiriman Barang
+      {/* ================= MAIN CONTENT ================= */}
+      <main className="py-8 px-4 print:p-0 print:m-0">
+        {/* CONTAINER KERTAS A4 */}
+        <div className="mx-auto bg-white shadow-xl rounded-xl overflow-hidden print:shadow-none print:rounded-none print:w-full max-w-[210mm] print:max-w-none">
+          {/* TOOLBAR (HIDDEN ON PRINT) */}
+          <div className="bg-slate-50 border-b border-slate-200 px-6 py-4 flex justify-between items-center print:hidden">
+            <span className="text-sm font-bold text-slate-500 uppercase tracking-wider">
+              Form Invoice
             </span>
-            <div className="flex gap-2">
+            <div className="flex gap-3">
+              <button onClick={() => window.print()} className="btn-secondary">
+                <Printer size={18} /> Cetak / PDF
+              </button>
               <button
                 onClick={handleSubmit}
                 disabled={loading}
-                className="btn-action bg-emerald-600 hover:bg-emerald-700 text-white"
+                className="btn-primary"
               >
-                <Save size={16} /> {loading ? "Menyimpan..." : "Simpan Data"}
-              </button>
-              <button
-                onClick={() => window.print()}
-                className="btn-action bg-gray-800 hover:bg-gray-900 text-white"
-              >
-                <Printer size={16} /> Cetak Surat Jalan
+                <Save size={18} />{" "}
+                {loading ? "Menyimpan..." : "Simpan Transaksi"}
               </button>
             </div>
           </div>
 
-          {/* Kertas Invoice */}
-          <div className="p-10 print:p-0">
-            {/* KOP */}
-            <div className="flex justify-between items-start mb-8 border-b border-gray-100 pb-6">
-              <div className="w-1/2">
+          {/* === AREA PRINT === */}
+          <div className="p-8 md:p-12 print:p-0" id="invoice-area">
+            {/* HEADER INVOICE */}
+            <div className="flex justify-between items-start border-b-2 border-slate-800 pb-6 mb-6">
+              {/* Kiri: Info Toko */}
+              <div className="w-[55%]">
                 <input
                   type="text"
                   value={storeName}
                   onChange={(e) => setStoreName(e.target.value)}
-                  className="text-2xl font-bold text-gray-900 w-full mb-1 bg-transparent border-none focus:ring-0 p-0"
+                  className="text-2xl font-bold text-slate-900 w-full mb-1 bg-transparent border-none p-0 focus:ring-0 placeholder-slate-300 print:text-black"
+                  placeholder="Nama Toko"
                 />
                 <textarea
                   value={storeAddress}
                   onChange={(e) => setStoreAddress(e.target.value)}
-                  className="w-full text-sm text-gray-500 bg-transparent border-none focus:ring-0 p-0 resize-none h-16 leading-relaxed"
+                  className="w-full text-sm text-slate-600 bg-transparent border-none p-0 resize-none h-24 leading-relaxed focus:ring-0 print:text-black"
+                  placeholder="Alamat Toko..."
                 />
               </div>
-              <div className="text-right">
-                <h2 className="text-3xl font-black text-gray-200 tracking-widest uppercase mb-1">
+
+              {/* Kanan: Judul & Meta */}
+              <div className="w-[40%] text-right">
+                <h1 className="text-4xl font-black text-slate-200 tracking-[0.2em] mb-4 print:text-slate-400">
                   INVOICE
-                </h2>
-                <div className="flex items-center justify-end gap-2">
-                  <span className="text-xs font-bold text-gray-400 uppercase">
-                    No:
-                  </span>
-                  {/* Input Nomor Invoice (Otomatis terisi dari Backend) */}
-                  <input
-                    type="text"
-                    value={invNumber}
-                    onChange={(e) => setInvNumber(e.target.value)}
-                    className="text-right font-bold w-32 bg-transparent border-b border-dashed border-gray-300 focus:border-blue-500 outline-none text-sm text-gray-700"
-                  />
-                </div>
-                <div className="flex items-center justify-end gap-2 mt-1">
-                  <span className="text-xs font-bold text-gray-400 uppercase">
-                    Tgl:
-                  </span>
-                  <input
-                    type="date"
-                    value={invDate}
-                    onChange={(e) => setInvDate(e.target.value)}
-                    className="text-right w-32 bg-transparent border-b border-dashed border-gray-300 focus:border-blue-500 outline-none text-sm text-gray-700"
-                  />
+                </h1>
+                <div className="space-y-1">
+                  <div className="flex justify-end items-center gap-3">
+                    <span className="text-xs font-bold text-slate-500 uppercase">
+                      No. Invoice
+                    </span>
+                    <span className="font-mono font-bold text-lg text-slate-900">
+                      {invNumber}
+                    </span>
+                  </div>
+                  <div className="flex justify-end items-center gap-3">
+                    <span className="text-xs font-bold text-slate-500 uppercase">
+                      Tanggal
+                    </span>
+                    <input
+                      type="date"
+                      value={invDate}
+                      onChange={(e) => setInvDate(e.target.value)}
+                      className="text-right font-medium bg-transparent border-b border-slate-300 focus:border-blue-500 outline-none w-32 text-sm print:border-none"
+                    />
+                  </div>
                 </div>
               </div>
             </div>
 
-            {/* INFO MITRA */}
-            <div className="mb-8 p-6 bg-blue-50/50 rounded-lg border border-blue-50 print:bg-transparent print:p-0 print:border-none">
-              <div className="flex flex-col md:flex-row gap-8">
-                <div className="w-full md:w-1/2">
-                  <h3 className="text-xs font-bold text-blue-900 uppercase tracking-wider mb-3">
-                    Kepada Yth (Dapur / Mitra):
-                  </h3>
-                  <select
-                    className="w-full mb-3 p-2 text-sm border border-blue-200 rounded-md bg-white focus:ring-2 focus:ring-blue-500 outline-none print:hidden"
-                    value={selectedContactId}
-                    onChange={(e) => handleContactChange(e.target.value)}
-                  >
-                    <option value="">-- Pilih Mitra Database --</option>
-                    {contacts.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.name}
-                      </option>
-                    ))}
-                  </select>
-                  <input
-                    type="text"
-                    value={custName}
-                    onChange={(e) => setCustName(e.target.value)}
-                    className="block w-full font-bold text-lg text-gray-800 bg-transparent border-b border-dashed border-gray-300 mb-1 focus:border-blue-500 outline-none"
-                    placeholder="Nama Dapur / Restoran"
-                  />
-                  <textarea
-                    value={custAddress}
-                    onChange={(e) => setCustAddress(e.target.value)}
-                    className="block w-full text-sm text-gray-600 bg-transparent border-b border-dashed border-gray-300 resize-none h-12 focus:border-blue-500 outline-none leading-relaxed"
-                    placeholder="Alamat Pengiriman"
-                  />
-                </div>
+            {/* INFO PENERIMA (GRID) */}
+            <div className="flex gap-8 mb-8 print:mb-6">
+              <div className="flex-1 bg-slate-50 rounded-lg p-4 border border-slate-100 print:bg-transparent print:border-slate-300 print:p-2 print:border">
+                <label className="text-xs font-bold text-slate-400 uppercase mb-2 block flex items-center gap-2">
+                  <User size={12} /> Tagihan Kepada:
+                </label>
+
+                {/* Select untuk Layar */}
+                <select
+                  className="w-full mb-2 p-2 text-sm border border-slate-200 rounded bg-white print:hidden focus:ring-2 focus:ring-blue-500"
+                  value={selectedContactId}
+                  onChange={(e) => handleContactChange(e.target.value)}
+                >
+                  <option value="">-- Pilih Pelanggan --</option>
+                  {contacts.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+
+                {/* Input Teks untuk Tampilan Print */}
+                <input
+                  type="text"
+                  value={custName}
+                  readOnly
+                  className="block w-full font-bold text-lg text-slate-800 bg-transparent border-none p-0 focus:ring-0 placeholder-slate-300 print:text-black"
+                  placeholder="Nama Pelanggan"
+                />
+                <textarea
+                  value={custAddress}
+                  readOnly
+                  className="block w-full text-sm text-slate-600 bg-transparent border-none p-0 resize-none h-16 leading-relaxed focus:ring-0 mt-1 print:text-black"
+                  placeholder="Alamat pelanggan..."
+                />
               </div>
             </div>
 
-            {/* TABEL */}
-            <table className="w-full mb-8">
-              <thead>
-                <tr className="border-b-2 border-gray-800">
-                  <th className="py-3 text-left text-xs font-bold text-gray-800 uppercase">
-                    Bahan / Produk
-                  </th>
-                  <th className="py-3 text-center text-xs font-bold text-gray-800 uppercase w-24">
-                    Qty
-                  </th>
-                  <th className="py-3 text-right text-xs font-bold text-gray-800 uppercase w-32">
-                    Harga
-                  </th>
-                  <th className="py-3 text-right text-xs font-bold text-gray-800 uppercase w-32">
-                    Total
-                  </th>
-                  <th className="py-3 w-8 print:hidden"></th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-100">
-                {rows.map((row, idx) => (
-                  <tr key={idx} className="group">
-                    <td className="py-3">
-                      <div className="print:hidden">
-                        <select
-                          className="w-full border-gray-200 rounded text-sm focus:ring-blue-500"
-                          value={row.product_id}
-                          onChange={(e) =>
-                            updateRow(idx, "product_id", e.target.value)
-                          }
-                        >
-                          <option value="">Pilih Bahan...</option>
-                          {products.map((p) => (
-                            <option key={p.id} value={p.id}>
-                              {p.name} ({p.unit})
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-                      <div className="hidden print:block text-sm text-gray-800 font-semibold">
-                        {products.find(
-                          (p) => p.id.toString() === row.product_id
-                        )?.name || "-"}
-                        <span className="text-gray-500 font-normal ml-1">
-                          (
+            {/* TABEL ITEM (Fixed Hydration Error) */}
+            <div className="mb-8">
+              <table className="w-full text-left border-collapse">
+                <thead className="table-header-group">
+                  <tr className="border-b-2 border-slate-800">
+                    <th className="py-2 px-2 text-xs font-bold text-slate-700 uppercase w-[40%] bg-slate-50 print:bg-transparent print:text-black">
+                      Deskripsi Barang
+                    </th>
+                    <th className="py-2 px-2 text-center text-xs font-bold text-slate-700 uppercase w-[10%] bg-slate-50 print:bg-transparent print:text-black">
+                      Qty
+                    </th>
+                    <th className="py-2 px-2 text-right text-xs font-bold text-slate-700 uppercase w-[20%] bg-slate-50 print:bg-transparent print:text-black">
+                      Harga (@)
+                    </th>
+                    <th className="py-2 px-2 text-right text-xs font-bold text-slate-700 uppercase w-[25%] bg-slate-50 print:bg-transparent print:text-black">
+                      Total
+                    </th>
+                    <th className="w-[5%] print:hidden bg-slate-50"></th>
+                  </tr>
+                </thead>
+                <tbody className="align-top">
+                  {rows.map((row, idx) => (
+                    <tr
+                      key={idx}
+                      className="border-b border-slate-100 print:border-slate-300 break-inside-avoid"
+                    >
+                      <td className="py-2 px-2 align-middle">
+                        <div className="print:hidden">
+                          <select
+                            className="w-full text-sm p-1.5 border border-slate-200 rounded focus:ring-blue-500"
+                            value={row.product_id}
+                            onChange={(e) =>
+                              updateRow(idx, "product_id", e.target.value)
+                            }
+                          >
+                            <option value="">Cari Produk...</option>
+                            {products.map((p) => (
+                              <option key={p.id} value={p.id}>
+                                {p.name}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                        <div className="hidden print:block text-sm font-bold text-black">
                           {products.find(
                             (p) => p.id.toString() === row.product_id
-                          )?.unit || ""}
-                          )
+                          )?.name || "-"}
+                        </div>
+                      </td>
+                      <td className="py-2 px-2 text-center align-middle">
+                        <input
+                          type="number"
+                          className="w-16 text-center text-sm font-bold bg-transparent border-slate-200 rounded print:border-none print:p-0"
+                          value={row.qty}
+                          onChange={(e) =>
+                            updateRow(
+                              idx,
+                              "qty",
+                              parseFloat(e.target.value) || 0
+                            )
+                          }
+                        />
+                        <span className="text-xs text-slate-400 ml-1 print:text-black">
+                          {
+                            products.find(
+                              (p) => p.id.toString() === row.product_id
+                            )?.unit
+                          }
                         </span>
-                      </div>
-                    </td>
-                    <td className="py-3 text-center">
-                      <input
-                        type="number"
-                        step="0.01"
-                        className="w-full text-center bg-transparent border-none focus:ring-0 text-sm font-bold"
-                        value={row.qty}
-                        onChange={(e) =>
-                          updateRow(idx, "qty", parseFloat(e.target.value) || 0)
-                        }
-                      />
-                      <span className="hidden print:inline text-xs text-gray-500 ml-1">
-                        {
-                          products.find(
-                            (p) => p.id.toString() === row.product_id
-                          )?.unit
-                        }
-                      </span>
-                    </td>
-                    <td className="py-3 text-right text-sm text-gray-600">
-                      Rp {row.price.toLocaleString()}
-                    </td>
-                    <td className="py-3 text-right font-bold text-sm text-gray-900">
-                      Rp {row.subtotal.toLocaleString()}
-                    </td>
-                    <td className="py-3 text-center print:hidden">
-                      <button
-                        onClick={() => removeRow(idx)}
-                        className="text-gray-300 hover:text-red-500 transition"
-                      >
-                        <Trash2 size={16} />
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+                      </td>
+                      <td className="py-2 px-2 text-right text-sm align-middle">
+                        {row.price.toLocaleString("id-ID")}
+                      </td>
+                      <td className="py-2 px-2 text-right text-sm font-bold text-slate-900 align-middle">
+                        {row.subtotal.toLocaleString("id-ID")}
+                      </td>
+                      <td className="text-center print:hidden align-middle">
+                        <button
+                          onClick={() => removeRow(idx)}
+                          className="text-slate-300 hover:text-red-500"
+                        >
+                          <Trash2 size={16} />
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
 
-            <button
-              onClick={addRow}
-              className="mb-10 flex items-center gap-2 text-blue-600 text-xs font-bold hover:bg-blue-50 px-3 py-2 rounded transition print:hidden"
-            >
-              <Plus size={14} /> TAMBAH BARIS
-            </button>
+              <button
+                onClick={addRow}
+                className="mt-4 flex items-center gap-2 text-blue-600 text-xs font-bold hover:bg-blue-50 px-3 py-2 rounded transition print:hidden"
+              >
+                <Plus size={14} /> TAMBAH BARIS
+              </button>
+            </div>
 
-            <div className="flex justify-end border-t border-gray-200 pt-6">
-              <div className="w-64">
-                <div className="flex justify-between pt-4 border-t border-gray-200">
-                  <span className="text-lg font-bold text-blue-900">
+            {/* TOTAL & SUMMARY */}
+            <div className="flex flex-col md:flex-row justify-end items-start break-inside-avoid page-break-inside-avoid">
+              <div className="w-full md:w-1/2 lg:w-1/3 border-t-2 border-slate-800 pt-4">
+                <div className="flex justify-between items-center mb-2">
+                  <span className="text-sm font-medium text-slate-600">
+                    Subtotal
+                  </span>
+                  <span className="text-sm font-bold text-slate-800">
+                    Rp {grandTotal.toLocaleString("id-ID")}
+                  </span>
+                </div>
+                <div className="flex justify-between items-center mb-4">
+                  <span className="text-sm font-medium text-slate-600">
+                    Pajak / Potongan
+                  </span>
+                  <span className="text-sm font-bold text-slate-800">-</span>
+                </div>
+                <div className="flex justify-between items-center pt-2 border-t border-slate-200">
+                  <span className="text-lg font-bold text-slate-900 uppercase">
                     Total Tagihan
                   </span>
-                  <span className="text-lg font-bold text-blue-900">
-                    Rp {grandTotal.toLocaleString()}
+                  <span className="text-xl font-black text-slate-900">
+                    Rp {grandTotal.toLocaleString("id-ID")}
                   </span>
                 </div>
               </div>
             </div>
 
-            <div className="mt-12 flex justify-between items-end">
-              <div className="w-1/2">
-                <label className="text-xs font-bold text-gray-400 uppercase block mb-2">
-                  Catatan / Pesan:
-                </label>
-                <textarea
-                  value={notes}
-                  onChange={(e) => setNotes(e.target.value)}
-                  className="w-full text-sm text-gray-500 bg-gray-50 p-3 rounded-lg border-none resize-none h-20 print:bg-transparent print:p-0"
-                />
-              </div>
-              <div className="text-center print:block hidden px-8">
-                <p className="text-xs text-gray-400 mb-16">Penerima,</p>
-                <p className="text-sm font-bold text-gray-800 border-t border-gray-400 pt-2 px-6">
-                  ( ........................... )
+            {/* FOOTER & SIGNATURE */}
+            <div className="mt-12 flex justify-between items-end break-inside-avoid page-break-inside-avoid">
+              <div className="w-[60%]">
+                <p className="text-xs font-bold text-slate-500 uppercase mb-2">
+                  Catatan:
                 </p>
+                <div className="border border-slate-200 rounded p-3 bg-slate-50 print:bg-transparent print:border-slate-400 print:text-sm">
+                  <textarea
+                    value={notes}
+                    onChange={(e) => setNotes(e.target.value)}
+                    className="w-full bg-transparent border-none p-0 text-sm text-slate-600 resize-none h-16 focus:ring-0 leading-relaxed italic print:text-black"
+                  />
+                </div>
+              </div>
+
+              <div className="text-center min-w-[150px]">
+                <p className="text-xs text-slate-500 mb-16">Hormat Kami,</p>
+                <div className="border-b border-slate-800 pb-1">
+                  <p className="text-sm font-bold text-slate-900">
+                    Admin Gudang
+                  </p>
+                </div>
               </div>
             </div>
           </div>
         </div>
       </main>
 
+      {/* --- GLOBAL STYLES KHUSUS PRINT --- */}
       <style jsx global>{`
-        .nav-item {
-          @apply flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-semibold border transition-all duration-200;
+        .nav-btn {
+          @apply flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium text-slate-600 transition-all hover:bg-slate-50 hover:text-slate-900;
         }
-        .btn-action {
-          @apply flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-bold shadow-sm transition-all hover:-translate-y-0.5 active:translate-y-0;
+        .btn-primary {
+          @apply flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-lg text-sm font-bold shadow-md shadow-blue-200 transition-all hover:-translate-y-0.5 disabled:opacity-50 disabled:cursor-not-allowed;
+        }
+        .btn-secondary {
+          @apply flex items-center gap-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 px-5 py-2.5 rounded-lg text-sm font-bold shadow-sm transition-all hover:-translate-y-0.5;
+        }
+
+        /* PRINT SPECIFIC CSS */
+        @media print {
+          @page {
+            size: A4;
+            margin: 10mm 15mm 15mm 15mm; /* Top Right Bottom Left */
+          }
+
+          body {
+            background-color: white;
+            color: black;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+          }
+
+          /* Hilangkan elemen yang tidak perlu */
+          nav,
+          .btn-primary,
+          .btn-secondary,
+          button {
+            display: none !important;
+          }
+
+          /* Pastikan tabel header berulang */
+          thead {
+            display: table-header-group;
+          }
+
+          /* Pastikan baris tidak terpotong */
+          tr,
+          td,
+          th {
+            page-break-inside: avoid;
+            break-inside: avoid;
+          }
+
+          /* Container Max Width reset */
+          .max-w-7xl,
+          .max-w-5xl,
+          .container {
+            max-width: none !important;
+            width: 100% !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            box-shadow: none !important;
+          }
+
+          /* Reset Background Inputs */
+          input,
+          textarea,
+          select {
+            background: transparent !important;
+            border: none !important;
+            resize: none !important;
+          }
+
+          /* Garis Pembatas Lebih Jelas di Print */
+          .border-slate-800 {
+            border-color: #000 !important;
+          }
         }
       `}</style>
     </div>
