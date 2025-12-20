@@ -15,9 +15,11 @@ export default function PurchasePage() {
   const [accounts, setAccounts] = useState<Account[]>([]);
 
   // Form
-  const [purchNumber, setPurchNumber] = useState("PUR/2025/001");
+  const [purchNumber, setPurchNumber] = useState("PUR/Loading...");
   const [date, setDate] = useState(new Date().toISOString().split("T")[0]);
-  const [selectedSupplier, setSelectedSupplier] = useState("");
+
+  // Kita simpan supplier pertama secara otomatis, tanpa menampilkannya di UI
+  const [defaultSupplierId, setDefaultSupplierId] = useState<string>("");
   const [paymentAccount, setPaymentAccount] = useState("1-1100"); // Default Kas Besar
 
   const [rows, setRows] = useState<Row[]>([
@@ -40,18 +42,25 @@ export default function PurchasePage() {
           if (nRes.data.next_number) setPurchNumber(nRes.data.next_number);
         } catch (e) {
           console.log("Gagal ambil nomor otomatis");
+          setPurchNumber("PUR/MANUAL");
         }
         // -----------------------------------------
 
         setProducts(pRes.data);
         setSuppliers(sRes.data);
+
+        // LOGIC BARU: Otomatis pilih supplier pertama jika ada
+        if (sRes.data && sRes.data.length > 0) {
+          setDefaultSupplierId(sRes.data[0].id.toString());
+        }
+
         // Filter akun hanya tipe Asset (Kas/Bank) utk pembayaran
         const cashAccounts = aRes.data.filter((a: any) =>
           a.account_code.startsWith("1-11")
         );
         setAccounts(cashAccounts);
       } catch (err) {
-        alert("Gagal konek backend");
+        console.error("Gagal konek backend", err);
       }
     };
     fetchData();
@@ -80,11 +89,17 @@ export default function PurchasePage() {
   const grandTotal = rows.reduce((acc, curr) => acc + curr.subtotal, 0);
 
   const handleSubmit = async () => {
-    if (!selectedSupplier) return alert("Pilih Supplier!");
+    // Validasi sederhana: Pastikan ada supplier di database (walau hidden)
+    if (!defaultSupplierId) {
+      return alert(
+        "Gagal: Tidak ada data Supplier di database (Master Data kosong)."
+      );
+    }
+
     setLoading(true);
 
     const payload = {
-      contact_id: parseInt(selectedSupplier),
+      contact_id: parseInt(defaultSupplierId), // Gunakan ID otomatis
       purchase_number: purchNumber,
       transaction_date: date,
       payment_account: paymentAccount,
@@ -97,11 +112,11 @@ export default function PurchasePage() {
 
     try {
       await axios.post("http://localhost:8000/purchases", payload);
-      alert("✅ Pembelian Berhasil! Stok Bertambah.");
-      // Refresh halaman atau reset form & ambil nomor baru
+      alert("✅ Stok Berhasil Ditambahkan!");
       window.location.reload();
     } catch (error) {
-      alert("Gagal menyimpan.");
+      alert("Gagal menyimpan data.");
+      console.error(error);
     } finally {
       setLoading(false);
     }
@@ -125,27 +140,37 @@ export default function PurchasePage() {
         </div>
 
         <div className="p-8">
-          <div className="grid grid-cols-4 gap-6 mb-8 bg-purple-50 p-4 rounded-lg">
+          {/* PERUBAHAN GRID: grid-cols-4 menjadi grid-cols-3 karena Supplier dihapus */}
+          <div className="grid grid-cols-3 gap-6 mb-8 bg-purple-50 p-4 rounded-lg">
+            {/* Input Supplier DIHAPUS dari UI, tapi logic tetap jalan di background */}
+
             <div>
               <label className="block text-sm font-semibold text-gray-600 mb-1">
-                Supplier
+                No. Nota (Otomatis)
               </label>
-              <select
-                className="w-full border p-2 rounded"
-                value={selectedSupplier}
-                onChange={(e) => setSelectedSupplier(e.target.value)}
-              >
-                <option value="">-- Pilih --</option>
-                {suppliers.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.name}
-                  </option>
-                ))}
-              </select>
+              <input
+                type="text"
+                className="w-full border p-2 rounded bg-gray-100 font-bold text-gray-700"
+                value={purchNumber}
+                readOnly
+              />
             </div>
+
             <div>
               <label className="block text-sm font-semibold text-gray-600 mb-1">
-                Bayar Pakai
+                Tanggal Transaksi
+              </label>
+              <input
+                type="date"
+                className="w-full border p-2 rounded"
+                value={date}
+                onChange={(e) => setDate(e.target.value)}
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-semibold text-gray-600 mb-1">
+                Sumber Dana (Bayar Pakai)
               </label>
               <select
                 className="w-full border p-2 rounded"
@@ -159,36 +184,14 @@ export default function PurchasePage() {
                 ))}
               </select>
             </div>
-            <div>
-              <label className="block text-sm font-semibold text-gray-600 mb-1">
-                No. Nota (Otomatis)
-              </label>
-              <input
-                type="text"
-                className="w-full border p-2 rounded bg-gray-100"
-                value={purchNumber}
-                readOnly
-              />
-            </div>
-            <div>
-              <label className="block text-sm font-semibold text-gray-600 mb-1">
-                Tanggal
-              </label>
-              <input
-                type="date"
-                className="w-full border p-2 rounded"
-                value={date}
-                onChange={(e) => setDate(e.target.value)}
-              />
-            </div>
           </div>
 
           <table className="w-full mb-6">
             <thead>
               <tr className="bg-gray-100 text-left text-sm uppercase">
-                <th className="p-3">Produk</th>
-                <th className="p-3 w-24">Qty</th>
-                <th className="p-3 w-40 text-right">Harga Beli</th>
+                <th className="p-3">Produk / Barang</th>
+                <th className="p-3 w-24 text-center">Qty</th>
+                <th className="p-3 w-40 text-right">Harga Beli (@)</th>
                 <th className="p-3 w-40 text-right">Subtotal</th>
                 <th className="p-3 w-10"></th>
               </tr>
@@ -204,7 +207,7 @@ export default function PurchasePage() {
                         updateRow(idx, "product_id", e.target.value)
                       }
                     >
-                      <option value="">Pilih Produk...</option>
+                      <option value="">-- Pilih Produk --</option>
                       {products.map((p) => (
                         <option key={p.id} value={p.id}>
                           {p.name}
@@ -215,11 +218,10 @@ export default function PurchasePage() {
                   <td className="p-2">
                     <input
                       type="number"
-                      step="0.01" // Agar browser menampilkan panah desimal
-                      className="w-full border p-2 rounded text-center"
+                      step="0.01"
+                      className="w-full border p-2 rounded text-center font-bold"
                       value={row.qty}
                       onChange={(e) =>
-                        // PERBAIKAN: Gunakan parseFloat agar bisa desimal (1.5)
                         updateRow(idx, "qty", parseFloat(e.target.value) || 0)
                       }
                     />
@@ -227,13 +229,13 @@ export default function PurchasePage() {
                   <td className="p-2 text-right text-gray-600">
                     Rp {row.cost.toLocaleString()}
                   </td>
-                  <td className="p-2 text-right font-bold">
+                  <td className="p-2 text-right font-bold text-gray-800">
                     Rp {row.subtotal.toLocaleString()}
                   </td>
                   <td className="p-2 text-center">
                     <button
                       onClick={() => removeRow(idx)}
-                      className="text-red-400"
+                      className="text-red-400 hover:text-red-600 transition"
                     >
                       <Trash2 size={18} />
                     </button>
@@ -245,18 +247,18 @@ export default function PurchasePage() {
 
           <button
             onClick={addRow}
-            className="flex items-center gap-2 text-purple-600 font-semibold mb-8"
+            className="flex items-center gap-2 text-purple-600 font-bold mb-8 hover:bg-purple-50 p-2 rounded-lg transition"
           >
             <Plus size={18} /> Tambah Baris
           </button>
 
           <div className="border-t pt-6 flex justify-between items-center">
-            <div className="text-gray-400 text-sm">
-              Stok barang akan otomatis bertambah
+            <div className="text-gray-400 text-sm italic">
+              * Stok produk akan bertambah otomatis setelah disimpan.
             </div>
             <div className="flex items-center gap-6">
               <div className="text-right">
-                <p className="text-sm text-gray-500">Total Pembelian</p>
+                <p className="text-sm text-gray-500">Total Restock</p>
                 <p className="text-3xl font-bold text-purple-900">
                   Rp {grandTotal.toLocaleString()}
                 </p>
@@ -264,10 +266,9 @@ export default function PurchasePage() {
               <button
                 onClick={handleSubmit}
                 disabled={loading}
-                className="bg-purple-600 hover:bg-purple-700 text-white px-8 py-3 rounded-xl font-bold shadow-lg flex items-center gap-2"
+                className="bg-purple-600 hover:bg-purple-700 text-white px-8 py-3 rounded-xl font-bold shadow-lg flex items-center gap-2 transition disabled:opacity-50"
               >
-                <Save size={20} />{" "}
-                {loading ? "Menyimpan..." : "Simpan Pembelian"}
+                <Save size={20} /> {loading ? "Menyimpan..." : "Simpan Stok"}
               </button>
             </div>
           </div>

@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import axios from "axios";
+import { api } from "@/lib/axios"; // Menggunakan konfigurasi axios yang benar
 import {
   LayoutDashboard,
   Package,
@@ -36,6 +36,7 @@ export default function DashboardPage() {
   const [unpaidTotal, setUnpaidTotal] = useState(0);
   const [lowStockItems, setLowStockItems] = useState<Product[]>([]);
   const [totalProducts, setTotalProducts] = useState(0);
+  const [isError, setIsError] = useState(false);
 
   // Helper Format Rupiah
   const formatRupiah = (value: number) => {
@@ -50,8 +51,10 @@ export default function DashboardPage() {
   useEffect(() => {
     const fetchDashboardData = async () => {
       try {
+        setIsError(false);
         // 1. Ambil Data Produk (untuk cek stok & total item)
-        const resProducts = await axios.get("http://localhost:8000/products");
+        // Menggunakan api.get bukan axios.get biasa
+        const resProducts = await api.get("/products");
         const products: Product[] = resProducts.data;
 
         setTotalProducts(products.length);
@@ -59,7 +62,7 @@ export default function DashboardPage() {
         setLowStockItems(products.filter((p) => p.stock <= 5));
 
         // 2. Ambil Data Invoice (untuk hitung omzet & piutang)
-        const resInvoices = await axios.get("http://localhost:8000/invoices");
+        const resInvoices = await api.get("/invoices");
         const invoices: Invoice[] = resInvoices.data;
 
         // Hitung Omzet Hari Ini
@@ -76,6 +79,7 @@ export default function DashboardPage() {
         setUnpaidTotal(pending);
       } catch (error) {
         console.error("Gagal memuat data dashboard:", error);
+        setIsError(true);
       } finally {
         setLoading(false);
       }
@@ -114,6 +118,13 @@ export default function DashboardPage() {
       </div>
 
       <div className="max-w-6xl mx-auto px-8 -mt-16">
+        {isError && (
+          <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded mb-6 text-center">
+            <strong>Gagal Memuat Data!</strong> Pastikan server backend berjalan
+            (port 8000).
+          </div>
+        )}
+
         {/* --- STATS CARDS --- */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-10">
           {/* Card 1: Omzet Hari Ini */}
@@ -184,7 +195,7 @@ export default function DashboardPage() {
             <div className="grid grid-cols-2 gap-4">
               {/* TOMBOL KASIR (POS) */}
               <Link
-                href="/pos" // Pastikan nanti Anda membuat halaman ini, atau arahkan ke form invoice
+                href="/pos"
                 className="bg-white p-6 rounded-xl shadow border border-gray-100 hover:shadow-lg hover:border-blue-300 transition group flex flex-col items-center justify-center text-center gap-3 py-8"
               >
                 <div className="bg-blue-50 p-4 rounded-full text-blue-600 group-hover:bg-blue-600 group-hover:text-white transition">
@@ -218,7 +229,7 @@ export default function DashboardPage() {
                 </div>
               </Link>
 
-              {/* TOMBOL RIWAYAT (BARU) */}
+              {/* TOMBOL RIWAYAT */}
               <Link
                 href="/transactions"
                 className="bg-white p-6 rounded-xl shadow border border-gray-100 hover:shadow-lg hover:border-green-300 transition group flex flex-col items-center justify-center text-center gap-3 py-8"
