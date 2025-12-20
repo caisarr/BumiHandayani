@@ -8,7 +8,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from datetime import date
 from fastapi.responses import Response
 from decimal import Decimal
-from reports import generate_excel_bytes 
+# Pastikan reports.py ada di folder yang sama
+from reports import generate_excel_bytes, generate_financial_reports 
 import logging
 
 # --- 1. SETUP & CONFIG ---
@@ -79,7 +80,6 @@ class PaymentSchema(BaseModel):
     payment_account: str
     description: Optional[str] = "Pelunasan Invoice"
 
-# -- Schema Jurnal Manual --
 class JournalLineSchema(BaseModel):
     account_code: str
     debit: float
@@ -214,7 +214,6 @@ def create_invoice(payload: InvoiceCreateSchema):
 @app.put("/invoices/{invoice_id}")
 def update_invoice(invoice_id: int, payload: InvoiceCreateSchema):
     try:
-        # 1. Restore Stok Lama
         old_items = supabase.table("invoice_items").select("*").eq("invoice_id", invoice_id).execute().data
         if not old_items: raise HTTPException(status_code=404, detail="Invoice tidak ditemukan")
 
@@ -224,14 +223,12 @@ def update_invoice(invoice_id: int, payload: InvoiceCreateSchema):
                 restored = float(Decimal(str(curr.data['stock'])) + Decimal(str(old['quantity'])))
                 supabase.table("products").update({"stock": restored}).eq("id", old['product_id']).execute()
 
-        # 2. Hapus Jurnal & Item Lama
         old_journals = supabase.table("journal_entries").select("id").eq("reference_id", invoice_id).eq("entry_type", "SALES").execute().data
         for j in old_journals:
             supabase.table("journal_lines").delete().eq("journal_id", j['id']).execute()
             supabase.table("journal_entries").delete().eq("id", j['id']).execute()
         supabase.table("invoice_items").delete().eq("invoice_id", invoice_id).execute()
 
-        # 3. Update Header
         total_estimate = sum(item.quantity * item.price for item in payload.items)
         supabase.table("invoices").update({
             "contact_id": payload.contact_id, 
@@ -239,7 +236,6 @@ def update_invoice(invoice_id: int, payload: InvoiceCreateSchema):
             "total_amount": total_estimate
         }).eq("id", invoice_id).execute()
 
-        # 4. Insert Baru (Manual Loop)
         total_cogs = 0
         total_sales = 0
         items_payload = []
@@ -342,7 +338,7 @@ def create_purchase(payload: PurchaseCreateSchema):
         logger.error(f"Purchase Error: {e}")
         raise HTTPException(status_code=400, detail=str(e))
 
-# --- 7. TRANSAKSI: MANUAL JOURNAL (NEW) ---
+# --- 7. TRANSAKSI: MANUAL JOURNAL ---
 
 @app.post("/manual-journals")
 def create_manual_journal(payload: ManualJournalSchema):
@@ -350,14 +346,12 @@ def create_manual_journal(payload: ManualJournalSchema):
         total_debit = sum(l.debit for l in payload.lines)
         total_credit = sum(l.credit for l in payload.lines)
         
-        # Validasi Balance
         if abs(total_debit - total_credit) > 0.01:
             raise HTTPException(status_code=400, detail=f"Jurnal Tidak Balance! Debit: {total_debit}, Kredit: {total_credit}")
 
         if total_debit <= 0:
             raise HTTPException(status_code=400, detail="Nominal jurnal tidak boleh nol.")
 
-        # Insert Header
         je_data = {
             "transaction_date": payload.transaction_date,
             "description": payload.description,
@@ -367,7 +361,6 @@ def create_manual_journal(payload: ManualJournalSchema):
         res_je = supabase.table("journal_entries").insert(je_data).execute()
         journal_id = res_je.data[0]['id']
 
-        # Insert Lines
         lines_data = []
         for line in payload.lines:
             if line.debit > 0 or line.credit > 0:
@@ -458,9 +451,109 @@ def get_journal_list(page: int = 1, limit: int = 50):
         logger.error(f"Gagal memuat jurnal: {e}")
         return []
 
+# --- LAPORAN: REPORT VIEWER (JSON) ---
+@app.get("/reports/view")
+def view_financial_reports(start_date: str, end_date: str):
+    try:
+        data = generate_financial_reports(start_date, end_date)
+        return {
+            "laba_rugi": data['IS'].fillna(0).to_dict(orient="records"),
+            "neraca": data['BS'].fillna(0).to_dict(orient="records"),
+            "summary": {
+                "total_pendapatan": data['IS'][data['IS']['Deskripsi'] == 'TOTAL PENDAPATAN']['Jumlah'].sum(),
+                "total_beban": data['IS'][data['IS']['Deskripsi'] == 'TOTAL BEBAN']['Jumlah'].sum(),
+                "laba_bersih": data['IS'][data['IS']['Deskripsi'] == 'LABA BERSIH']['Jumlah'].sum(),
+                "total_aset": data['BS'][data['BS']['Deskripsi'] == 'TOTAL ASET']['Jumlah'].sum()
+            }
+        }
+    except Exception as e:
+        logger.error(f"Report View Error: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
 @app.get("/reports/download")
 def download_excel(start_date: str, end_date: str):
     try:
         excel_file = generate_excel_bytes(start_date, end_date)
         return Response(content=excel_file, media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", headers={'Content-Disposition': 'attachment; filename="Laporan.xlsx"'})
     except Exception as e: raise HTTPException(status_code=500, detail=str(e))
+
+# --- LAPORAN: BUKU BESAR & NERACA SALDO ---
+@app.get("/ledger")
+def get_ledger(account_code: str, start_date: str, end_date: str):
+    try:
+        # 1. Saldo Awal
+        prev_res = supabase.table("journal_lines")\
+            .select("debit_amount, credit_amount, journal_entries!inner(transaction_date)")\
+            .eq("account_code", account_code)\
+            .lt("journal_entries.transaction_date", start_date)\
+            .execute()
+        
+        saldo_awal = 0
+        is_debit_normal = account_code[0] in ['1', '5', '6', '9']
+        
+        for row in prev_res.data:
+            if is_debit_normal: saldo_awal += (row['debit_amount'] - row['credit_amount'])
+            else: saldo_awal += (row['credit_amount'] - row['debit_amount'])
+
+        # 2. Mutasi Periode Ini
+        lines_res = supabase.table("journal_lines")\
+            .select("*, journal_entries!inner(transaction_date, description, invoice_number:reference_id)")\
+            .eq("account_code", account_code)\
+            .gte("journal_entries.transaction_date", start_date)\
+            .lte("journal_entries.transaction_date", end_date)\
+            .order("journal_entries(transaction_date)", desc=False)\
+            .execute()
+            
+        transactions = []
+        running_balance = saldo_awal
+        
+        transactions.append({
+            "date": start_date, "description": "Saldo Awal", "ref": "-", 
+            "debit": 0, "credit": 0, "balance": running_balance
+        })
+
+        for item in lines_res.data:
+            d, c = item['debit_amount'], item['credit_amount']
+            if is_debit_normal: running_balance += (d - c)
+            else: running_balance += (c - d)
+            
+            transactions.append({
+                "date": item['journal_entries']['transaction_date'],
+                "description": item['journal_entries']['description'],
+                "ref": item['journal_entries']['invoice_number'] or "-",
+                "debit": d, "credit": c, "balance": running_balance
+            })
+            
+        return {"account_code": account_code, "transactions": transactions}
+
+    except Exception as e:
+        logger.error(f"Ledger Error: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.get("/trial-balance")
+def get_trial_balance(end_date: str):
+    try:
+        lines_res = supabase.table("journal_lines")\
+            .select("account_code, debit_amount, credit_amount, journal_entries!inner(transaction_date)")\
+            .lte("journal_entries.transaction_date", end_date)\
+            .execute()
+            
+        accounts = {}
+        coa = supabase.table("chart_of_accounts").select("account_code, account_name").execute().data
+        coa_map = {c['account_code']: c['account_name'] for c in coa}
+        
+        for line in lines_res.data:
+            ac = line['account_code']
+            if ac not in accounts: accounts[ac] = 0
+            
+            is_debit_normal = ac[0] in ['1', '5', '6', '9']
+            val = line['debit_amount'] - line['credit_amount']
+            
+            if is_debit_normal: accounts[ac] += val
+            else: accounts[ac] -= val
+            
+        result = [{"account_code": ac, "account_name": coa_map.get(ac, "Unknown"), "balance": bal} for ac, bal in accounts.items()]
+        return sorted(result, key=lambda x: x['account_code'])
+    except Exception as e:
+        logger.error(f"TB Error: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
