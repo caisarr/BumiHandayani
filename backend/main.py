@@ -20,7 +20,7 @@ url: str = os.environ.get("SUPABASE_URL")
 key: str = os.environ.get("SUPABASE_KEY")
 allowed_origins = os.environ.get("ALLOWED_ORIGINS", "*").split(",")
 
-# KONFIGURASI AKUN AKUNTANSI (Sesuaikan jika perlu)
+# KONFIGURASI AKUN AKUNTANSI
 ACC_SALES = "4-1000"      # Pendapatan Penjualan
 ACC_AR = "1-1200"         # Piutang Usaha
 ACC_COGS = "5-1000"       # Harga Pokok Penjualan
@@ -47,7 +47,7 @@ class InvoiceItemSchema(BaseModel):
     product_id: int
     quantity: float
     price: float
-    cost: float = 0 # Optional di frontend, default 0
+    cost: float = 0
 
 class InvoiceCreateSchema(BaseModel):
     contact_id: int
@@ -79,11 +79,31 @@ class PaymentSchema(BaseModel):
     payment_account: str
     description: Optional[str] = "Pelunasan Invoice"
 
+# -- Schema Jurnal Manual --
+class JournalLineSchema(BaseModel):
+    account_code: str
+    debit: float
+    credit: float
+
+class ManualJournalSchema(BaseModel):
+    transaction_date: str
+    description: str
+    lines: List[JournalLineSchema]
+
 # --- 3. ENDPOINTS MASTER DATA ---
 
 @app.get("/products")
-def get_products():
-    return supabase.table("products").select("*").order("name").execute().data
+def get_products(search: str = Query(None)):
+    try:
+        query = supabase.table("products").select("*").order("name")
+        if search:
+            query = query.ilike("name", f"%{search}%")
+            return query.limit(20).execute().data
+        else:
+            return query.limit(50).execute().data
+    except Exception as e:
+        logger.error(f"Error fetching products: {e}")
+        return []
 
 @app.get("/contacts")
 def get_contacts():
@@ -144,7 +164,7 @@ def create_product(payload: ProductCreateSchema):
             val_float = float(initial_val)
             lines = [
                 {"journal_id": jid, "account_code": ACC_INVENTORY, "debit_amount": val_float, "credit_amount": 0},
-                {"journal_id": jid, "account_code": "3-1100", "debit_amount": 0, "credit_amount": val_float} # Ekuitas Saldo Awal
+                {"journal_id": jid, "account_code": "3-1100", "debit_amount": 0, "credit_amount": val_float}
             ]
             supabase.table("journal_lines").insert(lines).execute()
             
@@ -152,20 +172,14 @@ def create_product(payload: ProductCreateSchema):
     except Exception as e:
         raise HTTPException(status_code=400, detail=str(e))
 
-# --- 5. TRANSAKSI: INVOICE (FIXED & ATOMIC) ---
+# --- 5. TRANSAKSI: INVOICE (ATOMIC RPC) ---
 
 @app.post("/invoices")
 def create_invoice(payload: InvoiceCreateSchema):
-    """
-    Menggunakan Stored Procedure (RPC) untuk menjamin atomicity.
-    Mencegah stok minus dan memastikan jurnal terbentuk sempurna.
-    """
     try:
-        # Validasi awal
         if not payload.items:
             raise HTTPException(status_code=400, detail="Item kosong")
 
-        # Persiapkan data untuk dikirim ke PostgreSQL Function
         items_json = [
             {
                 "product_id": item.product_id,
@@ -175,7 +189,6 @@ def create_invoice(payload: InvoiceCreateSchema):
             for item in payload.items
         ]
 
-        # Panggil RPC 'create_invoice_transaction'
         response = supabase.rpc("create_invoice_transaction", {
             "p_contact_id": payload.contact_id,
             "p_invoice_number": payload.invoice_number,
@@ -190,10 +203,8 @@ def create_invoice(payload: InvoiceCreateSchema):
         return {"status": "success", "invoice_id": response.data}
 
     except Exception as e:
-        # Bersihkan pesan error dari Postgrest
         error_msg = str(e)
         if "Stok tidak cukup" in error_msg:
-            # Ambil pesan spesifik dari exception SQL
             detail = error_msg.split("message='")[1].split("'")[0] if "message='" in error_msg else error_msg
             raise HTTPException(status_code=400, detail=detail)
         
@@ -202,9 +213,6 @@ def create_invoice(payload: InvoiceCreateSchema):
 
 @app.put("/invoices/{invoice_id}")
 def update_invoice(invoice_id: int, payload: InvoiceCreateSchema):
-    # PERINGATAN: Update invoice manual berisiko.
-    # Idealnya menggunakan RPC 'update_invoice_transaction' yang serupa dengan create.
-    # Untuk saat ini, kita gunakan logika lama namun dengan validasi lebih ketat.
     try:
         # 1. Restore Stok Lama
         old_items = supabase.table("invoice_items").select("*").eq("invoice_id", invoice_id).execute().data
@@ -223,11 +231,7 @@ def update_invoice(invoice_id: int, payload: InvoiceCreateSchema):
             supabase.table("journal_entries").delete().eq("id", j['id']).execute()
         supabase.table("invoice_items").delete().eq("invoice_id", invoice_id).execute()
 
-        # 3. Hapus Invoice Header Sementara (untuk trigger flow baru)
-        # Note: Kita gunakan create_invoice logic ulang tapi kita butuh ID yang sama.
-        # Karena sulit menggunakan ID sama via create, kita update header yang ada.
-        
-        # Update Header
+        # 3. Update Header
         total_estimate = sum(item.quantity * item.price for item in payload.items)
         supabase.table("invoices").update({
             "contact_id": payload.contact_id, 
@@ -235,12 +239,11 @@ def update_invoice(invoice_id: int, payload: InvoiceCreateSchema):
             "total_amount": total_estimate
         }).eq("id", invoice_id).execute()
 
-        # Insert Items Baru & Potong Stok (Manual Loop - Hati-hati Race Condition di sini)
-        # TODO: Refactor ke RPC di masa depan
+        # 4. Insert Baru (Manual Loop)
         total_cogs = 0
         total_sales = 0
-        
         items_payload = []
+
         for item in payload.items:
             prod = supabase.table("products").select("*").eq("id", item.product_id).single().execute().data
             if not prod: continue
@@ -270,11 +273,8 @@ def update_invoice(invoice_id: int, payload: InvoiceCreateSchema):
             })
             
         supabase.table("invoice_items").insert(items_payload).execute()
-        
-        # Update Total Real
         supabase.table("invoices").update({"total_amount": total_sales}).eq("id", invoice_id).execute()
 
-        # Buat Jurnal Baru
         je = {"transaction_date": payload.transaction_date, "description": f"Revisi Inv #{payload.invoice_number}", "entry_type": "SALES", "reference_id": invoice_id}
         res_j = supabase.table("journal_entries").insert(je).execute()
         jid = res_j.data[0]['id']
@@ -297,8 +297,6 @@ def update_invoice(invoice_id: int, payload: InvoiceCreateSchema):
 
 @app.post("/purchases")
 def create_purchase(payload: PurchaseCreateSchema):
-    # Transaksi pembelian juga idealnya pakai RPC, tapi flow ini lebih jarang race condition
-    # dibanding penjualan. Kita pertahankan logika Python tapi dirapikan.
     try:
         total_amount_dec = sum(Decimal(str(i.quantity)) * Decimal(str(i.cost)) for i in payload.items)
         
@@ -309,9 +307,6 @@ def create_purchase(payload: PurchaseCreateSchema):
             "total_amount": float(total_amount_dec)
         }).execute()
         
-        if not res_purch.data:
-            raise Exception("Gagal membuat header purchase")
-            
         pid = res_purch.data[0]['id']
 
         for item in payload.items:
@@ -325,7 +320,6 @@ def create_purchase(payload: PurchaseCreateSchema):
                 "subtotal": float(qty_dec * cost_dec)
             }).execute()
             
-            # Update Harga Beli Terakhir & Tambah Stok
             curr = supabase.table("products").select("stock").eq("id", item.product_id).single().execute()
             if curr.data:
                 new_stock = Decimal(str(curr.data['stock'])) + qty_dec
@@ -334,10 +328,8 @@ def create_purchase(payload: PurchaseCreateSchema):
                     "cost_price": float(cost_dec)
                 }).eq("id", item.product_id).execute()
 
-        # Jurnal Pembelian
         je = {"transaction_date": payload.transaction_date, "description": f"Restock #{payload.purchase_number}", "entry_type": "PURCHASE", "reference_id": pid}
-        res_j = supabase.table("journal_entries").insert(je).execute()
-        jid = res_j.data[0]['id']
+        jid = supabase.table("journal_entries").insert(je).execute().data[0]['id']
         
         total_float = float(total_amount_dec)
         supabase.table("journal_lines").insert([
@@ -350,7 +342,51 @@ def create_purchase(payload: PurchaseCreateSchema):
         logger.error(f"Purchase Error: {e}")
         raise HTTPException(status_code=400, detail=str(e))
 
-# --- 7. VIEW & UTILS ---
+# --- 7. TRANSAKSI: MANUAL JOURNAL (NEW) ---
+
+@app.post("/manual-journals")
+def create_manual_journal(payload: ManualJournalSchema):
+    try:
+        total_debit = sum(l.debit for l in payload.lines)
+        total_credit = sum(l.credit for l in payload.lines)
+        
+        # Validasi Balance
+        if abs(total_debit - total_credit) > 0.01:
+            raise HTTPException(status_code=400, detail=f"Jurnal Tidak Balance! Debit: {total_debit}, Kredit: {total_credit}")
+
+        if total_debit <= 0:
+            raise HTTPException(status_code=400, detail="Nominal jurnal tidak boleh nol.")
+
+        # Insert Header
+        je_data = {
+            "transaction_date": payload.transaction_date,
+            "description": payload.description,
+            "entry_type": "MANUAL",
+            "reference_id": None
+        }
+        res_je = supabase.table("journal_entries").insert(je_data).execute()
+        journal_id = res_je.data[0]['id']
+
+        # Insert Lines
+        lines_data = []
+        for line in payload.lines:
+            if line.debit > 0 or line.credit > 0:
+                lines_data.append({
+                    "journal_id": journal_id,
+                    "account_code": line.account_code,
+                    "debit_amount": line.debit,
+                    "credit_amount": line.credit
+                })
+        
+        supabase.table("journal_lines").insert(lines_data).execute()
+
+        return {"status": "success", "message": "Jurnal berhasil disimpan"}
+
+    except Exception as e:
+        logger.error(f"Manual Journal Error: {e}")
+        raise HTTPException(status_code=400, detail=str(e))
+
+# --- 8. UTILS & REPORTS ---
 
 @app.get("/invoices")
 def get_invoices_list(page: int = 1, limit: int = 20):
@@ -405,12 +441,22 @@ def pay_invoice(invoice_id: int, payload: PaymentSchema):
         
         supabase.table("journal_lines").insert([
             {"journal_id": jid, "account_code": payload.payment_account, "debit_amount": total, "credit_amount": 0},
-            {"journal_id": jid, "account_code": ACC_AR, "debit_amount": 0, "credit_amount": total} # Kredit ke Piutang
+            {"journal_id": jid, "account_code": ACC_AR, "debit_amount": 0, "credit_amount": total}
         ]).execute()
-        
         supabase.table("invoices").update({"status": "Paid"}).eq("id", invoice_id).execute()
         return {"status": "success"}
     except Exception as e: raise HTTPException(status_code=500, detail=str(e))
+
+@app.get("/journal")
+def get_journal_list(page: int = 1, limit: int = 50):
+    start = (page - 1) * limit
+    end = start + limit - 1
+    try:
+        response = supabase.table("journal_entries").select("*, journal_lines(*)").order("transaction_date", desc=True).range(start, end).execute()
+        return response.data
+    except Exception as e:
+        logger.error(f"Gagal memuat jurnal: {e}")
+        return []
 
 @app.get("/reports/download")
 def download_excel(start_date: str, end_date: str):

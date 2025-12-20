@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { api } from "@/lib/axios"; // Menggunakan konfigurasi axios yang benar
+import { api } from "@/lib/axios";
 import {
   LayoutDashboard,
   Package,
@@ -12,6 +12,7 @@ import {
   AlertTriangle,
   Wallet,
   ArrowRight,
+  BookOpen, // <--- Icon baru untuk Jurnal
 } from "lucide-react";
 
 // --- Tipe Data Sederhana ---
@@ -52,8 +53,7 @@ export default function DashboardPage() {
     const fetchDashboardData = async () => {
       try {
         setIsError(false);
-        // 1. Ambil Data Produk (untuk cek stok & total item)
-        // Menggunakan api.get bukan axios.get biasa
+        // 1. Ambil Data Produk
         const resProducts = await api.get("/products");
         const products: Product[] = resProducts.data;
 
@@ -61,12 +61,12 @@ export default function DashboardPage() {
         // Filter produk yang stoknya <= 5
         setLowStockItems(products.filter((p) => p.stock <= 5));
 
-        // 2. Ambil Data Invoice (untuk hitung omzet & piutang)
+        // 2. Ambil Data Invoice
         const resInvoices = await api.get("/invoices");
         const invoices: Invoice[] = resInvoices.data;
 
         // Hitung Omzet Hari Ini
-        const todayStr = new Date().toISOString().split("T")[0]; // YYYY-MM-DD
+        const todayStr = new Date().toISOString().split("T")[0];
         const todaySales = invoices
           .filter((inv) => inv.transaction_date === todayStr)
           .reduce((sum, inv) => sum + inv.total_amount, 0);
@@ -127,7 +127,6 @@ export default function DashboardPage() {
 
         {/* --- STATS CARDS --- */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-10">
-          {/* Card 1: Omzet Hari Ini */}
           <div className="bg-white p-6 rounded-2xl shadow-lg border border-gray-100 flex items-center gap-4 hover:scale-105 transition-transform duration-300">
             <div className="bg-green-100 p-4 rounded-full text-green-600">
               <TrendingUp size={32} />
@@ -146,7 +145,6 @@ export default function DashboardPage() {
             </div>
           </div>
 
-          {/* Card 2: Piutang / Belum Dibayar */}
           <div className="bg-white p-6 rounded-2xl shadow-lg border border-gray-100 flex items-center gap-4 hover:scale-105 transition-transform duration-300">
             <div className="bg-orange-100 p-4 rounded-full text-orange-600">
               <Wallet size={32} />
@@ -165,7 +163,6 @@ export default function DashboardPage() {
             </div>
           </div>
 
-          {/* Card 3: Total Produk */}
           <div className="bg-white p-6 rounded-2xl shadow-lg border border-gray-100 flex items-center gap-4 hover:scale-105 transition-transform duration-300">
             <div className="bg-blue-100 p-4 rounded-full text-blue-600">
               <Package size={32} />
@@ -266,7 +263,7 @@ export default function DashboardPage() {
               </Link>
             </div>
 
-            {/* Tombol Restock (Kecil di bawah) */}
+            {/* Tombol Restock (Pembelian) */}
             <Link
               href="/purchases"
               className="mt-4 block bg-white p-4 rounded-xl shadow border border-gray-100 hover:bg-gray-50 transition flex items-center justify-between"
@@ -281,6 +278,27 @@ export default function DashboardPage() {
                   </h3>
                   <p className="text-xs text-gray-500">
                     Input barang masuk dari supplier
+                  </p>
+                </div>
+              </div>
+              <ArrowRight size={20} className="text-gray-400" />
+            </Link>
+
+            {/* === TOMBOL BARU: JURNAL UMUM MANUAL === */}
+            <Link
+              href="/general-journal"
+              className="mt-3 block bg-white p-4 rounded-xl shadow border border-gray-100 hover:bg-gray-50 transition flex items-center justify-between"
+            >
+              <div className="flex items-center gap-3">
+                <div className="bg-indigo-50 p-2 rounded-lg text-indigo-600">
+                  <BookOpen size={20} />
+                </div>
+                <div>
+                  <h3 className="font-bold text-gray-700">
+                    Jurnal Umum Manual
+                  </h3>
+                  <p className="text-xs text-gray-500">
+                    Input beban operasional, modal, dan penyesuaian
                   </p>
                 </div>
               </div>
