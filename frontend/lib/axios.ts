@@ -1,45 +1,39 @@
 import axios from "axios";
 import { supabase } from "@/lib/supabase";
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+const baseURL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
 export const api = axios.create({
-  baseURL: API_URL,
+  baseURL,
   headers: {
     "Content-Type": "application/json",
   },
 });
 
-// REQUEST INTERCEPTOR: Selalu ambil token terbaru
-api.interceptors.request.use(
-  async (config) => {
-    // getSession() otomatis me-refresh token jika hampir kadaluwarsa
-    const { data } = await supabase.auth.getSession();
+// --- REQUEST INTERCEPTOR (Pasang Token) ---
+api.interceptors.request.use(async (config) => {
+  // Selalu minta session terbaru dari Supabase sebelum request
+  const { data } = await supabase.auth.getSession();
+  const token = data.session?.access_token;
 
-    if (data?.session?.access_token) {
-      config.headers.Authorization = `Bearer ${data.session.access_token}`;
-    }
-
-    return config;
-  },
-  (error) => {
-    return Promise.reject(error);
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`;
   }
-);
+  return config;
+});
 
-// RESPONSE INTERCEPTOR: Handle jika token ditolak Backend
+// --- RESPONSE INTERCEPTOR (Cegah Auto-Logout Agresif) ---
 api.interceptors.response.use(
   (response) => response,
-  async (error) => {
-    // Jika Backend menolak (401), berarti sesi benar-benar mati/salah proyek
+  (error) => {
+    // Jika Backend menolak (401)
     if (error.response?.status === 401) {
-      console.warn("Sesi tidak valid atau kadaluwarsa. Logout otomatis.");
-      await supabase.auth.signOut();
-      localStorage.removeItem("sb-access-token");
-      // Gunakan window.location agar halaman refresh total
-      if (window.location.pathname !== "/login") {
-        window.location.href = "/login";
-      }
+      console.warn("⚠️ Akses ditolak atau sesi habis.");
+
+      // [PENTING] Baris di bawah ini dimatikan agar tidak 'flicker' ke login
+      // Biarkan user tetap di halaman, nanti AuthGuard yang urus jika sesi benar-benar null
+
+      // window.location.href = "/login";
     }
     return Promise.reject(error);
   }

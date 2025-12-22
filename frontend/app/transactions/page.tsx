@@ -1,5 +1,6 @@
 "use client";
 import { useState, useEffect } from "react";
+// [FIX] Pastikan import dari @/lib/axios, BUKAN utils/api
 import { api } from "@/lib/axios";
 import Link from "next/link";
 import {
@@ -28,7 +29,7 @@ export default function TransactionHistoryPage() {
     "invoices"
   );
   const [data, setData] = useState<any[]>([]);
-  const [accounts, setAccounts] = useState<any[]>([]); // Untuk pilihan akun pembayaran
+  const [accounts, setAccounts] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
 
   // --- STATE MODAL DETAIL ---
@@ -52,18 +53,19 @@ export default function TransactionHistoryPage() {
     setLoading(true);
     try {
       const endpoint = activeTab === "invoices" ? "/invoices" : "/purchases";
+      // Request akan otomatis membawa token berkat lib/axios.ts
       const [resData, resAcc] = await Promise.all([
         api.get(endpoint),
-        api.get("/accounts"), // Ambil daftar akun untuk dropdown pembayaran
+        api.get("/accounts"),
       ]);
       setData(resData.data);
-      // Filter akun tipe Kas/Bank (Kode aset lancar biasanya 1-1xxx)
+
       const cashAcc = resAcc.data.filter((a: any) =>
         a.account_code.startsWith("1-1")
       );
       setAccounts(cashAcc);
     } catch (error) {
-      console.error(error);
+      console.error("Gagal memuat data:", error);
     } finally {
       setLoading(false);
     }
@@ -73,7 +75,7 @@ export default function TransactionHistoryPage() {
     fetchData();
   }, [activeTab]);
 
-  // 2. HANDLER VIEW DETAIL (Untuk Print)
+  // 2. HANDLER VIEW DETAIL
   const handleViewInvoice = async (id: number) => {
     setLoadingDetail(true);
     setIsDetailOpen(true);
@@ -95,7 +97,7 @@ export default function TransactionHistoryPage() {
       invoice_number: item.invoice_number,
       amount: item.total_amount,
       date: new Date().toISOString().split("T")[0],
-      account: "1-1100", // Reset ke default
+      account: "1-1100",
     });
     setIsPayModalOpen(true);
   };
@@ -114,7 +116,7 @@ export default function TransactionHistoryPage() {
 
       alert(`✅ Pembayaran Berhasil! Invoice ${payData.invoice_number} LUNAS.`);
       setIsPayModalOpen(false);
-      fetchData(); // Refresh tabel biar status jadi Paid
+      fetchData();
     } catch (error: any) {
       const msg = error.response?.data?.detail || "Gagal memproses pembayaran.";
       alert(`❌ Error: ${msg}`);
@@ -154,7 +156,7 @@ export default function TransactionHistoryPage() {
                 : "text-slate-500 hover:bg-slate-50"
             }`}
           >
-            <FileText size={16} /> Penjualan (Piutang)
+            <FileText size={16} /> Penjualan
           </button>
           <button
             onClick={() => setActiveTab("purchases")}
@@ -164,7 +166,7 @@ export default function TransactionHistoryPage() {
                 : "text-slate-500 hover:bg-slate-50"
             }`}
           >
-            <ShoppingCart size={16} /> Pembelian (Stok)
+            <ShoppingCart size={16} /> Pembelian
           </button>
         </div>
 
@@ -205,8 +207,6 @@ export default function TransactionHistoryPage() {
                     <td className="p-5 text-right font-mono font-bold text-slate-800">
                       {formatRupiah(item.total_amount)}
                     </td>
-
-                    {/* Status Badge */}
                     <td className="p-5 text-center">
                       {activeTab === "invoices" ? (
                         item.status === "Paid" ? (
@@ -224,35 +224,27 @@ export default function TransactionHistoryPage() {
                         </span>
                       )}
                     </td>
-
                     <td className="p-5 text-center flex justify-center gap-2">
                       {activeTab === "invoices" && (
                         <>
-                          {/* TOMBOL BAYAR (Hanya muncul jika Unpaid) */}
                           {item.status === "Unpaid" && (
                             <button
                               onClick={() => openPayModal(item)}
                               className="bg-emerald-100 text-emerald-600 p-2 rounded-lg hover:bg-emerald-200 transition shadow-sm"
-                              title="Terima Pembayaran (Lunasi)"
+                              title="Lunasi"
                             >
                               <Wallet size={18} />
                             </button>
                           )}
-
-                          {/* TOMBOL EDIT */}
                           <Link
                             href={`/invoices/edit/${item.id}`}
                             className="bg-amber-100 text-amber-600 p-2 rounded-lg hover:bg-amber-200 transition"
-                            title="Edit"
                           >
                             <Edit size={18} />
                           </Link>
-
-                          {/* TOMBOL LIHAT/PRINT */}
                           <button
                             onClick={() => handleViewInvoice(item.id)}
                             className="bg-blue-100 text-blue-600 p-2 rounded-lg hover:bg-blue-200 transition"
-                            title="Lihat"
                           >
                             <Eye size={18} />
                           </button>
@@ -267,19 +259,14 @@ export default function TransactionHistoryPage() {
         </div>
       </div>
 
-      {/* --- MODAL PEMBAYARAN --- */}
+      {/* MODAL BAYAR */}
       {isPayModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
           <div className="bg-white w-full max-w-md rounded-2xl shadow-2xl p-6">
             <div className="flex justify-between items-center mb-6">
-              <div>
-                <h3 className="text-xl font-bold text-slate-800">
-                  Terima Pembayaran
-                </h3>
-                <p className="text-sm text-slate-500">
-                  Invoice: {payData.invoice_number}
-                </p>
-              </div>
+              <h3 className="text-xl font-bold text-slate-800">
+                Terima Pembayaran
+              </h3>
               <button
                 onClick={() => setIsPayModalOpen(false)}
                 className="bg-slate-100 p-2 rounded-full hover:bg-slate-200"
@@ -287,7 +274,6 @@ export default function TransactionHistoryPage() {
                 <X size={20} />
               </button>
             </div>
-
             <div className="bg-emerald-50 border border-emerald-100 rounded-xl p-4 text-center mb-6">
               <p className="text-xs text-emerald-600 font-bold uppercase tracking-wider">
                 Total Tagihan
@@ -296,7 +282,6 @@ export default function TransactionHistoryPage() {
                 {formatRupiah(payData.amount)}
               </p>
             </div>
-
             <div className="space-y-4 mb-8">
               <div>
                 <label className="block text-sm font-bold text-slate-600 mb-1">
@@ -304,7 +289,7 @@ export default function TransactionHistoryPage() {
                 </label>
                 <input
                   type="date"
-                  className="w-full border border-slate-300 rounded-lg p-2.5 focus:ring-2 focus:ring-emerald-500 outline-none"
+                  className="w-full border border-slate-300 rounded-lg p-2.5 outline-none"
                   value={payData.date}
                   onChange={(e) =>
                     setPayData({ ...payData, date: e.target.value })
@@ -313,16 +298,15 @@ export default function TransactionHistoryPage() {
               </div>
               <div>
                 <label className="block text-sm font-bold text-slate-600 mb-1">
-                  Masuk ke Akun (Debit)
+                  Masuk ke Akun
                 </label>
                 <select
-                  className="w-full border border-slate-300 rounded-lg p-2.5 focus:ring-2 focus:ring-emerald-500 outline-none bg-white"
+                  className="w-full border border-slate-300 rounded-lg p-2.5 outline-none bg-white"
                   value={payData.account}
                   onChange={(e) =>
                     setPayData({ ...payData, account: e.target.value })
                   }
                 >
-                  {/* PERBAIKAN: Gunakan account_code sebagai Key agar unik */}
                   {accounts.map((acc) => (
                     <option key={acc.account_code} value={acc.account_code}>
                       {acc.account_code} - {acc.account_name}
@@ -331,11 +315,10 @@ export default function TransactionHistoryPage() {
                 </select>
               </div>
             </div>
-
             <button
               onClick={handleSubmitPayment}
               disabled={processingPay}
-              className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3.5 rounded-xl shadow-lg shadow-emerald-200 transition flex justify-center items-center gap-2 disabled:opacity-50"
+              className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3.5 rounded-xl transition disabled:opacity-50"
             >
               {processingPay ? "Memproses..." : "Konfirmasi Lunas"}
             </button>
@@ -343,133 +326,73 @@ export default function TransactionHistoryPage() {
         </div>
       )}
 
-      {/* --- MODAL VIEW INVOICE (Untuk Print) --- */}
-      {isDetailOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 print:p-0 print:bg-white print:absolute print:inset-0">
-          <div className="bg-white w-full max-w-[210mm] rounded-xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh] print:max-h-none print:shadow-none print:w-full print:max-w-none">
-            {/* Modal Header */}
+      {/* MODAL PRINT INVOICE */}
+      {isDetailOpen && selectedInv && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 print:p-0 print:bg-white print:static">
+          <div className="bg-white w-full max-w-[210mm] rounded-xl shadow-2xl overflow-hidden print:shadow-none print:w-full">
             <div className="p-4 border-b border-slate-200 flex justify-between items-center bg-slate-50 print:hidden">
               <h3 className="font-bold text-slate-700">Preview Invoice</h3>
               <div className="flex gap-2">
                 <button
                   onClick={() => window.print()}
-                  className="flex items-center gap-2 bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-bold hover:bg-blue-700"
+                  className="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-bold"
                 >
                   <Printer size={16} /> Cetak
                 </button>
                 <button
                   onClick={() => setIsDetailOpen(false)}
-                  className="bg-slate-200 text-slate-600 p-2 rounded-lg hover:bg-slate-300"
+                  className="bg-slate-200 text-slate-600 p-2 rounded-lg"
                 >
                   <X size={20} />
                 </button>
               </div>
             </div>
-
-            {/* Content Invoice */}
-            <div className="p-8 overflow-y-auto print:overflow-visible print:p-0">
-              {loadingDetail ? (
-                <div className="text-center py-10">Memuat data...</div>
-              ) : selectedInv ? (
-                <div className="print:p-0">
-                  <div className="flex justify-between items-start mb-6 border-b-2 border-slate-800 pb-6">
-                    <div className="w-[55%]">
-                      <h2 className="text-2xl font-bold text-slate-900 print:text-black">
-                        Lobster Food Supply
-                      </h2>
-                      <p className="text-sm text-slate-600 print:text-black">
-                        Jl. Gudang Sentral No. 88, Jakarta
-                      </p>
-                    </div>
-                    <div className="w-[40%] text-right">
-                      <h1 className="text-4xl font-black text-slate-200 print:text-slate-400">
-                        INVOICE
-                      </h1>
-                      <p className="font-bold text-lg text-black">
-                        {selectedInv.header.invoice_number}
-                      </p>
-                      <p className="text-sm">
-                        {selectedInv.header.transaction_date}
-                      </p>
-                    </div>
-                  </div>
-
-                  {/* DETAIL ITEM */}
-                  <table className="w-full text-left border-collapse mb-8">
-                    <thead className="border-b-2 border-slate-800">
-                      <tr>
-                        <th className="py-2 text-sm font-bold uppercase">
-                          Deskripsi
-                        </th>
-                        <th className="py-2 text-center text-sm font-bold uppercase">
-                          Qty
-                        </th>
-                        <th className="py-2 text-right text-sm font-bold uppercase">
-                          Total
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {selectedInv.items.map((item: any, idx: number) => (
-                        <tr
-                          key={item.id || idx}
-                          className="border-b border-slate-100"
-                        >
-                          <td className="py-2 text-sm">
-                            {item.product_name_snapshot || item.products?.name}
-                          </td>
-                          <td className="py-2 text-center text-sm">
-                            {item.quantity} {item.product_unit_snapshot}
-                          </td>
-                          <td className="py-2 text-right text-sm font-bold">
-                            {formatRupiah(item.subtotal)}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-
-                  <div className="flex justify-end border-t-2 border-slate-800 pt-4">
-                    <div>
-                      <span className="text-lg font-bold uppercase mr-4">
-                        Total
-                      </span>
-                      <span className="text-xl font-black">
-                        {formatRupiah(selectedInv.header.total_amount)}
-                      </span>
-                    </div>
-                  </div>
+            <div className="p-8">
+              <div className="flex justify-between items-start mb-6 border-b-2 border-slate-800 pb-6">
+                <div>
+                  <h2 className="text-2xl font-bold">Koperasi</h2>
+                  <p className="text-sm">
+                    Invoice #{selectedInv.header.invoice_number}
+                  </p>
                 </div>
-              ) : null}
+                <div className="text-right">
+                  <h1 className="text-4xl font-black text-slate-200">
+                    INVOICE
+                  </h1>
+                  <p>{selectedInv.header.transaction_date}</p>
+                </div>
+              </div>
+              <table className="w-full text-left mb-8">
+                <thead className="border-b-2 border-slate-800">
+                  <tr>
+                    <th className="py-2">Deskripsi</th>
+                    <th className="py-2 text-center">Qty</th>
+                    <th className="py-2 text-right">Total</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {selectedInv.items.map((item: any, idx: number) => (
+                    <tr key={idx} className="border-b border-slate-100">
+                      <td className="py-2">
+                        {item.products?.name || item.product_name_snapshot}
+                      </td>
+                      <td className="py-2 text-center">{item.quantity}</td>
+                      <td className="py-2 text-right">
+                        {formatRupiah(item.subtotal)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              <div className="text-right border-t-2 border-slate-800 pt-4">
+                <span className="text-xl font-black">
+                  {formatRupiah(selectedInv.header.total_amount)}
+                </span>
+              </div>
             </div>
           </div>
         </div>
       )}
-
-      {/* STYLE PRINT */}
-      <style jsx global>{`
-        @media print {
-          @page {
-            size: A4;
-            margin: 10mm;
-          }
-          body {
-            background-color: white;
-            color: black;
-          }
-          nav,
-          button,
-          .btn-primary {
-            display: none !important;
-          }
-          .max-w-6xl {
-            max-width: none !important;
-            width: 100% !important;
-            margin: 0 !important;
-            box-shadow: none !important;
-          }
-        }
-      `}</style>
     </div>
   );
 }
