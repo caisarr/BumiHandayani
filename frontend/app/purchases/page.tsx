@@ -1,26 +1,21 @@
 "use client";
 import { useState, useEffect } from "react";
-import { api } from "@/lib/axios"; // ✅ PERBAIKAN 1: Pakai API secure
+import { api } from "@/lib/axios";
 import Link from "next/link";
 import { Plus, Trash2, Save, ArrowLeft, ShoppingCart } from "lucide-react";
 
 type Product = { id: number; name: string; cost_price: number };
-type Supplier = { id: number; name: string };
 type Account = { account_code: string; account_name: string };
 type Row = { product_id: string; qty: number; cost: number; subtotal: number };
 
 export default function PurchasePage() {
   const [products, setProducts] = useState<Product[]>([]);
-  const [suppliers, setSuppliers] = useState<Supplier[]>([]);
   const [accounts, setAccounts] = useState<Account[]>([]);
 
   // Form
   const [purchNumber, setPurchNumber] = useState("PUR/Loading...");
   const [date, setDate] = useState(new Date().toISOString().split("T")[0]);
-
-  // Kita simpan supplier pertama secara otomatis, tanpa menampilkannya di UI
-  const [defaultSupplierId, setDefaultSupplierId] = useState<string>("");
-  const [paymentAccount, setPaymentAccount] = useState("1-1100"); // Default Kas Besar
+  const [paymentAccount, setPaymentAccount] = useState("1-1100");
 
   const [rows, setRows] = useState<Row[]>([
     { product_id: "", qty: 1, cost: 0, subtotal: 0 },
@@ -30,30 +25,20 @@ export default function PurchasePage() {
   useEffect(() => {
     const fetchData = async () => {
       try {
-        // ✅ PERBAIKAN 2: Hapus http://localhost:8000 dan ganti axios dengan api
         const pRes = await api.get("/products");
-        const sRes = await api.get("/suppliers");
         const aRes = await api.get("/accounts");
 
-        // --- AMBIL NOMOR OTOMATIS DARI BACKEND ---
+        // --- AMBIL NOMOR OTOMATIS ---
         try {
           const nRes = await api.get("/purchases/next-number");
           if (nRes.data.next_number) setPurchNumber(nRes.data.next_number);
         } catch (e) {
-          console.log("Gagal ambil nomor otomatis");
           setPurchNumber("PUR/MANUAL");
         }
-        // -----------------------------------------
 
         setProducts(pRes.data);
-        setSuppliers(sRes.data);
 
-        // LOGIC BARU: Otomatis pilih supplier pertama jika ada
-        if (sRes.data && sRes.data.length > 0) {
-          setDefaultSupplierId(sRes.data[0].id.toString());
-        }
-
-        // Filter akun hanya tipe Asset (Kas/Bank) utk pembayaran
+        // Filter akun Asset (Kas/Bank)
         const cashAccounts = aRes.data.filter((a: any) =>
           a.account_code.startsWith("1-11")
         );
@@ -70,7 +55,6 @@ export default function PurchasePage() {
     // @ts-ignore
     newRows[index][field] = value;
 
-    // Jika ganti produk, ambil harga beli terakhir (cost_price)
     if (field === "product_id") {
       const prod = products.find((p) => p.id.toString() === value);
       if (prod) {
@@ -88,17 +72,10 @@ export default function PurchasePage() {
   const grandTotal = rows.reduce((acc, curr) => acc + curr.subtotal, 0);
 
   const handleSubmit = async () => {
-    // Validasi sederhana: Pastikan ada supplier di database (walau hidden)
-    if (!defaultSupplierId) {
-      return alert(
-        "Gagal: Tidak ada data Supplier di database (Master Data kosong)."
-      );
-    }
-
     setLoading(true);
 
+    // [FIX] Tidak mengirim field contact_id sama sekali
     const payload = {
-      contact_id: parseInt(defaultSupplierId), // Gunakan ID otomatis
       purchase_number: purchNumber,
       transaction_date: date,
       payment_account: paymentAccount,
@@ -110,15 +87,12 @@ export default function PurchasePage() {
     };
 
     try {
-      // ✅ PERBAIKAN 3: Gunakan api.post dan hapus localhost
       await api.post("/purchases", payload);
       alert("✅ Stok Berhasil Ditambahkan!");
       window.location.reload();
     } catch (error: any) {
-      // Tambahkan error handling yang lebih baik
       const errMsg = error.response?.data?.detail || "Gagal menyimpan data.";
       alert(errMsg);
-      console.error(error);
     } finally {
       setLoading(false);
     }
@@ -127,7 +101,7 @@ export default function PurchasePage() {
   return (
     <div className="min-h-screen bg-gray-50 p-8 font-sans text-gray-800">
       <div className="max-w-5xl mx-auto bg-white shadow-xl rounded-xl overflow-hidden">
-        {/* Header Ungu */}
+        {/* Header */}
         <div className="bg-purple-700 p-6 text-white flex justify-between items-center">
           <div className="flex items-center gap-3">
             <Link
@@ -142,13 +116,10 @@ export default function PurchasePage() {
         </div>
 
         <div className="p-8">
-          {/* PERUBAHAN GRID: grid-cols-4 menjadi grid-cols-3 karena Supplier dihapus */}
           <div className="grid grid-cols-3 gap-6 mb-8 bg-purple-50 p-4 rounded-lg">
-            {/* Input Supplier DIHAPUS dari UI, tapi logic tetap jalan di background */}
-
             <div>
               <label className="block text-sm font-semibold text-gray-600 mb-1">
-                No. Nota (Otomatis)
+                No. Nota
               </label>
               <input
                 type="text"
@@ -172,7 +143,7 @@ export default function PurchasePage() {
 
             <div>
               <label className="block text-sm font-semibold text-gray-600 mb-1">
-                Sumber Dana (Bayar Pakai)
+                Sumber Dana
               </label>
               <select
                 className="w-full border p-2 rounded"
@@ -256,7 +227,7 @@ export default function PurchasePage() {
 
           <div className="border-t pt-6 flex justify-between items-center">
             <div className="text-gray-400 text-sm italic">
-              * Stok produk akan bertambah otomatis setelah disimpan.
+              * Stok update otomatis
             </div>
             <div className="flex items-center gap-6">
               <div className="text-right">

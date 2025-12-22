@@ -22,18 +22,21 @@ api.interceptors.request.use(async (config) => {
   return config;
 });
 
-// --- RESPONSE INTERCEPTOR (Cegah Auto-Logout Agresif) ---
+// --- RESPONSE INTERCEPTOR (Handle Error) ---
 api.interceptors.response.use(
   (response) => response,
   (error) => {
     // Jika Backend menolak (401)
     if (error.response?.status === 401) {
-      console.warn("⚠️ Akses ditolak atau sesi habis.");
+      console.warn("⚠️ Akses ditolak atau sesi habis. Redirecting...");
 
-      // [PENTING] Baris di bawah ini dimatikan agar tidak 'flicker' ke login
-      // Biarkan user tetap di halaman, nanti AuthGuard yang urus jika sesi benar-benar null
-
-      // window.location.href = "/login";
+      // Redirect ke login jika belum di halaman login
+      if (
+        typeof window !== "undefined" &&
+        !window.location.pathname.includes("/login")
+      ) {
+        window.location.href = "/login";
+      }
     }
     return Promise.reject(error);
   }
