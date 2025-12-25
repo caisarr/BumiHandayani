@@ -1,21 +1,14 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Inter } from "next/font/google";
 import "./globals.css";
-import AuthGuard from "@/components/AuthGuard";
+// 1. IMPORT SIDEBAR
+import Sidebar from "@/components/Sidebar";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
+const inter = Inter({ subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "Sistem Koperasi POS",
-  description: "Aplikasi Point of Sales Koperasi",
+  title: "Koperasi Dapur MBG",
+  description: "Sistem Akuntansi & POS",
 };
 
 export default function RootLayout({
@@ -25,10 +18,14 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="id">
-      <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased`}
-      >
-        <AuthGuard>{children}</AuthGuard>
+      <body className={inter.className}>
+        <div className="flex min-h-screen bg-slate-100">
+          {/* 2. PASANG SIDEBAR DISINI (Kiri) */}
+          <Sidebar />
+
+          {/* 3. KONTEN UTAMA (Kanan) */}
+          <main className="flex-1 overflow-x-hidden">{children}</main>
+        </div>
       </body>
     </html>
   );

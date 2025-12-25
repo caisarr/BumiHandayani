@@ -1,120 +1,62 @@
 "use client";
-
 import { useState, useEffect } from "react";
-import { api } from "@/lib/axios"; // Pastikan path ini sesuai
-import {
-  FileText,
-  Download,
-  ArrowLeft,
-  Calendar,
-  TrendingUp,
-  TrendingDown,
-  DollarSign,
-  PieChart,
-} from "lucide-react";
-import Link from "next/link";
+// Pastikan import api ini sesuai dengan file Anda.
+// Jika merah, coba ganti menjadi: import api from "@/lib/axios";
+import { api } from "@/lib/axios";
+import { Download, Search, FileText, RefreshCw } from "lucide-react";
+
+// Tipe Data
+interface ReportRow {
+  Deskripsi: string;
+  Jumlah: number | null;
+}
+
+interface ReportData {
+  IS: ReportRow[];
+  BS: ReportRow[];
+}
 
 export default function ReportsPage() {
+  const [loading, setLoading] = useState(false);
+
+  // Menggunakan Native Date JS (Agar tidak butuh date-fns)
   const today = new Date();
   const firstDay = new Date(today.getFullYear(), today.getMonth(), 1);
 
+  // Format YYYY-MM-DD untuk input date HTML
   const [startDate, setStartDate] = useState(
     firstDay.toISOString().split("T")[0]
   );
   const [endDate, setEndDate] = useState(today.toISOString().split("T")[0]);
 
-  const [data, setData] = useState<any>(null);
-  const [loading, setLoading] = useState(false);
-  const [downloading, setDownloading] = useState(false);
-
-  // --- FUNGSI PENCARI TOKEN (SUPABASE FRIENDLY) ---
-  const getToken = () => {
-    // 1. Coba ambil dari key "token" biasa (manual login)
-    let token = localStorage.getItem("token");
-
-    // 2. Jika kosong, coba cari format Supabase (sb-xxxx-auth-token)
-    if (!token) {
-      // Cari key yang berawalan "sb-" dan berakhiran "-auth-token"
-      const key = Object.keys(localStorage).find(
-        (k) => k.startsWith("sb-") && k.endsWith("-auth-token")
-      );
-      if (key) {
-        const sessionStr = localStorage.getItem(key);
-        if (sessionStr) {
-          try {
-            const session = JSON.parse(sessionStr);
-            token = session.access_token; // Ambil access_token dari dalam JSON
-          } catch (e) {
-            console.error("Gagal parsing session Supabase", e);
-          }
-        }
-      }
-    }
-    return token;
-  };
+  const [reportData, setReportData] = useState<ReportData>({ IS: [], BS: [] });
+  const [activeTab, setActiveTab] = useState<"IS" | "BS">("IS");
 
   const fetchReports = async () => {
-    const token = getToken();
-
-    // DEBUG: Cek di Console (F12) apakah tokennya ketemu?
-    console.log("DEBUG FETCH - Token yang dikirim:", token);
-
-    if (!token) {
-      console.warn("Token KOSONG. User mungkin belum login.");
-      return;
-    }
-
     setLoading(true);
     try {
       const res = await api.get("/reports/view", {
-        params: {
-          start_date: startDate,
-          end_date: endDate,
-        },
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
+        params: { start_date: startDate, end_date: endDate },
       });
-      console.log("Data berhasil diambil:", res.data);
-      setData(res.data);
-    } catch (error: any) {
-      console.error("Gagal ambil laporan:", error);
-
-      if (error.response?.status === 401) {
-        console.error(
-          "Token ditolak Backend (401). Jangan logout dulu, cek tokennya."
-        );
-        // alert("Sesi error (401), tapi saya tidak akan logout otomatis dulu agar bisa di-debug.");
-      }
+      // Validasi data sebelum di-set
+      const data = res.data || { IS: [], BS: [] };
+      setReportData({
+        IS: Array.isArray(data.IS) ? data.IS : [],
+        BS: Array.isArray(data.BS) ? data.BS : [],
+      });
+    } catch (error) {
+      console.error("Gagal load laporan:", error);
+      alert("Gagal koneksi ke Backend. Cek terminal backend.");
     } finally {
       setLoading(false);
     }
   };
 
-  useEffect(() => {
-    fetchReports();
-  }, [startDate, endDate]);
-
-  const handleDownload = async () => {
-    const token = getToken();
-
-    if (!token) {
-      alert("Token tidak ditemukan! Silakan login ulang.");
-      return;
-    }
-
-    setDownloading(true);
-
+  const downloadExcel = async () => {
     try {
       const response = await api.get("/reports/download", {
-        params: {
-          start_date: startDate,
-          end_date: endDate,
-        },
+        params: { start_date: startDate, end_date: endDate },
         responseType: "blob",
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
       });
 
       const url = window.URL.createObjectURL(new Blob([response.data]));
@@ -123,232 +65,171 @@ export default function ReportsPage() {
       link.setAttribute("download", `Laporan_${startDate}_${endDate}.xlsx`);
       document.body.appendChild(link);
       link.click();
-      document.body.removeChild(link); // Cara hapus paling aman
-      window.URL.revokeObjectURL(url);
-    } catch (error: any) {
-      console.error("Gagal download excel:", error);
-
-      if (error.response?.status === 401) {
-        alert("Gagal Download: 401 Unauthorized (Token Ditolak).");
-      } else if (error.response?.data instanceof Blob) {
-        const text = await error.response.data.text();
-        alert("Error Backend: " + text);
-      } else {
-        alert("Gagal mendownload laporan.");
-      }
-    } finally {
-      setDownloading(false);
+      link.remove();
+    } catch (error) {
+      console.error(error);
+      alert("Gagal download Excel.");
     }
   };
 
-  const formatRp = (val: number) =>
-    new Intl.NumberFormat("id-ID", {
+  // Helper Format Uang
+  const formatMoney = (val: number | null | undefined) => {
+    if (val === null || val === undefined) return "";
+    return new Intl.NumberFormat("id-ID", {
       style: "currency",
       currency: "IDR",
-      maximumFractionDigits: 0,
-    }).format(val || 0);
+      minimumFractionDigits: 0,
+    }).format(val);
+  };
+
+  // Helper Styling (Safe Check)
+  const isHeader = (row: ReportRow) =>
+    row.Jumlah === null && (row.Deskripsi || "") !== "";
+  const isTotal = (row: ReportRow) => {
+    const desc = (row.Deskripsi || "").toUpperCase();
+    return desc.includes("TOTAL") || desc.includes("LABA BERSIH");
+  };
+  const isSpacer = (row: ReportRow) =>
+    (row.Deskripsi === "" || !row.Deskripsi) && row.Jumlah === null;
 
   return (
-    <div className="min-h-screen bg-slate-50 font-sans text-slate-800 p-4 md:p-8">
-      <div className="max-w-6xl mx-auto">
+    <div className="min-h-screen bg-slate-50 p-6 md:p-8 font-sans text-slate-800">
+      <div className="max-w-5xl mx-auto">
         {/* HEADER */}
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
-          <div className="flex items-center gap-4">
-            <Link
-              href="/"
-              className="bg-white p-2 rounded-full shadow hover:bg-slate-100 transition"
-            >
-              <ArrowLeft size={24} className="text-slate-600" />
-            </Link>
-            <div>
-              <h1 className="text-2xl font-bold text-slate-900 flex items-center gap-2">
-                <FileText className="text-blue-600" /> Laporan Keuangan
-              </h1>
-              <p className="text-slate-500 text-sm">
-                Neraca & Laba Rugi Real-time
-              </p>
-            </div>
+          <div>
+            <h1 className="text-3xl font-bold text-slate-900 flex items-center gap-2">
+              <FileText className="text-amber-500" /> Laporan Keuangan
+            </h1>
+            <p className="text-slate-500 text-sm mt-1">
+              Neraca & Laba Rugi Periode Berjalan
+            </p>
           </div>
+          <button
+            onClick={downloadExcel}
+            className="bg-green-600 hover:bg-green-700 text-white px-5 py-2.5 rounded-xl font-bold flex items-center gap-2 shadow-lg shadow-green-200 transition"
+          >
+            <Download size={18} /> Download Excel
+          </button>
+        </div>
 
-          <div className="flex flex-wrap items-center gap-3 bg-white p-2 rounded-lg shadow-sm border border-slate-200">
-            <div className="flex items-center gap-2 px-2">
-              <Calendar size={16} className="text-slate-400" />
+        {/* FILTER BAR */}
+        <div className="bg-white p-4 rounded-xl shadow-sm border border-slate-200 mb-6 flex flex-col md:flex-row gap-4 items-end md:items-center">
+          <div className="flex items-center gap-2 flex-1 w-full">
+            <div className="flex-1">
+              <label className="text-xs font-bold text-slate-400 uppercase mb-1 block">
+                Dari Tanggal
+              </label>
               <input
                 type="date"
                 value={startDate}
                 onChange={(e) => setStartDate(e.target.value)}
-                className="text-sm outline-none font-medium text-slate-600"
+                className="w-full border border-slate-300 rounded-lg p-2.5 text-sm font-medium"
               />
-              <span className="text-slate-300">-</span>
+            </div>
+            <div className="text-slate-300 mt-6">-</div>
+            <div className="flex-1">
+              <label className="text-xs font-bold text-slate-400 uppercase mb-1 block">
+                Sampai Tanggal
+              </label>
               <input
                 type="date"
                 value={endDate}
                 onChange={(e) => setEndDate(e.target.value)}
-                className="text-sm outline-none font-medium text-slate-600"
+                className="w-full border border-slate-300 rounded-lg p-2.5 text-sm font-medium"
               />
             </div>
-
-            <button
-              onClick={handleDownload}
-              disabled={downloading}
-              className={`${
-                downloading
-                  ? "bg-slate-400 cursor-not-allowed"
-                  : "bg-green-600 hover:bg-green-700"
-              } text-white px-4 py-2 rounded-md text-sm font-bold flex items-center gap-2 transition`}
-            >
-              {downloading ? (
-                "Loading..."
-              ) : (
-                <>
-                  <Download size={16} /> Excel
-                </>
-              )}
-            </button>
           </div>
+          <button
+            onClick={fetchReports}
+            disabled={loading}
+            className="w-full md:w-auto bg-blue-600 hover:bg-blue-700 text-white px-6 py-2.5 rounded-xl font-bold flex items-center justify-center gap-2 transition disabled:opacity-70"
+          >
+            {loading ? (
+              <RefreshCw className="animate-spin" size={18} />
+            ) : (
+              <Search size={18} />
+            )}
+            Tampilkan
+          </button>
         </div>
 
-        {/* LOG DEBUGGING: TAMPILKAN JIKA DATA KOSONG */}
-        {!data && !loading && (
-          <div className="bg-red-50 text-red-600 p-4 rounded mb-4 border border-red-200">
-            Data Kosong. Cek Console (F12) untuk melihat apakah Token terbaca
-            "null"?
-          </div>
-        )}
-
-        {/* SUMMARY CARDS */}
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
-          <Card
-            title="Total Pendapatan"
-            value={data?.summary?.total_pendapatan}
-            icon={<TrendingUp size={24} />}
-            color="text-green-600"
-            bg="bg-green-50"
-            loading={loading}
-          />
-          <Card
-            title="Total Beban"
-            value={data?.summary?.total_beban}
-            icon={<TrendingDown size={24} />}
-            color="text-red-600"
-            bg="bg-red-50"
-            loading={loading}
-          />
-          <Card
-            title="Laba Bersih"
-            value={data?.summary?.laba_bersih}
-            icon={<DollarSign size={24} />}
-            color="text-blue-600"
-            bg="bg-blue-50"
-            loading={loading}
-          />
-          <Card
-            title="Total Aset"
-            value={data?.summary?.total_aset}
-            icon={<PieChart size={24} />}
-            color="text-purple-600"
-            bg="bg-purple-50"
-            loading={loading}
-          />
+        {/* TABS */}
+        <div className="flex gap-2 mb-4 border-b border-slate-200">
+          <button
+            onClick={() => setActiveTab("IS")}
+            className={`px-4 py-2 text-sm font-bold border-b-2 transition ${
+              activeTab === "IS"
+                ? "border-amber-500 text-amber-600"
+                : "border-transparent text-slate-500 hover:text-slate-700"
+            }`}
+          >
+            Laba Rugi (Income Statement)
+          </button>
+          <button
+            onClick={() => setActiveTab("BS")}
+            className={`px-4 py-2 text-sm font-bold border-b-2 transition ${
+              activeTab === "BS"
+                ? "border-amber-500 text-amber-600"
+                : "border-transparent text-slate-500 hover:text-slate-700"
+            }`}
+          >
+            Neraca (Balance Sheet)
+          </button>
         </div>
 
-        {/* TABLES GRID */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-          {/* TABEL LABA RUGI */}
-          <div className="bg-white rounded-xl shadow border border-slate-100 overflow-hidden">
-            {/* Header Tabel */}
-            <div className="bg-blue-900 text-white px-6 py-4 flex justify-between items-center">
-              <h3 className="font-bold">Laporan Laba Rugi</h3>
+        {/* TABLE */}
+        <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden min-h-[400px]">
+          {loading ? (
+            <div className="flex flex-col items-center justify-center h-64 text-slate-400">
+              <RefreshCw className="animate-spin mb-2" size={32} />
+              <p>Memproses Data Akuntansi...</p>
             </div>
-            <div className="p-6">
-              {loading ? (
-                <Skeleton />
-              ) : (
-                <table className="w-full text-sm">
-                  <tbody className="divide-y divide-slate-50">
-                    {data?.laba_rugi?.map((row: any, idx: number) => (
-                      <tr
-                        key={idx}
-                        className={
-                          row.Deskripsi.includes("LABA BERSIH")
-                            ? "bg-blue-50"
-                            : ""
-                        }
-                      >
-                        <td className="py-3 text-slate-600">{row.Deskripsi}</td>
-                        <td className="py-3 text-right font-mono">
-                          {formatRp(row.Jumlah)}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              )}
-            </div>
-          </div>
+          ) : reportData[activeTab] && reportData[activeTab].length > 0 ? (
+            <table className="w-full text-left border-collapse">
+              <thead className="bg-slate-50 border-b border-slate-200 text-xs font-bold text-slate-500 uppercase">
+                <tr>
+                  <th className="p-4 w-[70%]">Keterangan Akun</th>
+                  <th className="p-4 w-[30%] text-right">Jumlah (IDR)</th>
+                </tr>
+              </thead>
+              <tbody className="text-sm">
+                {reportData[activeTab].map((row, idx) => {
+                  const headerStyle = isHeader(row)
+                    ? "font-bold text-slate-900 bg-slate-50 mt-4"
+                    : "";
+                  const totalStyle = isTotal(row)
+                    ? "font-bold text-slate-900 bg-amber-50 border-t border-amber-100"
+                    : "";
+                  const spacerStyle = isSpacer(row) ? "h-6" : "";
+                  const indentStyle =
+                    !isHeader(row) && !isTotal(row) && !isSpacer(row)
+                      ? "pl-8 text-slate-600"
+                      : "pl-4";
 
-          {/* TABEL NERACA */}
-          <div className="bg-white rounded-xl shadow border border-slate-100 overflow-hidden">
-            <div className="bg-slate-800 text-white px-6 py-4 flex justify-between items-center">
-              <h3 className="font-bold">Neraca Keuangan</h3>
+                  return (
+                    <tr
+                      key={idx}
+                      className={`hover:bg-slate-50 transition ${headerStyle} ${totalStyle} ${spacerStyle}`}
+                    >
+                      <td className={`p-3 ${indentStyle}`}>{row.Deskripsi}</td>
+                      <td className="p-3 text-right font-medium">
+                        {formatMoney(row.Jumlah)}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          ) : (
+            <div className="flex flex-col items-center justify-center h-64 text-slate-400">
+              <FileText size={48} className="mb-2 opacity-20" />
+              <p>Tidak ada data.</p>
+              <p className="text-xs">Klik "Tampilkan" untuk memuat laporan.</p>
             </div>
-            <div className="p-6">
-              {loading ? (
-                <Skeleton />
-              ) : (
-                <table className="w-full text-sm">
-                  <tbody className="divide-y divide-slate-50">
-                    {data?.neraca?.map((row: any, idx: number) => (
-                      <tr key={idx}>
-                        <td className="py-3 text-slate-600">{row.Deskripsi}</td>
-                        <td className="py-3 text-right font-mono">
-                          {formatRp(row.Jumlah)}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              )}
-            </div>
-          </div>
+          )}
         </div>
       </div>
-    </div>
-  );
-}
-
-// Komponen Kecil
-function Card({ title, value, icon, color, bg, loading }: any) {
-  const formatRp = (val: number) =>
-    new Intl.NumberFormat("id-ID", {
-      style: "currency",
-      currency: "IDR",
-      maximumFractionDigits: 0,
-    }).format(val || 0);
-  return (
-    <div className="bg-white p-5 rounded-xl shadow-sm border border-slate-200 flex items-center gap-4 hover:shadow-md transition">
-      <div className={`${bg} ${color} p-3 rounded-lg`}>{icon}</div>
-      <div>
-        <p className="text-xs text-slate-500 font-bold uppercase">{title}</p>
-        {loading ? (
-          <div className="h-6 w-24 bg-slate-100 animate-pulse rounded mt-1" />
-        ) : (
-          <p className="text-xl font-bold text-slate-800">{formatRp(value)}</p>
-        )}
-      </div>
-    </div>
-  );
-}
-
-function Skeleton() {
-  return (
-    <div className="space-y-3">
-      {[1, 2, 3, 4].map((i) => (
-        <div key={i} className="flex justify-between">
-          <div className="h-4 w-1/3 bg-slate-100 rounded animate-pulse" />
-          <div className="h-4 w-1/4 bg-slate-100 rounded animate-pulse" />
-        </div>
-      ))}
     </div>
   );
 }

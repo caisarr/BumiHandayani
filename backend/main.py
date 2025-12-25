@@ -9,7 +9,7 @@ from decimal import Decimal
 import logging
 import os
 from dotenv import load_dotenv
-
+import reports
 # --- IMPORT MODULE REPORTS ---
 # Pastikan library 'xlsxwriter' sudah terinstall: pip install xlsxwriter
 from reports import generate_excel_bytes, generate_financial_reports 
@@ -31,10 +31,10 @@ app.add_middleware(
 )
 
 # KONSTANTA AKUN
-ACC_SALES = "4-1000"       # Pendapatan Penjualan
-ACC_COGS = "5-1000"        # HPP
-ACC_INVENTORY = "1-1400"   # Persediaan
-ACC_AR = "1-1200"          # Piutang Usaha
+ACC_SALES = "4-1100"       # Pendapatan Penjualan
+ACC_COGS = "5-1100"        # HPP
+ACC_INVENTORY = "1-1900"   # Persediaan
+ACC_AR = "1-1999"          # Piutang Usaha
 
 # --- SCHEMAS ---
 
@@ -87,8 +87,59 @@ class ManualJournalSchema(BaseModel):
     description: str
     lines: List[JournalLineSchema]
 
-# --- 1. ENDPOINTS MASTER DATA (DENGAN ERROR HANDLING) ---
+class ContactCreate(BaseModel):
+    name: str
+    address: Optional[str] = None
+    phone: Optional[str] = None
+    email: Optional[str] = None
+    sales_account_code: Optional[str] = None
+    receivable_account_code: Optional[str] = None # <--- TAMBAHAN BARU (Akun Piutang/Debit)
 
+# --- MODEL DATA INVOICE (Letakkan SEBELUM fungsi create_invoice) ---
+
+class InvoiceItem(BaseModel):
+    product_id: int
+    qty: int
+    price: float
+
+class InvoicePayload(BaseModel):
+    contact_id: int
+    date: str
+    invoice_number: str
+    items: List[InvoiceItem]
+    class Config:
+        extra = "ignore"
+
+# --- MODEL DATA KONTAK (Letakkan SEBELUM fungsi create_contact) ---
+
+class ContactModel(BaseModel):
+    name: str
+    type: str  # 'customer' atau 'vendor'
+    phone: Optional[str] = None
+    email: Optional[str] = None
+    address: Optional[str] = None
+    sales_account_code: Optional[str] = None      # Akun Pendapatan (Kredit)
+    receivable_account_code: Optional[str] = None # Akun Piutang (Debit)
+
+# ------------------------------------------------------------------
+# Tambahkan ini di deretan Class Schema lainnya
+class ContactCreateSchema(BaseModel):
+    name: str
+    type: str = "customer" # default
+    phone: Optional[str] = None
+    email: Optional[str] = None
+    address: Optional[str] = None
+    sales_account_code: Optional[str] = None       # Akun Pendapatan Khusus
+    receivable_account_code: Optional[str] = None  # Akun Piutang Khusus
+
+
+# --- TAMBAHKAN ENDPOINT INI ---
+@app.get("/chart-of-accounts")
+def get_chart_of_accounts():
+    # Mengambil semua akun untuk dropdown di frontend
+    res = supabase.table("chart_of_accounts").select("*").order("account_code").execute()
+    return res.data
+# ------------------------------
 @app.get("/")
 def read_root():
     return {"message": "Koperasi Backend is Running"}
@@ -149,6 +200,31 @@ def get_contacts():
         return supabase.table("contacts").select("*").order("name").execute().data
     except:
         return []
+    
+@app.post("/contacts")
+def create_contact(payload: ContactModel):
+    # Cara Baru: Otomatis ambil semua field dari ContactModel (termasuk yang baru)
+    # exclude_unset=False memastikan nilai None pun tetap dikirim (untuk mereset)
+    data = payload.dict() 
+    
+    # Hapus id jika ada (karena auto-increment)
+    if 'id' in data:
+        del data['id']
+        
+    res = supabase.table("contacts").insert(data).execute()
+    return res.data
+
+# --- Update Contact Endpoint ---
+@app.put("/contacts/{contact_id}")
+def update_contact(contact_id: int, payload: ContactModel):
+    data = payload.dict()
+    
+    # Pastikan ID tidak ikut di-update (biar aman)
+    if 'id' in data:
+        del data['id']
+
+    res = supabase.table("contacts").update(data).eq("id", contact_id).execute()
+    return res.data
 
 @app.get("/issuers")
 def get_issuers():
@@ -178,6 +254,21 @@ def get_invoices(limit: int = 50):
 @app.post("/invoices")
 def create_invoice(invoice: InvoiceCreateSchema):
     try:
+        # --- [MODIFIKASI 1] AMBIL DATA KONTAK & MAPPING AKUN ---
+        contact_res = supabase.table("contacts").select("*").eq("id", invoice.contact_id).single().execute()
+        if not contact_res.data: 
+            raise HTTPException(400, "Kontak tidak ditemukan")
+        
+        contact_data = contact_res.data
+        
+        # Tentukan Akun: Jika ada settingan khusus pakai itu, jika tidak pakai Default Global
+        custom_ar = contact_data.get('receivable_account_code')
+        custom_sales = contact_data.get('sales_account_code')
+        
+        USED_AR_ACC = custom_ar if custom_ar else ACC_AR        # Default: 1-1200
+        USED_SALES_ACC = custom_sales if custom_sales else ACC_SALES # Default: 4-1000
+        # -------------------------------------------------------
+
         # 1. Hitung Total & Validasi Stok
         total_amount = 0
         total_cogs = 0
@@ -203,7 +294,7 @@ def create_invoice(invoice: InvoiceCreateSchema):
         res_inv = supabase.table("invoices").insert(invoice_data).execute()
         invoice_id = res_inv.data[0]['id']
 
-        # 3. Insert Items
+        # 3. Insert Items & Update Stok
         items_data = []
         for item in invoice.items:
             p_detail = supabase.table("products").select("name, unit, stock").eq("id", item.product_id).single().execute().data
@@ -221,14 +312,17 @@ def create_invoice(invoice: InvoiceCreateSchema):
             })
         supabase.table("invoice_items").insert(items_data).execute()
 
-        # 4. Jurnal Penjualan
-        je = {"transaction_date": invoice.transaction_date, "description": f"Invoice #{invoice.invoice_number}", "entry_type": "SALES", "reference_id": invoice_id}
+        # 4. Jurnal Penjualan [MODIFIKASI 2: PAKAI VARIABLE BARU]
+        je = {"transaction_date": invoice.transaction_date, "description": f"Invoice #{invoice.invoice_number} - {contact_data['name']}", "entry_type": "SALES", "reference_id": invoice_id}
         res_j = supabase.table("journal_entries").insert(je).execute()
         jid = res_j.data[0]['id']
 
         lines = [
-            {"journal_id": jid, "account_code": ACC_AR, "debit_amount": total_amount, "credit_amount": 0},
-            {"journal_id": jid, "account_code": ACC_SALES, "debit_amount": 0, "credit_amount": total_amount},
+            # Debit: Pakai Akun Piutang Khusus (jika ada)
+            {"journal_id": jid, "account_code": USED_AR_ACC, "debit_amount": total_amount, "credit_amount": 0},
+            # Kredit: Pakai Akun Penjualan Khusus (jika ada)
+            {"journal_id": jid, "account_code": USED_SALES_ACC, "debit_amount": 0, "credit_amount": total_amount},
+            # HPP & Persediaan (Tetap sama)
             {"journal_id": jid, "account_code": ACC_COGS, "debit_amount": total_cogs, "credit_amount": 0},
             {"journal_id": jid, "account_code": ACC_INVENTORY, "debit_amount": 0, "credit_amount": total_cogs}
         ]
@@ -432,22 +526,21 @@ def get_dashboard_stats():
         return {"total_products": 0, "low_stock_items": [], "omzet_today": 0, "unpaid_total": 0}
 
 @app.get("/reports/view")
-def view_financial_reports(start_date: str, end_date: str):
+def view_reports(start_date: str, end_date: str):
     try:
-        data = generate_financial_reports(start_date, end_date)
-        return {
-            "laba_rugi": data['IS'].fillna(0).to_dict(orient="records"),
-            "neraca": data['BS'].fillna(0).to_dict(orient="records"),
-            "summary": {
-                "total_pendapatan": data['IS'][data['IS']['Deskripsi'] == 'TOTAL PENDAPATAN']['Jumlah'].sum(),
-                "laba_bersih": data['IS'][data['IS']['Deskripsi'] == 'LABA BERSIH']['Jumlah'].sum(),
-                "total_aset": data['BS'][data['BS']['Deskripsi'] == 'TOTAL ASET']['Jumlah'].sum()
-            }
-        }
-    except Exception as e: 
-        logger.error(f"Report Error: {e}")
+        # Panggil fungsi generate laporan
+        # Fungsi ini sekarang sudah mengembalikan data JSON (List) yang bersih
+        data = reports.generate_financial_reports(start_date, end_date)
+        
+        # PENTING: Jangan ada logika .fillna() atau manipulasi data di sini.
+        # Langsung return saja hasilnya.
+        return data
+        
+    except Exception as e:
+        # Log error untuk debugging
+        print(f"Error Generating Report: {e}")
         raise HTTPException(status_code=500, detail=str(e))
-
+    
 @app.get("/reports/download")
 def download_excel(start_date: str, end_date: str):
     try:
