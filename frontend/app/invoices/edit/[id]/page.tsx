@@ -2,19 +2,7 @@
 import { useState, useEffect } from "react";
 import { api } from "@/lib/axios";
 import { useParams, useRouter } from "next/navigation";
-import {
-  Plus,
-  Trash2,
-  Save,
-  Printer,
-  LayoutDashboard,
-  ArrowLeft,
-  User,
-  MapPin,
-  Calendar,
-  Hash,
-} from "lucide-react";
-import Link from "next/link";
+import { Plus, Trash2, Save, ArrowLeft, User, AlertCircle } from "lucide-react";
 
 // --- TIPE DATA ---
 type Product = {
@@ -37,7 +25,8 @@ type Row = {
 export default function EditInvoicePage() {
   const params = useParams();
   const router = useRouter();
-  const invoiceId = params.id;
+  // Pastikan invoiceId diambil dengan aman (bisa string atau array)
+  const invoiceId = Array.isArray(params?.id) ? params.id[0] : params?.id;
 
   // --- STATE ---
   const [products, setProducts] = useState<Product[]>([]);
@@ -57,6 +46,7 @@ export default function EditInvoicePage() {
 
   const [rows, setRows] = useState<Row[]>([]);
   const [loading, setLoading] = useState(true);
+  const [errorMsg, setErrorMsg] = useState("");
   const [saving, setSaving] = useState(false);
   const [notes, setNotes] = useState(
     "Barang yang sudah dibeli tidak dapat ditukar. Ini adalah revisi faktur."
@@ -64,50 +54,84 @@ export default function EditInvoicePage() {
 
   // --- LOAD DATA ---
   useEffect(() => {
+    if (!invoiceId) return;
+
     const initData = async () => {
+      setLoading(true);
+      setErrorMsg("");
+
       try {
+        // Ambil Data Master & Detail Invoice
         const [pRes, cRes, invRes] = await Promise.all([
-          api.get("/products"),
+          api.get("/products?limit=1000"), // Naikkan limit agar produk lama terbaca
           api.get("/contacts"),
           api.get(`/invoices/${invoiceId}/detail`),
         ]);
+
         setProducts(pRes.data);
         setContacts(cRes.data);
 
-        // Populate Data Lama
-        const header = invRes.data.header;
-        const items = invRes.data.items;
+        // Validasi response invoice
+        if (!invRes.data || !invRes.data.header) {
+          throw new Error("Data invoice tidak lengkap/rusak.");
+        }
 
-        setInvNumber(header.invoice_number);
-        setInvDate(header.transaction_date);
-        setSelectedContactId(header.contact_id.toString());
+        const header = invRes.data.header;
+        const items = invRes.data.items || [];
+
+        // Populate Header
+        setInvNumber(header.invoice_number || "");
+        setInvDate(
+          header.transaction_date || new Date().toISOString().split("T")[0]
+        );
+
+        // Handle Contact ID dengan aman (cek null/undefined)
+        const cId = header.contact_id ? header.contact_id.toString() : "";
+        setSelectedContactId(cId);
 
         // Set Nama Customer Awal
-        const currentContact = cRes.data.find(
-          (c: any) => c.id === header.contact_id
-        );
+        const currentContact = cRes.data.find((c: any) => c.id == cId);
         if (currentContact) {
           setCustName(currentContact.name);
           setCustAddress(currentContact.address || "");
+        } else if (header.contacts) {
+          // Fallback jika tidak ada di list contacts tapi ada di join header
+          setCustName(header.contacts.name);
+          setCustAddress(header.contacts.address || "");
         }
 
-        // Mapping Item Lama
+        // Mapping Item Lama dengan aman
         const formattedRows = items.map((item: any) => ({
-          product_id: item.product_id.toString(),
-          qty: item.quantity,
-          price: item.price,
-          cost: 0, // Nanti diupdate otomatis jika produk dipilih ulang
-          subtotal: item.subtotal,
+          product_id: item.product_id ? item.product_id.toString() : "",
+          qty: parseFloat(item.quantity) || 0,
+          price: parseFloat(item.price) || 0,
+          cost: 0,
+          subtotal:
+            (parseFloat(item.quantity) || 0) * (parseFloat(item.price) || 0),
         }));
+
+        if (formattedRows.length === 0) {
+          formattedRows.push({
+            product_id: "",
+            qty: 1,
+            price: 0,
+            cost: 0,
+            subtotal: 0,
+          });
+        }
+
         setRows(formattedRows);
-      } catch (err) {
-        alert("Gagal memuat data invoice.");
-        router.push("/transactions");
+      } catch (err: any) {
+        console.error("Error loading invoice:", err);
+        setErrorMsg(
+          err.response?.data?.detail || err.message || "Gagal memuat data."
+        );
       } finally {
         setLoading(false);
       }
     };
-    if (invoiceId) initData();
+
+    initData();
   }, [invoiceId]);
 
   // --- HANDLERS ---
@@ -125,8 +149,8 @@ export default function EditInvoicePage() {
 
   const updateRow = (index: number, field: keyof Row, value: any) => {
     const newRows = [...rows];
-    // @ts-ignore
-    newRows[index][field] = value;
+    // Type-safe update
+    (newRows[index] as any)[field] = value;
 
     if (field === "product_id") {
       const prod = products.find((p) => p.id.toString() === value);
@@ -135,7 +159,12 @@ export default function EditInvoicePage() {
         newRows[index].cost = prod.cost_price;
       }
     }
-    newRows[index].subtotal = newRows[index].qty * newRows[index].price;
+
+    // Hitung ulang subtotal
+    const qty = parseFloat(newRows[index].qty.toString()) || 0;
+    const price = parseFloat(newRows[index].price.toString()) || 0;
+    newRows[index].subtotal = qty * price;
+
     setRows(newRows);
   };
 
@@ -144,13 +173,19 @@ export default function EditInvoicePage() {
       ...rows,
       { product_id: "", qty: 1, price: 0, cost: 0, subtotal: 0 },
     ]);
-  const removeRow = (index: number) =>
-    setRows(rows.filter((_, i) => i !== index));
+
+  const removeRow = (index: number) => {
+    if (rows.length > 1) {
+      setRows(rows.filter((_, i) => i !== index));
+    }
+  };
+
   const grandTotal = rows.reduce((acc, curr) => acc + curr.subtotal, 0);
 
   const handleUpdate = async () => {
-    if (!selectedContactId) return alert("Pilih Pelanggan!");
-    if (rows.length === 0) return alert("Item kosong!");
+    if (!selectedContactId) return alert("⚠️ Pilih Pelanggan!");
+    if (rows.length === 0 || !rows[0].product_id)
+      return alert("⚠️ Item kosong atau belum dipilih!");
 
     setSaving(true);
     const payload = {
@@ -176,8 +211,37 @@ export default function EditInvoicePage() {
     }
   };
 
-  if (loading) return <div className="p-10 text-center">Memuat Editor...</div>;
+  // --- RENDER LOADING / ERROR ---
+  if (loading)
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-slate-100 text-slate-500">
+        <div className="animate-pulse flex flex-col items-center">
+          <div className="h-8 w-8 bg-amber-400 rounded-full mb-2"></div>
+          Memuat Data Invoice...
+        </div>
+      </div>
+    );
 
+  if (errorMsg)
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center bg-slate-100 p-4">
+        <div className="bg-white p-6 rounded-xl shadow-lg max-w-md text-center">
+          <AlertCircle className="w-12 h-12 text-red-500 mx-auto mb-4" />
+          <h2 className="text-xl font-bold text-slate-800 mb-2">
+            Gagal Memuat
+          </h2>
+          <p className="text-slate-600 mb-6">{errorMsg}</p>
+          <button
+            onClick={() => router.push("/transactions")}
+            className="bg-slate-800 text-white px-6 py-2 rounded-lg font-bold hover:bg-slate-700"
+          >
+            Kembali ke Transaksi
+          </button>
+        </div>
+      </div>
+    );
+
+  // --- RENDER FORM ---
   return (
     <div className="min-h-screen bg-slate-100 font-sans text-slate-800 pb-20">
       {/* NAVBAR EDITOR */}
@@ -204,7 +268,7 @@ export default function EditInvoicePage() {
         </div>
       </nav>
 
-      {/* CANVAS KERJA (Mirip POS) */}
+      {/* CANVAS KERJA */}
       <main className="py-8 px-4">
         <div className="mx-auto bg-white shadow-xl rounded-xl overflow-hidden max-w-[210mm]">
           {/* Toolbar */}
@@ -330,6 +394,16 @@ export default function EditInvoicePage() {
                             </option>
                           ))}
                         </select>
+                        {/* Fallback jika produk ID tidak ditemukan di list (misal limit) */}
+                        {!products.find(
+                          (p) => p.id.toString() === row.product_id
+                        ) &&
+                          row.product_id && (
+                            <div className="text-xs text-red-500 mt-1">
+                              Produk ID: {row.product_id} (Data Master
+                              Hilang/Limit)
+                            </div>
+                          )}
                       </td>
                       <td className="py-2 px-2 text-center">
                         <input

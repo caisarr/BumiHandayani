@@ -1,268 +1,311 @@
 "use client";
 import { useState, useEffect } from "react";
-import { api } from "@/lib/axios"; // ✅ Menggunakan API secure
-import Link from "next/link";
-import { Plus, Search, ArrowLeft, Package } from "lucide-react";
+import { api } from "@/lib/axios";
+import { Plus, Trash2, X } from "lucide-react";
 
-type Product = {
-  id: number;
-  name: string;
-  unit: string;
-  stock: number;
-  price: number;
-  cost_price: number;
-};
-
-export default function ProductPage() {
-  const [products, setProducts] = useState<Product[]>([]);
+export default function ProductsPage() {
+  const [products, setProducts] = useState<any[]>([]);
+  const [accounts, setAccounts] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
-  const [searchTerm, setSearchTerm] = useState("");
+  const [isModalOpen, setIsModalOpen] = useState(false);
 
-  // Form State
-  const [newName, setNewName] = useState("");
-  const [newUnit, setNewUnit] = useState("Kg");
-  const [newStock, setNewStock] = useState("0");
-  const [newPrice, setNewPrice] = useState("0");
-  const [newCost, setNewCost] = useState("0");
+  // State Form
+  const [formData, setFormData] = useState({
+    name: "",
+    unit: "pcs",
+    price: 0,
+    cost_price: 0,
+    stock: 0,
+    opening_balance_account: "3-1100",
+  });
 
-  // Fetch Data
-  const fetchProducts = async () => {
-    try {
-      // ✅ Panggil API tanpa localhost
-      const res = await api.get("/products");
-      setProducts(res.data);
-    } catch (err) {
-      console.error("Gagal load produk:", err);
-    }
-  };
-
-  useEffect(() => {
-    fetchProducts();
-  }, []);
-
-  // Simpan Produk Baru
-  const handleSave = async () => {
-    if (!newName) return alert("Nama Produk wajib diisi!");
+  // 1. Fetch Produk & Akun
+  const fetchData = async () => {
     setLoading(true);
     try {
-      await api.post("/products", {
-        name: newName,
-        unit: newUnit,
-        stock: parseFloat(newStock),
-        price: parseFloat(newPrice),
-        cost_price: parseFloat(newCost),
-      });
-      alert("✅ Produk Berhasil Ditambahkan!");
-      fetchProducts();
+      const [resProd, resAcc] = await Promise.all([
+        api.get("/products"),
+        api.get("/accounts"),
+      ]);
+      setProducts(resProd.data);
 
-      // Reset Form
-      setNewName("");
-      setNewStock("0");
-      setNewPrice("0");
-      setNewCost("0");
-    } catch (error: any) {
-      console.error(error);
-      alert(error.response?.data?.detail || "Gagal menyimpan produk.");
+      // Filter akun yang valid
+      const validAccounts = resAcc.data.filter(
+        (a: any) =>
+          a.account_code.startsWith("1-1") || // Kas/Bank
+          a.account_code.startsWith("2-1") || // Hutang
+          a.account_code.startsWith("3-1") // Modal
+      );
+      setAccounts(validAccounts);
+    } catch (error) {
+      console.error("Error:", error);
     } finally {
       setLoading(false);
     }
   };
 
-  const filteredProducts = products.filter((p) =>
-    p.name.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  useEffect(() => {
+    fetchData();
+  }, []);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!formData.name) return alert("Nama wajib diisi");
+
+    try {
+      await api.post("/products", formData);
+      alert("✅ Produk Berhasil Ditambah!");
+      setIsModalOpen(false);
+      // Reset form
+      setFormData({
+        name: "",
+        unit: "pcs",
+        price: 0,
+        cost_price: 0,
+        stock: 0,
+        opening_balance_account: "3-1000",
+      });
+      fetchData();
+    } catch (error: any) {
+      alert("Gagal: " + (error.response?.data?.detail || "Error backend"));
+    }
+  };
+
+  const handleDelete = async (id: number) => {
+    if (!confirm("Yakin hapus produk ini?")) return;
+    try {
+      await api.delete(`/products/${id}`);
+      fetchData();
+    } catch {
+      alert("Gagal menghapus (mungkin sudah ada transaksi)");
+    }
+  };
+
+  // Helper untuk menangani input angka agar tidak NaN
+  const handleNumberChange = (field: string, value: string) => {
+    // Jika kosong, set 0. Jika ada isi, parse ke float.
+    const val = value === "" ? 0 : parseFloat(value);
+    setFormData({ ...formData, [field]: val });
+  };
 
   return (
-    <div className="min-h-screen bg-slate-50 p-6 md:p-8 font-sans text-slate-800">
-      <div className="max-w-7xl mx-auto">
-        {/* Header */}
-        <div className="flex items-center gap-4 mb-8">
-          <Link
-            href="/"
-            className="bg-white p-2.5 rounded-xl shadow-sm border border-slate-200 hover:bg-slate-100 transition"
-          >
-            <ArrowLeft size={20} className="text-slate-600" />
-          </Link>
+    <div className="min-h-screen bg-slate-50 p-8 font-sans text-slate-800">
+      <div className="max-w-6xl mx-auto">
+        <div className="flex justify-between items-center mb-8">
           <div>
-            <h1 className="text-2xl font-bold text-slate-900 flex items-center gap-2">
-              <Package className="text-blue-600" /> Gudang & Produk
-            </h1>
-            <p className="text-sm text-slate-500">
-              Kelola master data, stok awal, dan harga.
-            </p>
+            <h1 className="text-3xl font-bold text-slate-900">Stok Gudang</h1>
+            <p className="text-slate-500">Manajemen master data produk</p>
           </div>
+          <button
+            onClick={() => setIsModalOpen(true)}
+            className="bg-blue-600 hover:bg-blue-700 text-white px-5 py-3 rounded-xl font-bold flex items-center gap-2 shadow-lg shadow-blue-200 transition"
+          >
+            <Plus size={20} /> Tambah Produk
+          </button>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          {/* KOLOM KIRI: Form Tambah */}
-          <div className="lg:col-span-1">
-            <div className="bg-white p-6 rounded-xl shadow-sm border border-slate-200 sticky top-6">
-              <h2 className="text-lg font-bold mb-6 flex items-center gap-2 text-slate-800 border-b pb-3 border-slate-100">
-                <Plus size={18} className="text-blue-600" /> Input Produk Baru
-              </h2>
+        {/* Tabel Produk */}
+        <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+          <table className="w-full text-left">
+            <thead className="bg-slate-50 border-b border-slate-200">
+              <tr>
+                <th className="p-4 font-bold text-slate-600">Nama Produk</th>
+                <th className="p-4 font-bold text-slate-600 text-center">
+                  Stok
+                </th>
+                <th className="p-4 font-bold text-slate-600 text-right">
+                  Harga Jual
+                </th>
+                <th className="p-4 font-bold text-slate-600 text-right">
+                  Harga Modal
+                </th>
+                <th className="p-4 font-bold text-slate-600 text-center">
+                  Aksi
+                </th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {products.map((p) => (
+                <tr key={p.id} className="hover:bg-slate-50">
+                  <td className="p-4 font-medium text-slate-800">{p.name}</td>
+                  <td className="p-4 text-center">
+                    <span
+                      className={`px-3 py-1 rounded-full text-xs font-bold ${
+                        p.stock < 10
+                          ? "bg-red-100 text-red-700"
+                          : "bg-green-100 text-green-700"
+                      }`}
+                    >
+                      {p.stock} {p.unit}
+                    </span>
+                  </td>
+                  <td className="p-4 text-right">
+                    Rp {p.price.toLocaleString()}
+                  </td>
+                  <td className="p-4 text-right text-slate-500">
+                    Rp {p.cost_price.toLocaleString()}
+                  </td>
+                  <td className="p-4 text-center flex justify-center gap-2">
+                    <button
+                      onClick={() => handleDelete(p.id)}
+                      className="text-red-400 hover:text-red-600"
+                    >
+                      <Trash2 size={18} />
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {products.length === 0 && !loading && (
+            <div className="p-8 text-center text-slate-400">
+              Belum ada data produk.
+            </div>
+          )}
+        </div>
+      </div>
 
-              <div className="space-y-4">
-                <div>
-                  <label className="text-xs font-bold text-slate-500 uppercase tracking-wider">
+      {/* MODAL TAMBAH PRODUK */}
+      {isModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
+          <div className="bg-white w-full max-w-lg rounded-2xl shadow-2xl overflow-hidden">
+            <div className="p-6 border-b border-slate-100 flex justify-between items-center bg-slate-50">
+              <h3 className="font-bold text-lg text-slate-800">Produk Baru</h3>
+              <button
+                onClick={() => setIsModalOpen(false)}
+                className="text-slate-400 hover:text-slate-600"
+              >
+                <X size={24} />
+              </button>
+            </div>
+
+            <form onSubmit={handleSubmit} className="p-6 space-y-4">
+              {/* Nama & Unit */}
+              <div className="grid grid-cols-3 gap-4">
+                <div className="col-span-2">
+                  <label className="block text-xs font-bold text-slate-500 uppercase mb-1">
                     Nama Produk
                   </label>
                   <input
                     type="text"
-                    placeholder="Contoh: Gula Pasir"
-                    className="w-full mt-1 border border-slate-300 p-2.5 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition"
-                    value={newName}
-                    onChange={(e) => setNewName(e.target.value)}
+                    required
+                    className="w-full border rounded-lg p-2.5 outline-none focus:ring-2 focus:ring-blue-500"
+                    placeholder="Contoh: Beras Premium"
+                    value={formData.name}
+                    onChange={(e) =>
+                      setFormData({ ...formData, name: e.target.value })
+                    }
                   />
                 </div>
-
                 <div>
-                  <label className="text-xs font-bold text-slate-500 uppercase tracking-wider">
+                  <label className="block text-xs font-bold text-slate-500 uppercase mb-1">
                     Satuan
                   </label>
                   <input
                     type="text"
-                    list="units"
-                    placeholder="Pcs / Kg / Pack"
-                    className="w-full mt-1 border border-slate-300 p-2.5 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none transition"
-                    value={newUnit}
-                    onChange={(e) => setNewUnit(e.target.value)}
+                    className="w-full border rounded-lg p-2.5 outline-none focus:ring-2 focus:ring-blue-500"
+                    placeholder="Pcs/Kg"
+                    value={formData.unit}
+                    onChange={(e) =>
+                      setFormData({ ...formData, unit: e.target.value })
+                    }
                   />
-                  <datalist id="units">
-                    <option value="Kg" />
-                    <option value="Liter" />
-                    <option value="Pcs" />
-                    <option value="Karton" />
-                    <option value="Pack" />
-                  </datalist>
                 </div>
+              </div>
+
+              {/* Harga - FIX: Menggunakan handleNumberChange */}
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-bold text-slate-500 uppercase mb-1">
+                    Harga Beli (HPP)
+                  </label>
+                  <input
+                    type="number"
+                    className="w-full border rounded-lg p-2.5 outline-none focus:ring-2 focus:ring-blue-500"
+                    value={formData.cost_price}
+                    onChange={(e) =>
+                      handleNumberChange("cost_price", e.target.value)
+                    }
+                    onFocus={(e) => e.target.select()} // Auto block saat diklik
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-500 uppercase mb-1">
+                    Harga Jual
+                  </label>
+                  <input
+                    type="number"
+                    className="w-full border rounded-lg p-2.5 outline-none focus:ring-2 focus:ring-blue-500"
+                    value={formData.price}
+                    onChange={(e) =>
+                      handleNumberChange("price", e.target.value)
+                    }
+                    onFocus={(e) => e.target.select()}
+                  />
+                </div>
+              </div>
+
+              {/* Stok Awal & Sumber Dana */}
+              <div className="bg-amber-50 p-4 rounded-xl border border-amber-100 space-y-4">
+                <p className="text-xs font-bold text-amber-600 uppercase tracking-wider">
+                  Setup Stok Awal
+                </p>
 
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label className="text-xs font-bold text-slate-500 uppercase tracking-wider">
-                      Modal (HPP)
+                    <label className="block text-xs font-bold text-slate-500 uppercase mb-1">
+                      Stok Saat Ini
                     </label>
                     <input
                       type="number"
-                      className="w-full mt-1 border border-slate-300 p-2.5 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none transition"
-                      value={newCost}
-                      onChange={(e) => setNewCost(e.target.value)}
+                      className="w-full border rounded-lg p-2.5 outline-none focus:ring-2 focus:ring-amber-500"
+                      value={formData.stock}
+                      onChange={(e) =>
+                        handleNumberChange("stock", e.target.value)
+                      }
+                      onFocus={(e) => e.target.select()}
                     />
                   </div>
+
                   <div>
-                    <label className="text-xs font-bold text-slate-500 uppercase tracking-wider">
-                      Harga Jual
+                    <label className="block text-xs font-bold text-slate-500 uppercase mb-1">
+                      Sumber Stok (Kredit)
                     </label>
-                    <input
-                      type="number"
-                      className="w-full mt-1 border border-slate-300 p-2.5 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none transition"
-                      value={newPrice}
-                      onChange={(e) => setNewPrice(e.target.value)}
-                    />
+                    <select
+                      className="w-full border rounded-lg p-2.5 outline-none focus:ring-2 focus:ring-amber-500 bg-white"
+                      value={formData.opening_balance_account}
+                      onChange={(e) =>
+                        setFormData({
+                          ...formData,
+                          opening_balance_account: e.target.value,
+                        })
+                      }
+                    >
+                      {/* FIX: Menggunakan acc.account_code sebagai key */}
+                      {accounts.map((acc, idx) => (
+                        <option
+                          key={acc.account_code || idx}
+                          value={acc.account_code}
+                        >
+                          {acc.account_code} - {acc.account_name}
+                        </option>
+                      ))}
+                    </select>
+                    <p className="text-[10px] text-slate-500 mt-1">
+                      Pilih <b>Kas/Bank</b> jika beli tunai, atau <b>Hutang</b>{" "}
+                      jika belum lunas.
+                    </p>
                   </div>
                 </div>
-
-                <div>
-                  <label className="text-xs font-bold text-slate-500 uppercase tracking-wider">
-                    Stok Awal
-                  </label>
-                  <div className="flex items-center gap-2 mt-1">
-                    <input
-                      type="number"
-                      step="0.01"
-                      className="w-full border border-slate-300 p-2.5 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none transition"
-                      value={newStock}
-                      onChange={(e) => setNewStock(e.target.value)}
-                    />
-                    <span className="text-sm font-bold text-slate-400 bg-slate-100 px-3 py-2.5 rounded-lg border border-slate-200">
-                      {newUnit || "-"}
-                    </span>
-                  </div>
-                </div>
-
-                <button
-                  onClick={handleSave}
-                  disabled={loading}
-                  className="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 rounded-xl mt-6 shadow-lg shadow-blue-200 transition-all active:scale-[0.98] disabled:opacity-70"
-                >
-                  {loading ? "Menyimpan..." : "Simpan Data"}
-                </button>
-              </div>
-            </div>
-          </div>
-
-          {/* KOLOM KANAN: Tabel */}
-          <div className="lg:col-span-2">
-            <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
-              <div className="p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4 bg-slate-50/50">
-                <h2 className="font-bold text-slate-700">Daftar Stok</h2>
-                <div className="relative w-full sm:w-64">
-                  <Search
-                    className="absolute left-3 top-2.5 text-slate-400"
-                    size={18}
-                  />
-                  <input
-                    type="text"
-                    placeholder="Cari produk..."
-                    className="w-full pl-10 pr-4 py-2 bg-white border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition"
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                  />
-                </div>
               </div>
 
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm text-left">
-                  <thead className="bg-slate-50 text-slate-500 uppercase text-xs font-bold border-b border-slate-200">
-                    <tr>
-                      <th className="px-6 py-4">Produk</th>
-                      <th className="px-6 py-4">Satuan</th>
-                      <th className="px-6 py-4 text-right">Stok</th>
-                      <th className="px-6 py-4 text-right">Modal</th>
-                      <th className="px-6 py-4 text-right">Jual</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {filteredProducts.map((p) => (
-                      <tr
-                        key={p.id}
-                        className="hover:bg-slate-50 transition-colors"
-                      >
-                        <td className="px-6 py-4 font-semibold text-slate-800">
-                          {p.name}
-                        </td>
-                        <td className="px-6 py-4 text-slate-500">{p.unit}</td>
-                        <td
-                          className={`px-6 py-4 text-right font-bold ${
-                            p.stock <= 5 ? "text-red-600" : "text-green-600"
-                          }`}
-                        >
-                          {p.stock.toLocaleString("id-ID")}
-                        </td>
-                        <td className="px-6 py-4 text-right text-slate-500">
-                          {p.cost_price.toLocaleString("id-ID")}
-                        </td>
-                        <td className="px-6 py-4 text-right text-slate-800">
-                          {p.price.toLocaleString("id-ID")}
-                        </td>
-                      </tr>
-                    ))}
-                    {filteredProducts.length === 0 && (
-                      <tr>
-                        <td
-                          colSpan={5}
-                          className="p-8 text-center text-slate-400 italic"
-                        >
-                          Belum ada data produk.
-                        </td>
-                      </tr>
-                    )}
-                  </tbody>
-                </table>
-              </div>
-            </div>
+              <button className="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 rounded-xl mt-4">
+                Simpan Produk
+              </button>
+            </form>
           </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }

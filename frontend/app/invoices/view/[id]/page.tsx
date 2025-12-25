@@ -1,0 +1,289 @@
+"use client";
+
+import { useState, useEffect, use } from "react";
+import { api } from "@/lib/axios";
+import { ArrowLeft, Printer } from "lucide-react";
+import Link from "next/link";
+
+// Tipe Data
+type InvoiceDetail = {
+  header: {
+    id: number;
+    invoice_number: string;
+    transaction_date: string;
+    total_amount: number;
+    status: string;
+    contacts: {
+      name: string;
+      address?: string;
+      phone?: string;
+    } | null;
+  };
+  items: {
+    id: number;
+    quantity: number;
+    price: number;
+    subtotal: number;
+    products?: { name: string; unit: string };
+    product_name_snapshot?: string;
+    product_unit_snapshot?: string;
+  }[];
+};
+
+export default function InvoiceViewPage({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
+  // Unwrapping params untuk Next.js 15+
+  const { id } = use(params);
+
+  const [data, setData] = useState<InvoiceDetail | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  // --- Load Data Invoice ---
+  useEffect(() => {
+    const fetchInvoice = async () => {
+      try {
+        const res = await api.get(`/invoices/${id}/detail`);
+        setData(res.data);
+      } catch (err) {
+        console.error("Gagal ambil invoice:", err);
+        alert("Invoice tidak ditemukan!");
+      } finally {
+        setLoading(false);
+      }
+    };
+    if (id) fetchInvoice();
+  }, [id]);
+
+  if (loading)
+    return (
+      <div className="p-10 text-center font-bold text-slate-500">
+        Memuat Invoice...
+      </div>
+    );
+  if (!data)
+    return (
+      <div className="p-10 text-center text-red-500">
+        Data invoice tidak ditemukan.
+      </div>
+    );
+
+  const { header, items } = data;
+
+  return (
+    <div className="min-h-screen bg-slate-100 font-sans text-slate-800 print:bg-white print:text-black">
+      {/* --- NAVBAR (Hanya tampil di Layar) --- */}
+      <nav className="print:hidden bg-white border-b border-slate-200 px-6 py-4 flex justify-between items-center sticky top-0 z-50">
+        <div className="flex items-center gap-4">
+          <Link
+            href="/transactions"
+            className="flex items-center gap-2 text-slate-600 hover:text-blue-600 font-medium"
+          >
+            <ArrowLeft size={20} /> Kembali
+          </Link>
+          <span className="text-slate-300">|</span>
+          <h1 className="font-bold text-slate-800">Detail Transaksi</h1>
+        </div>
+        <button
+          onClick={() => window.print()}
+          className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-5 py-2 rounded-lg font-bold shadow-md transition-all"
+        >
+          <Printer size={18} /> Cetak Invoice
+        </button>
+      </nav>
+
+      {/* --- KERTAS INVOICE (Area ini yang akan dicetak) --- */}
+      <main className="py-8 px-4 print:p-0 print:m-0">
+        <div className="mx-auto bg-white shadow-xl rounded-xl overflow-hidden print:shadow-none print:rounded-none max-w-[210mm] min-h-[297mm] relative">
+          <div className="p-8 md:p-12 print:p-0">
+            {/* HEADER */}
+            <div className="flex justify-between items-start border-b-2 border-slate-800 pb-6 mb-6">
+              {/* Info Toko (Bisa dibuat dinamis jika perlu) */}
+              <div className="w-[55%]">
+                <h2 className="text-2xl font-bold text-slate-900 mb-1">
+                  Lobster Food Supply
+                </h2>
+                <p className="text-sm text-slate-600 leading-relaxed whitespace-pre-line">
+                  Jl. Gudang Sentral No. 88, Jakarta{"\n"}
+                  Telp: 0812-3456-7890{"\n"}
+                  Supplier Bahan Pokok & Sayur Segar
+                </p>
+              </div>
+
+              {/* Info Invoice */}
+              <div className="w-[40%] text-right">
+                <h1 className="text-4xl font-black text-slate-200 tracking-[0.2em] mb-4 print:text-slate-400">
+                  INVOICE
+                </h1>
+                <div className="space-y-1">
+                  <div className="flex justify-end items-center gap-3">
+                    <span className="text-xs font-bold text-slate-500 uppercase">
+                      No. Invoice
+                    </span>
+                    <span className="font-mono font-bold text-lg text-slate-900">
+                      {header.invoice_number}
+                    </span>
+                  </div>
+                  <div className="flex justify-end items-center gap-3">
+                    <span className="text-xs font-bold text-slate-500 uppercase">
+                      Tanggal
+                    </span>
+                    <span className="font-medium text-slate-900">
+                      {header.transaction_date}
+                    </span>
+                  </div>
+                  <div className="flex justify-end items-center gap-3">
+                    <span className="text-xs font-bold text-slate-500 uppercase">
+                      Status
+                    </span>
+                    <span
+                      className={`text-xs font-bold px-2 py-0.5 rounded border ${
+                        header.status === "Paid"
+                          ? "bg-green-100 text-green-700 border-green-200"
+                          : "bg-red-100 text-red-700 border-red-200"
+                      }`}
+                    >
+                      {header.status.toUpperCase()}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* INFO PELANGGAN */}
+            <div className="flex gap-8 mb-8 print:mb-6">
+              <div className="flex-1 bg-slate-50 rounded-lg p-4 border border-slate-100 print:bg-transparent print:border-slate-300 print:p-2 print:border">
+                <label className="text-xs font-bold text-slate-400 uppercase mb-2 block">
+                  Tagihan Kepada:
+                </label>
+                <p className="text-lg font-bold text-slate-900">
+                  {header.contacts?.name || "Pelanggan Umum"}
+                </p>
+                <p className="text-sm text-slate-600 mt-1 whitespace-pre-line">
+                  {header.contacts?.address || "-"}
+                </p>
+              </div>
+            </div>
+
+            {/* TABEL BARANG */}
+            <div className="mb-8 min-h-[300px]">
+              <table className="w-full text-left border-collapse">
+                <thead className="table-header-group">
+                  <tr className="border-b-2 border-slate-800">
+                    <th className="py-2 px-2 text-xs font-bold text-slate-700 uppercase w-[40%] bg-slate-50 print:bg-transparent">
+                      Deskripsi Barang
+                    </th>
+                    <th className="py-2 px-2 text-center text-xs font-bold text-slate-700 uppercase w-[15%] bg-slate-50 print:bg-transparent">
+                      Qty
+                    </th>
+                    <th className="py-2 px-2 text-right text-xs font-bold text-slate-700 uppercase w-[20%] bg-slate-50 print:bg-transparent">
+                      Harga (@)
+                    </th>
+                    <th className="py-2 px-2 text-right text-xs font-bold text-slate-700 uppercase w-[25%] bg-slate-50 print:bg-transparent">
+                      Total
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {items.map((item, idx) => (
+                    <tr
+                      key={idx}
+                      className="border-b border-slate-100 print:border-slate-300 break-inside-avoid"
+                    >
+                      <td className="py-3 px-2 align-middle">
+                        <div className="text-sm font-bold text-slate-900">
+                          {/* Fallback nama barang jika snapshot kosong */}
+                          {item.product_name_snapshot ||
+                            item.products?.name ||
+                            "Produk Terhapus"}
+                        </div>
+                      </td>
+                      <td className="py-3 px-2 text-center align-middle">
+                        <span className="font-bold text-slate-900">
+                          {item.quantity}
+                        </span>
+                        <span className="text-xs text-slate-500 ml-1">
+                          {item.product_unit_snapshot || item.products?.unit}
+                        </span>
+                      </td>
+                      <td className="py-3 px-2 text-right text-sm text-slate-600 align-middle">
+                        {item.price.toLocaleString("id-ID")}
+                      </td>
+                      <td className="py-3 px-2 text-right text-sm font-bold text-slate-900 align-middle">
+                        {item.subtotal.toLocaleString("id-ID")}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            {/* TOTAL & SUMMARY */}
+            <div className="flex flex-col md:flex-row justify-end items-start break-inside-avoid">
+              <div className="w-full md:w-1/2 lg:w-1/3 border-t-2 border-slate-800 pt-4">
+                <div className="flex justify-between items-center mb-2">
+                  <span className="text-sm font-medium text-slate-600">
+                    Subtotal
+                  </span>
+                  <span className="text-sm font-bold text-slate-800">
+                    Rp {header.total_amount.toLocaleString("id-ID")}
+                  </span>
+                </div>
+                <div className="flex justify-between items-center pt-4 border-t border-slate-200">
+                  <span className="text-lg font-bold text-slate-900 uppercase">
+                    Total Tagihan
+                  </span>
+                  <span className="text-2xl font-black text-slate-900">
+                    Rp {header.total_amount.toLocaleString("id-ID")}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {/* FOOTER & SIGNATURE */}
+            <div className="mt-16 flex justify-between items-end break-inside-avoid">
+              <div className="w-[60%]">
+                <p className="text-xs font-bold text-slate-500 uppercase mb-2">
+                  Catatan:
+                </p>
+                <div className="text-xs text-slate-500 italic border-l-2 border-slate-200 pl-3">
+                  Barang yang sudah dibeli tidak dapat ditukar, kecuali rusak
+                  saat penerimaan. Harap simpan bukti ini sebagai garansi
+                  pembelian yang sah.
+                </div>
+              </div>
+              <div className="text-center min-w-[150px]">
+                <p className="text-xs text-slate-500 mb-16">Hormat Kami,</p>
+                <div className="border-b border-slate-800 pb-1">
+                  <p className="text-sm font-bold text-slate-900">
+                    Admin Gudang
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </main>
+
+      {/* CSS KHUSUS PRINT */}
+      <style jsx global>{`
+        @media print {
+          @page {
+            size: A4;
+            margin: 0;
+          }
+          body {
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+            background: white;
+          }
+          nav {
+            display: none !important;
+          }
+        }
+      `}</style>
+    </div>
+  );
+}
