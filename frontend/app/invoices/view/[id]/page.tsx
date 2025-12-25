@@ -13,6 +13,11 @@ type InvoiceDetail = {
     transaction_date: string;
     total_amount: number;
     status: string;
+    // Field Issuer Dinamis
+    issuer_name?: string;
+    issuer_address?: string;
+    issuer_phone?: string;
+    // --------------------
     contacts: {
       name: string;
       address?: string;
@@ -35,20 +40,16 @@ export default function InvoiceViewPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
-  // Unwrapping params untuk Next.js 15+
   const { id } = use(params);
-
   const [data, setData] = useState<InvoiceDetail | null>(null);
   const [loading, setLoading] = useState(true);
 
-  // --- Load Data Invoice ---
   useEffect(() => {
     const fetchInvoice = async () => {
       try {
         const res = await api.get(`/invoices/${id}/detail`);
         setData(res.data);
       } catch (err) {
-        console.error("Gagal ambil invoice:", err);
         alert("Invoice tidak ditemukan!");
       } finally {
         setLoading(false);
@@ -74,7 +75,7 @@ export default function InvoiceViewPage({
 
   return (
     <div className="min-h-screen bg-slate-100 font-sans text-slate-800 print:bg-white print:text-black">
-      {/* --- NAVBAR (Hanya tampil di Layar) --- */}
+      {/* NAVBAR */}
       <nav className="print:hidden bg-white border-b border-slate-200 px-6 py-4 flex justify-between items-center sticky top-0 z-50">
         <div className="flex items-center gap-4">
           <Link
@@ -94,25 +95,26 @@ export default function InvoiceViewPage({
         </button>
       </nav>
 
-      {/* --- KERTAS INVOICE (Area ini yang akan dicetak) --- */}
+      {/* KERTAS INVOICE */}
       <main className="py-8 px-4 print:p-0 print:m-0">
         <div className="mx-auto bg-white shadow-xl rounded-xl overflow-hidden print:shadow-none print:rounded-none max-w-[210mm] min-h-[297mm] relative">
           <div className="p-8 md:p-12 print:p-0">
-            {/* HEADER */}
+            {/* HEADER KOP DINAMIS */}
             <div className="flex justify-between items-start border-b-2 border-slate-800 pb-6 mb-6">
-              {/* Info Toko (Bisa dibuat dinamis jika perlu) */}
               <div className="w-[55%]">
                 <h2 className="text-2xl font-bold text-slate-900 mb-1">
-                  Lobster Food Supply
+                  {header.issuer_name || "Lobster Food Supply"}
                 </h2>
                 <p className="text-sm text-slate-600 leading-relaxed whitespace-pre-line">
-                  Jl. Gudang Sentral No. 88, Jakarta{"\n"}
-                  Telp: 0812-3456-7890{"\n"}
-                  Supplier Bahan Pokok & Sayur Segar
+                  {header.issuer_address ||
+                    "Jl. Gudang Sentral No. 88, Jakarta"}
+                  {"\n"}
+                  {header.issuer_phone
+                    ? `Telp: ${header.issuer_phone}`
+                    : "Telp: 0812-3456-7890"}
                 </p>
               </div>
 
-              {/* Info Invoice */}
               <div className="w-[40%] text-right">
                 <h1 className="text-4xl font-black text-slate-200 tracking-[0.2em] mb-4 print:text-slate-400">
                   INVOICE
@@ -194,7 +196,6 @@ export default function InvoiceViewPage({
                     >
                       <td className="py-3 px-2 align-middle">
                         <div className="text-sm font-bold text-slate-900">
-                          {/* Fallback nama barang jika snapshot kosong */}
                           {item.product_name_snapshot ||
                             item.products?.name ||
                             "Produk Terhapus"}
@@ -220,17 +221,9 @@ export default function InvoiceViewPage({
               </table>
             </div>
 
-            {/* TOTAL & SUMMARY */}
+            {/* TOTAL */}
             <div className="flex flex-col md:flex-row justify-end items-start break-inside-avoid">
               <div className="w-full md:w-1/2 lg:w-1/3 border-t-2 border-slate-800 pt-4">
-                <div className="flex justify-between items-center mb-2">
-                  <span className="text-sm font-medium text-slate-600">
-                    Subtotal
-                  </span>
-                  <span className="text-sm font-bold text-slate-800">
-                    Rp {header.total_amount.toLocaleString("id-ID")}
-                  </span>
-                </div>
                 <div className="flex justify-between items-center pt-4 border-t border-slate-200">
                   <span className="text-lg font-bold text-slate-900 uppercase">
                     Total Tagihan
@@ -242,7 +235,7 @@ export default function InvoiceViewPage({
               </div>
             </div>
 
-            {/* FOOTER & SIGNATURE */}
+            {/* FOOTER */}
             <div className="mt-16 flex justify-between items-end break-inside-avoid">
               <div className="w-[60%]">
                 <p className="text-xs font-bold text-slate-500 uppercase mb-2">
@@ -267,7 +260,7 @@ export default function InvoiceViewPage({
         </div>
       </main>
 
-      {/* CSS KHUSUS PRINT */}
+      {/* CSS PRINT */}
       <style jsx global>{`
         @media print {
           @page {

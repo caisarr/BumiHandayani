@@ -44,28 +44,15 @@ export default function DashboardPage() {
     const fetchDashboardData = async () => {
       try {
         setIsError(false);
-        const [resProducts, resInvoices] = await Promise.all([
-          api.get("/products"),
-          api.get("/invoices"),
-        ]);
 
-        const products: Product[] = resProducts.data;
-        setTotalProducts(products.length);
-        setLowStockItems(products.filter((p) => p.stock <= 5));
+        // Panggil endpoint khusus statistik (Ringan & Cepat)
+        const res = await api.get("/dashboard/stats");
+        const data = res.data;
 
-        const invoices: Invoice[] = resInvoices.data;
-        const todayStr = new Date().toISOString().split("T")[0];
-
-        setOmzetToday(
-          invoices
-            .filter((inv) => inv.transaction_date === todayStr)
-            .reduce((sum, inv) => sum + inv.total_amount, 0)
-        );
-        setUnpaidTotal(
-          invoices
-            .filter((inv) => inv.status === "Unpaid")
-            .reduce((sum, inv) => sum + inv.total_amount, 0)
-        );
+        setTotalProducts(data.total_products);
+        setLowStockItems(data.low_stock_items);
+        setOmzetToday(data.omzet_today);
+        setUnpaidTotal(data.unpaid_total);
       } catch (error) {
         console.error("Dashboard Error:", error);
         setIsError(true);
@@ -75,6 +62,8 @@ export default function DashboardPage() {
     };
     fetchDashboardData();
   }, []);
+
+  // ... return (JSX) tetap sama
 
   return (
     <div className="min-h-screen bg-gray-50 font-sans text-gray-800">

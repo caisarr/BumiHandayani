@@ -1,43 +1,42 @@
-from fastapi import FastAPI, HTTPException, Query, Depends, status
-from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
-from pydantic import BaseModel
-from typing import List, Optional, Dict, Any
+from fastapi import FastAPI, HTTPException, Query, Depends
 from fastapi.middleware.cors import CORSMiddleware
-from datetime import date
 from fastapi.responses import Response
+from pydantic import BaseModel
+from typing import List, Optional
+from database import supabase
+from datetime import date
 from decimal import Decimal
 import logging
 import os
 from dotenv import load_dotenv
 
-# --- IMPORTS DARI MODULE LAIN ---
-from database import supabase 
+# --- IMPORT MODULE REPORTS ---
+# Pastikan library 'xlsxwriter' sudah terinstall: pip install xlsxwriter
 from reports import generate_excel_bytes, generate_financial_reports 
 
-# --- 1. SETUP & CONFIG ---
+# --- SETUP & CONFIG ---
 load_dotenv()
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
-allowed_origins = os.environ.get("ALLOWED_ORIGINS", "*").split(",")
-
-# KONFIGURASI AKUN
-ACC_SALES = "4-1000"
-ACC_AR = "1-1200"
-ACC_COGS = "5-1000"
-ACC_INVENTORY = "1-1400"
-
 app = FastAPI()
 
+# Konfigurasi CORS
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=allowed_origins,
+    allow_origins=["*"],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
-# --- 2. SCHEMAS ---
+# KONSTANTA AKUN
+ACC_SALES = "4-1000"       # Pendapatan Penjualan
+ACC_COGS = "5-1000"        # HPP
+ACC_INVENTORY = "1-1400"   # Persediaan
+ACC_AR = "1-1200"          # Piutang Usaha
+
+# --- SCHEMAS ---
 
 class InvoiceItemSchema(BaseModel):
     product_id: int
@@ -47,6 +46,9 @@ class InvoiceItemSchema(BaseModel):
 
 class InvoiceCreateSchema(BaseModel):
     contact_id: int
+    issuer_name: str
+    issuer_address: str
+    issuer_phone: Optional[str] = ""
     invoice_number: str
     transaction_date: str
     items: List[InvoiceItemSchema]
@@ -57,27 +59,23 @@ class PurchaseItemSchema(BaseModel):
     cost: float
 
 class PurchaseCreateSchema(BaseModel):
-    # [MODIFIKASI] contact_id dihapus/diabaikan
     contact_id: Optional[int] = None 
     purchase_number: str
     transaction_date: str
     payment_account: str
     items: List[PurchaseItemSchema]
 
-# --- UPDATE SCHEMA (Hapus category_id) ---
 class ProductCreate(BaseModel):
     name: str
     unit: str
     price: float
     cost_price: float
     stock: float
-    # category_id: Optional[int] = None  <-- HAPUS INI
     opening_balance_account: str
 
 class PaymentSchema(BaseModel):
     payment_date: str
     payment_account: str
-    description: Optional[str] = "Pelunasan Invoice"
 
 class JournalLineSchema(BaseModel):
     account_code: str
@@ -89,52 +87,22 @@ class ManualJournalSchema(BaseModel):
     description: str
     lines: List[JournalLineSchema]
 
-# --- 3. ENDPOINTS MASTER DATA ---
+# --- 1. ENDPOINTS MASTER DATA (DENGAN ERROR HANDLING) ---
+
+@app.get("/")
+def read_root():
+    return {"message": "Koperasi Backend is Running"}
 
 @app.get("/products")
-def get_products(search: str = Query(None)):
+def get_products(limit: int = 100, search: Optional[str] = None):
     try:
         query = supabase.table("products").select("*").order("name")
         if search: query = query.ilike("name", f"%{search}%")
-        return query.limit(100).execute().data
+        return query.limit(limit).execute().data
     except Exception as e:
-        logger.error(f"Error fetching products: {e}")
+        logger.error(f"Products Error: {e}")
         return []
 
-@app.get("/contacts")
-def get_contacts():
-    return supabase.table("contacts").select("*").order("name").execute().data
-
-@app.get("/suppliers")
-def get_suppliers():
-    return supabase.table("contacts").select("id, name, type").eq("type", "Supplier").execute().data
-
-@app.get("/accounts")
-def get_accounts():
-    return supabase.table("chart_of_accounts").select("*").order("account_code").execute().data
-
-@app.get("/dashboard/stats")
-def get_dashboard_stats():
-    try:
-        today_str = date.today().isoformat()
-        products = supabase.table("products").select("id, name, stock").execute().data
-        low_stock = [p for p in products if p['stock'] <= 5]
-        
-        invoices = supabase.table("invoices").select("total_amount, status, transaction_date").execute().data
-        omzet_today = sum(inv['total_amount'] for inv in invoices if inv['transaction_date'] == today_str)
-        unpaid_total = sum(inv['total_amount'] for inv in invoices if inv['status'] == 'Unpaid')
-        
-        return {
-            "total_products": len(products),
-            "low_stock_items": low_stock,
-            "omzet_today": omzet_today,
-            "unpaid_total": unpaid_total
-        }
-    except Exception as e:
-        logger.error(f"Dashboard Error: {e}")
-        return {"total_products": 0, "low_stock_items": [], "omzet_today": 0, "unpaid_total": 0}
-
-# --- UPDATE ENDPOINT (Hapus category_id dari insert) ---
 @app.post("/products")
 def create_product(product: ProductCreate):
     try:
@@ -145,102 +113,162 @@ def create_product(product: ProductCreate):
             "price": product.price,
             "cost_price": product.cost_price,
             "stock": product.stock
-            # "category_id": product.category_id <-- HAPUS INI JUGA
         }
         res_prod = supabase.table("products").insert(new_prod).execute()
         
-        # Validasi jika insert gagal/kosong
-        if not res_prod.data:
-            raise HTTPException(status_code=500, detail="Gagal menyimpan produk ke database")
-            
+        if not res_prod.data: raise HTTPException(status_code=500, detail="Gagal menyimpan produk")
         pid = res_prod.data[0]['id']
 
-        # 2. Hitung Nilai Persediaan Awal
+        # 2. Jurnal Stok Awal
         total_value = product.stock * product.cost_price
-
-        # 3. JURNAL STOK AWAL
         if total_value > 0:
-            je = {
-                "transaction_date": str(date.today()),
-                "description": f"Stok Awal Produk: {product.name}",
-                "entry_type": "OPENING_STOCK",
-                "reference_id": pid
-            }
+            je = {"transaction_date": str(date.today()), "description": f"Stok Awal: {product.name}", "entry_type": "OPENING_STOCK", "reference_id": pid}
             res_j = supabase.table("journal_entries").insert(je).execute()
-            
             if res_j.data:
                 jid = res_j.data[0]['id']
-
                 lines = [
-                    # DEBIT: Persediaan Barang (Bertambah)
-                    {
-                        "journal_id": jid,
-                        "account_code": ACC_INVENTORY, 
-                        "debit_amount": total_value,
-                        "credit_amount": 0
-                    },
-                    # KREDIT: Dinamis (Sesuai Pilihan: Kas / Hutang / Modal)
-                    {
-                        "journal_id": jid,
-                        "account_code": product.opening_balance_account,
-                        "debit_amount": 0,
-                        "credit_amount": total_value
-                    }
+                    {"journal_id": jid, "account_code": ACC_INVENTORY, "debit_amount": total_value, "credit_amount": 0},
+                    {"journal_id": jid, "account_code": product.opening_balance_account, "debit_amount": 0, "credit_amount": total_value}
                 ]
                 supabase.table("journal_lines").insert(lines).execute()
-
         return res_prod.data[0]
     except Exception as e:
-        # Log error ke terminal agar terlihat penyebabnya
-        print(f"Error creating product: {e}") 
+        logger.error(f"Create Product Error: {e}") 
         raise HTTPException(status_code=500, detail=str(e))
-    
-# --- 5. INVOICE ---
-@app.post("/invoices")
-def create_invoice(payload: InvoiceCreateSchema):
-    try:
-        if not payload.items: raise HTTPException(status_code=400, detail="Item kosong")
-        items_json = [{"product_id": i.product_id, "quantity": float(i.quantity), "price": float(i.price)} for i in payload.items]
 
-        response = supabase.rpc("create_invoice_transaction", {
-            "p_contact_id": payload.contact_id, "p_invoice_number": payload.invoice_number, "p_transaction_date": payload.transaction_date,
-            "p_items": items_json, "p_account_sales": ACC_SALES, "p_account_ar": ACC_AR, "p_account_cogs": ACC_COGS, "p_account_inv": ACC_INVENTORY
-        }).execute()
-        return {"status": "success", "invoice_id": response.data}
+@app.delete("/products/{product_id}")
+def delete_product(product_id: int):
+    try:
+        return supabase.table("products").delete().eq("id", product_id).execute()
     except Exception as e:
-        error_msg = str(e)
-        detail = error_msg.split("message='")[1].split("'")[0] if "message='" in error_msg else error_msg
-        logger.error(f"Invoice Error: {error_msg}")
-        raise HTTPException(status_code=400, detail=detail)
+        raise HTTPException(status_code=400, detail="Gagal hapus produk (mungkin sudah ada transaksi)")
+
+@app.get("/contacts")
+def get_contacts():
+    try:
+        return supabase.table("contacts").select("*").order("name").execute().data
+    except:
+        return []
+
+@app.get("/issuers")
+def get_issuers():
+    try: 
+        return supabase.table("issuers").select("*").order("id").execute().data
+    except: 
+        return []
+
+# --- PERBAIKAN UTAMA: Tambah try-except di sini ---
+@app.get("/accounts")
+def get_accounts():
+    try: 
+        return supabase.table("chart_of_accounts").select("*").order("account_code").execute().data
+    except Exception as e:
+        logger.error(f"Accounts Error: {e}")
+        return []
+
+# --- 2. ENDPOINTS TRANSAKSI ---
+
+@app.get("/invoices")
+def get_invoices(limit: int = 50):
+    try:
+        return supabase.table("invoices").select("*, contacts(name)").order("created_at", desc=True).limit(limit).execute().data
+    except:
+        return []
+
+@app.post("/invoices")
+def create_invoice(invoice: InvoiceCreateSchema):
+    try:
+        # 1. Hitung Total & Validasi Stok
+        total_amount = 0
+        total_cogs = 0
+        
+        for item in invoice.items:
+            prod = supabase.table("products").select("stock, cost_price").eq("id", item.product_id).single().execute()
+            if not prod.data: raise HTTPException(400, f"Produk ID {item.product_id} tidak ditemukan")
+            if prod.data['stock'] < item.quantity: raise HTTPException(400, f"Stok tidak cukup untuk produk ID {item.product_id}")
+            total_amount += (item.quantity * item.price)
+            total_cogs += (item.quantity * prod.data['cost_price'])
+
+        # 2. Insert Header Invoice
+        invoice_data = {
+            "contact_id": invoice.contact_id,
+            "invoice_number": invoice.invoice_number,
+            "transaction_date": invoice.transaction_date,
+            "total_amount": total_amount,
+            "status": "Unpaid",
+            "issuer_name": invoice.issuer_name,
+            "issuer_address": invoice.issuer_address,
+            "issuer_phone": invoice.issuer_phone
+        }
+        res_inv = supabase.table("invoices").insert(invoice_data).execute()
+        invoice_id = res_inv.data[0]['id']
+
+        # 3. Insert Items
+        items_data = []
+        for item in invoice.items:
+            p_detail = supabase.table("products").select("name, unit, stock").eq("id", item.product_id).single().execute().data
+            new_stock = p_detail['stock'] - item.quantity
+            supabase.table("products").update({"stock": new_stock}).eq("id", item.product_id).execute()
+
+            items_data.append({
+                "invoice_id": invoice_id,
+                "product_id": item.product_id,
+                "product_name_snapshot": p_detail['name'],
+                "product_unit_snapshot": p_detail['unit'],
+                "quantity": item.quantity,
+                "price": item.price,
+                "subtotal": item.quantity * item.price
+            })
+        supabase.table("invoice_items").insert(items_data).execute()
+
+        # 4. Jurnal Penjualan
+        je = {"transaction_date": invoice.transaction_date, "description": f"Invoice #{invoice.invoice_number}", "entry_type": "SALES", "reference_id": invoice_id}
+        res_j = supabase.table("journal_entries").insert(je).execute()
+        jid = res_j.data[0]['id']
+
+        lines = [
+            {"journal_id": jid, "account_code": ACC_AR, "debit_amount": total_amount, "credit_amount": 0},
+            {"journal_id": jid, "account_code": ACC_SALES, "debit_amount": 0, "credit_amount": total_amount},
+            {"journal_id": jid, "account_code": ACC_COGS, "debit_amount": total_cogs, "credit_amount": 0},
+            {"journal_id": jid, "account_code": ACC_INVENTORY, "debit_amount": 0, "credit_amount": total_cogs}
+        ]
+        supabase.table("journal_lines").insert(lines).execute()
+
+        return {"status": "success", "invoice_id": invoice_id}
+    except Exception as e:
+        logger.error(f"Create Invoice Error: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.get("/invoices/{id}/detail")
+def get_invoice_detail(id: int):
+    try:
+        header = supabase.table("invoices").select("*, contacts(name, address, phone)").eq("id", id).single().execute()
+        items = supabase.table("invoice_items").select("*, products(name, unit)").eq("invoice_id", id).execute()
+        return {"header": header.data, "items": items.data}
+    except: raise HTTPException(404, "Invoice tidak ditemukan")
 
 @app.put("/invoices/{invoice_id}")
 def update_invoice(invoice_id: int, payload: InvoiceCreateSchema):
     try:
-        # 1. Validasi Invoice Lama
+        # 1. Validasi
         old_items = supabase.table("invoice_items").select("*").eq("invoice_id", invoice_id).execute().data
-        if not old_items: raise HTTPException(status_code=404, detail="Invoice tidak ditemukan")
+        if not old_items: raise HTTPException(404, "Invoice tidak ditemukan")
 
-        # 2. Kembalikan Stok Lama ke Gudang (Revert Stock)
+        # 2. Revert Stock Lama
         for old in old_items:
             curr = supabase.table("products").select("stock").eq("id", old['product_id']).single().execute()
             if curr.data:
                 restored = float(Decimal(str(curr.data['stock'])) + Decimal(str(old['quantity'])))
                 supabase.table("products").update({"stock": restored}).eq("id", old['product_id']).execute()
 
-        # 3. FULL RESET: Hapus SEMUA Jurnal Terkait (Sales MAUPUN Payment)
-        # Ini mencegah double recording kas/piutang
+        # 3. FULL RESET JURNAL & ITEM
         all_journals = supabase.table("journal_entries").select("id").eq("reference_id", invoice_id).execute().data
-        
         for j in all_journals:
-            # Hapus baris detail jurnal dulu
             supabase.table("journal_lines").delete().eq("journal_id", j['id']).execute()
-            # Hapus header jurnal
             supabase.table("journal_entries").delete().eq("id", j['id']).execute()
-        
-        # 4. Hapus Item Invoice Lama
         supabase.table("invoice_items").delete().eq("invoice_id", invoice_id).execute()
 
-        # 5. Hitung & Insert Item Baru
+        # 4. Insert Baru
         total_cogs, total_sales, items_payload = 0, 0, []
         for item in payload.items:
             prod = supabase.table("products").select("*").eq("id", item.product_id).single().execute().data
@@ -248,8 +276,8 @@ def update_invoice(invoice_id: int, payload: InvoiceCreateSchema):
             
             qty = item.quantity
             current_stock = prod['stock']
-            if current_stock < qty: raise HTTPException(status_code=400, detail=f"Stok {prod['name']} kurang saat update.")
-
+            if current_stock < qty: raise HTTPException(400, f"Stok {prod['name']} kurang.")
+            
             new_stock = current_stock - qty
             supabase.table("products").update({"stock": new_stock}).eq("id", item.product_id).execute()
             
@@ -257,209 +285,151 @@ def update_invoice(invoice_id: int, payload: InvoiceCreateSchema):
             total_sales += subtotal
             total_cogs += (qty * prod['cost_price'])
             items_payload.append({
-                "invoice_id": invoice_id, 
-                "product_id": item.product_id, 
-                "product_name_snapshot": prod['name'], 
-                "product_unit_snapshot": prod['unit'], 
-                "price_snapshot": item.price, 
-                "quantity": qty, 
-                "price": item.price, 
-                "subtotal": subtotal
+                "invoice_id": invoice_id, "product_id": item.product_id, "product_name_snapshot": prod['name'],
+                "product_unit_snapshot": prod['unit'], "price_snapshot": item.price, "quantity": qty, 
+                "price": item.price, "subtotal": subtotal
             })
-            
-        if items_payload:
-            supabase.table("invoice_items").insert(items_payload).execute()
+        if items_payload: supabase.table("invoice_items").insert(items_payload).execute()
 
-        # 6. Update Header Invoice -> PAKSA JADI UNPAID
-        # Karena jurnal pembayaran sudah dihapus di langkah no.3, status harus kembali ke Unpaid
-        new_status = "Unpaid"
-
+        # 5. Update Header & Reset Status
         supabase.table("invoices").update({
-            "contact_id": payload.contact_id, 
-            "transaction_date": payload.transaction_date, 
-            "total_amount": total_sales,
-            "status": new_status
+            "contact_id": payload.contact_id, "transaction_date": payload.transaction_date, "total_amount": total_sales,
+            "status": "Unpaid", "issuer_name": payload.issuer_name, "issuer_address": payload.issuer_address, 
+            "issuer_phone": payload.issuer_phone
         }).eq("id", invoice_id).execute()
 
-        # 7. Buat Jurnal Penjualan Baru (Jurnal Sales Saja)
-        je = {
-            "transaction_date": payload.transaction_date, 
-            "description": f"Revisi Inv #{payload.invoice_number}", 
-            "entry_type": "SALES", 
-            "reference_id": invoice_id
-        }
+        # 6. Jurnal Baru
+        je = {"transaction_date": payload.transaction_date, "description": f"Revisi Inv #{payload.invoice_number}", "entry_type": "SALES", "reference_id": invoice_id}
         res_j = supabase.table("journal_entries").insert(je).execute()
-        
         if res_j.data:
             jid = res_j.data[0]['id']
             lines = [
-                # Debit Piutang (AR)
                 {"journal_id": jid, "account_code": ACC_AR, "debit_amount": total_sales, "credit_amount": 0},
-                # Kredit Penjualan (Sales)
                 {"journal_id": jid, "account_code": ACC_SALES, "debit_amount": 0, "credit_amount": total_sales},
-                # Debit HPP (COGS)
                 {"journal_id": jid, "account_code": ACC_COGS, "debit_amount": total_cogs, "credit_amount": 0},
-                # Kredit Persediaan (Inventory)
                 {"journal_id": jid, "account_code": ACC_INVENTORY, "debit_amount": 0, "credit_amount": total_cogs}
             ]
             supabase.table("journal_lines").insert(lines).execute()
         
-        return {
-            "status": "success", 
-            "message": "Invoice berhasil direvisi. Status kembali ke 'Belum Bayar'. Silakan input pembayaran ulang jika diperlukan.", 
-            "new_status": new_status
-        }
-
+        return {"status": "success", "message": "Revisi berhasil. Status kembali ke Unpaid."}
     except Exception as e:
         logger.error(f"Update Error: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
-    
-# --- 6. PURCHASE (MODIFIKASI: NO CONTACT ID) ---
+        raise HTTPException(500, str(e))
+
+@app.post("/invoices/{invoice_id}/pay")
+def pay_invoice(invoice_id: int, payload: PaymentSchema):
+    try:
+        inv = supabase.table("invoices").select("*").eq("id", invoice_id).single().execute().data
+        if not inv: raise HTTPException(404, "Invoice not found")
+        
+        je = {"transaction_date": payload.payment_date, "description": f"Pelunasan Inv #{inv['invoice_number']}", "entry_type": "PAYMENT", "reference_id": invoice_id}
+        res_j = supabase.table("journal_entries").insert(je).execute()
+        jid = res_j.data[0]['id']
+        lines = [
+            {"journal_id": jid, "account_code": payload.payment_account, "debit_amount": inv['total_amount'], "credit_amount": 0},
+            {"journal_id": jid, "account_code": ACC_AR, "debit_amount": 0, "credit_amount": inv['total_amount']}
+        ]
+        supabase.table("journal_lines").insert(lines).execute()
+        supabase.table("invoices").update({"status": "Paid"}).eq("id", invoice_id).execute()
+        return {"status": "paid"}
+    except Exception as e: raise HTTPException(500, str(e))
+
+# --- 3. ENDPOINTS LAINNYA ---
+
+@app.get("/purchases")
+def get_purchases_list(limit: int = 50):
+    try:
+        return supabase.table("purchases").select("*").order("transaction_date", desc=True).limit(limit).execute().data
+    except: return []
+
 @app.post("/purchases")
 def create_purchase(payload: PurchaseCreateSchema):
     try:
-        # [MODIFIKASI] Langsung simpan tanpa contact_id
-        
-        total_amount_dec = sum(Decimal(str(i.quantity)) * Decimal(str(i.cost)) for i in payload.items)
-        
-        # Hapus field 'contact_id' dari insert
+        total_amount = sum(Decimal(str(i.quantity)) * Decimal(str(i.cost)) for i in payload.items)
         res_purch = supabase.table("purchases").insert({
-            "purchase_number": str(payload.purchase_number), 
-            "transaction_date": payload.transaction_date, 
-            "total_amount": float(total_amount_dec)
+            "purchase_number": payload.purchase_number, "transaction_date": payload.transaction_date, 
+            "total_amount": float(total_amount)
         }).execute()
         
-        if not res_purch.data: raise HTTPException(status_code=500, detail="Gagal menyimpan header pembelian")
         pid = res_purch.data[0]['id']
         movements_data = []
 
         for item in payload.items:
-            qty_in, cost_in = Decimal(str(item.quantity)), Decimal(str(item.cost))
-            
-            supabase.table("purchase_items").insert({
-                "purchase_id": pid, "product_id": int(item.product_id), "quantity": float(qty_in), "cost": float(cost_in), "subtotal": float(qty_in * cost_in)
-            }).execute()
+            qty, cost = Decimal(str(item.quantity)), Decimal(str(item.cost))
+            supabase.table("purchase_items").insert({"purchase_id": pid, "product_id": int(item.product_id), "quantity": float(qty), "cost": float(cost), "subtotal": float(qty * cost)}).execute()
             
             curr = supabase.table("products").select("stock, cost_price").eq("id", item.product_id).single().execute()
-            old_stock, old_cost = Decimal('0'), Decimal('0')
-            if curr.data:
-                old_stock = Decimal(str(curr.data.get('stock', 0) or 0))
-                old_cost = Decimal(str(curr.data.get('cost_price', 0) or 0))
-                
-            total_old_value = old_stock * old_cost
-            total_new_value = qty_in * cost_in
-            new_total_stock = old_stock + qty_in
+            old_stock = Decimal(str(curr.data.get('stock', 0) or 0))
+            old_cost = Decimal(str(curr.data.get('cost_price', 0) or 0))
             
-            new_avg_cost = cost_in
-            if new_total_stock > 0: new_avg_cost = (total_old_value + total_new_value) / new_total_stock
+            new_total_stock = old_stock + qty
+            new_avg_cost = cost
+            if new_total_stock > 0:
+                new_avg_cost = ((old_stock * old_cost) + (qty * cost)) / new_total_stock
 
             supabase.table("products").update({"stock": float(new_total_stock), "cost_price": float(new_avg_cost)}).eq("id", item.product_id).execute()
-            movements_data.append({"product_id": int(item.product_id), "movement_date": payload.transaction_date, "movement_type": "IN", "quantity": float(qty_in), "unit_cost": float(cost_in), "reference_id": f"PUR-{pid}"})
+            movements_data.append({"product_id": int(item.product_id), "movement_date": payload.transaction_date, "movement_type": "IN", "quantity": float(qty), "unit_cost": float(cost), "reference_id": f"PUR-{pid}"})
 
         if movements_data: supabase.table("inventory_movements").insert(movements_data).execute()
 
         je = {"transaction_date": payload.transaction_date, "description": f"Pembelian #{payload.purchase_number}", "entry_type": "PURCHASE", "reference_id": pid}
         res_je = supabase.table("journal_entries").insert(je).execute()
         jid = res_je.data[0]['id']
-        total_float = float(total_amount_dec)
-        supabase.table("journal_lines").insert([
-            {"journal_id": jid, "account_code": ACC_INVENTORY, "debit_amount": total_float, "credit_amount": 0},
-            {"journal_id": jid, "account_code": payload.payment_account, "debit_amount": 0, "credit_amount": total_float}
-        ]).execute()
+        lines = [
+            {"journal_id": jid, "account_code": ACC_INVENTORY, "debit_amount": float(total_amount), "credit_amount": 0},
+            {"journal_id": jid, "account_code": payload.payment_account, "debit_amount": 0, "credit_amount": float(total_amount)}
+        ]
+        supabase.table("journal_lines").insert(lines).execute()
         return {"status": "success"}
-    except Exception as e: 
-        logger.error(f"Purchase Error: {e}")
-        raise HTTPException(status_code=400, detail=str(e))
+    except Exception as e: raise HTTPException(400, str(e))
 
-# --- 7. MANUAL JOURNAL ---
 @app.post("/manual-journals")
 def create_manual_journal(payload: ManualJournalSchema):
     try:
-        total_debit, total_credit = sum(l.debit for l in payload.lines), sum(l.credit for l in payload.lines)
-        if abs(total_debit - total_credit) > 0.01: raise HTTPException(status_code=400, detail="Jurnal Tidak Balance!")
-        if total_debit <= 0: raise HTTPException(status_code=400, detail="Nominal jurnal tidak boleh nol.")
-
+        total_debit = sum(l.debit for l in payload.lines)
+        total_credit = sum(l.credit for l in payload.lines)
+        if abs(total_debit - total_credit) > 0.01: raise HTTPException(400, "Jurnal Tidak Balance!")
+        
         je_data = {"transaction_date": payload.transaction_date, "description": payload.description, "entry_type": "MANUAL"}
         res_je = supabase.table("journal_entries").insert(je_data).execute()
-        journal_id = res_je.data[0]['id']
-
+        jid = res_je.data[0]['id']
         lines_data = []
         for line in payload.lines:
             if line.debit > 0 or line.credit > 0:
-                lines_data.append({"journal_id": journal_id, "account_code": line.account_code, "debit_amount": line.debit, "credit_amount": line.credit})
+                lines_data.append({"journal_id": jid, "account_code": line.account_code, "debit_amount": line.debit, "credit_amount": line.credit})
         supabase.table("journal_lines").insert(lines_data).execute()
         return {"status": "success"}
+    except Exception as e: raise HTTPException(400, str(e))
+
+# --- 4. DASHBOARD & LAPORAN ---
+
+@app.get("/dashboard/stats")
+def get_dashboard_stats():
+    try:
+        today_str = date.today().isoformat()
+        
+        # Optimasi: Hitung di DB langsung
+        res_total = supabase.table("products").select("*", count="exact", head=True).execute()
+        total_products = res_total.count if res_total.count is not None else 0
+
+        low_stock_res = supabase.table("products").select("id, name, stock").lte("stock", 5).limit(50).execute()
+        low_stock_items = low_stock_res.data
+
+        omzet_res = supabase.table("invoices").select("total_amount").eq("transaction_date", today_str).execute()
+        omzet_today = sum(item['total_amount'] for item in omzet_res.data)
+
+        unpaid_res = supabase.table("invoices").select("total_amount").eq("status", "Unpaid").execute()
+        unpaid_total = sum(item['total_amount'] for item in unpaid_res.data)
+        
+        return {
+            "total_products": total_products,
+            "low_stock_items": low_stock_items,
+            "omzet_today": omzet_today,
+            "unpaid_total": unpaid_total
+        }
     except Exception as e:
-        logger.error(f"Manual Journal Error: {e}")
-        raise HTTPException(status_code=400, detail=str(e))
-
-# --- 8. REPORTS & UTILS ---
-@app.get("/invoices")
-def get_invoices_list(page: int = 1, limit: int = 20):
-    start, end = (page - 1) * limit, (page - 1) * limit + limit - 1
-    try: return supabase.table("invoices").select("*, contacts(name)").order("transaction_date", desc=True).range(start, end).execute().data
-    except: return []
-
-@app.get("/invoices/{invoice_id}/detail")
-def get_invoice_detail(invoice_id: int):
-    try:
-        header = supabase.table("invoices").select("*, contacts(name, address)").eq("id", invoice_id).single().execute()
-        items = supabase.table("invoice_items").select("*, products(name, unit)").eq("invoice_id", invoice_id).execute()
-        return {"header": header.data, "items": items.data}
-    except: raise HTTPException(status_code=404, detail="Invoice tidak ditemukan")
-
-@app.get("/purchases")
-def get_purchases_list(page: int = 1, limit: int = 20):
-    start, end = (page - 1) * limit, (page - 1) * limit + limit - 1
-    try: 
-        # [MODIFIKASI] Hapus join contacts(name) karena kolom contact_id sudah tidak ada
-        return supabase.table("purchases").select("*").order("transaction_date", desc=True).range(start, end).execute().data
-    except: return []
-
-@app.get("/invoices/next-number")
-def get_next_invoice_number():
-    try:
-        res = supabase.table("invoices").select("invoice_number").order("id", desc=True).limit(1).execute()
-        if not res.data: return {"next_number": "INV/2025/001"}
-        parts = res.data[0]['invoice_number'].split('/')
-        if len(parts) == 3 and parts[2].isdigit(): return {"next_number": f"INV/2025/{int(parts[2])+1:03d}"}
-        return {"next_number": "INV/2025/001"}
-    except: return {"next_number": "INV/2025/001"}
-
-@app.get("/purchases/next-number")
-def get_next_purchase_number():
-    try:
-        res = supabase.table("purchases").select("purchase_number").order("id", desc=True).limit(1).execute()
-        if not res.data: return {"next_number": "PUR/2025/001"}
-        parts = res.data[0]['purchase_number'].split('/')
-        if len(parts) == 3 and parts[2].isdigit(): return {"next_number": f"PUR/2025/{int(parts[2])+1:03d}"}
-        return {"next_number": "PUR/2025/001"}
-    except: return {"next_number": "PUR/2025/001"}
-
-@app.post("/invoices/{invoice_id}/pay")
-def pay_invoice(invoice_id: int, payload: PaymentSchema):
-    try:
-        inv_res = supabase.table("invoices").select("*").eq("id", invoice_id).single().execute()
-        if not inv_res.data: raise HTTPException(status_code=404, detail="Invoice tidak ditemukan")
-        if inv_res.data['status'] == 'Paid': raise HTTPException(status_code=400, detail="Sudah lunas!")
-
-        total = float(inv_res.data['total_amount'])
-        je = {"transaction_date": payload.payment_date, "description": f"Pelunasan Inv #{inv_res.data['invoice_number']}", "entry_type": "PAYMENT", "reference_id": invoice_id}
-        res_j = supabase.table("journal_entries").insert(je).execute()
-        jid = res_j.data[0]['id']
-        supabase.table("journal_lines").insert([
-            {"journal_id": jid, "account_code": payload.payment_account, "debit_amount": total, "credit_amount": 0},
-            {"journal_id": jid, "account_code": ACC_AR, "debit_amount": 0, "credit_amount": total}
-        ]).execute()
-        supabase.table("invoices").update({"status": "Paid"}).eq("id", invoice_id).execute()
-        return {"status": "success"}
-    except Exception as e: raise HTTPException(status_code=500, detail=str(e))
-
-@app.get("/journal")
-def get_journal_list(page: int = 1, limit: int = 50):
-    start, end = (page - 1) * limit, (page - 1) * limit + limit - 1
-    try: return supabase.table("journal_entries").select("*, journal_lines(*)").order("transaction_date", desc=True).range(start, end).execute().data
-    except: return []
+        logger.error(f"Dashboard Error: {e}")
+        return {"total_products": 0, "low_stock_items": [], "omzet_today": 0, "unpaid_total": 0}
 
 @app.get("/reports/view")
 def view_financial_reports(start_date: str, end_date: str):
@@ -470,56 +440,83 @@ def view_financial_reports(start_date: str, end_date: str):
             "neraca": data['BS'].fillna(0).to_dict(orient="records"),
             "summary": {
                 "total_pendapatan": data['IS'][data['IS']['Deskripsi'] == 'TOTAL PENDAPATAN']['Jumlah'].sum(),
-                "total_beban": data['IS'][data['IS']['Deskripsi'] == 'TOTAL BEBAN']['Jumlah'].sum(),
                 "laba_bersih": data['IS'][data['IS']['Deskripsi'] == 'LABA BERSIH']['Jumlah'].sum(),
                 "total_aset": data['BS'][data['BS']['Deskripsi'] == 'TOTAL ASET']['Jumlah'].sum()
             }
         }
-    except Exception as e: raise HTTPException(status_code=500, detail=str(e))
+    except Exception as e: 
+        logger.error(f"Report Error: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
 
 @app.get("/reports/download")
 def download_excel(start_date: str, end_date: str):
     try:
         excel_file = generate_excel_bytes(start_date, end_date)
-        return Response(content=excel_file, media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", headers={'Content-Disposition': 'attachment; filename="Laporan.xlsx"'})
-    except Exception as e: raise HTTPException(status_code=500, detail=str(e))
+        return Response(
+            content=excel_file, 
+            media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", 
+            headers={'Content-Disposition': 'attachment; filename="Laporan_Keuangan.xlsx"'}
+        )
+    except Exception as e: 
+        raise HTTPException(status_code=500, detail=str(e))
 
 @app.get("/ledger")
 def get_ledger(account_code: str, start_date: str, end_date: str):
     try:
-        prev_res = supabase.table("journal_lines").select("debit_amount, credit_amount, journal_entries!inner(transaction_date)").eq("account_code", account_code).lt("journal_entries.transaction_date", start_date).execute()
+        prev_res = supabase.table("journal_lines").select("debit_amount, credit_amount, journal_entries!inner(transaction_date)")\
+            .eq("account_code", account_code).lt("journal_entries.transaction_date", start_date).execute()
+        
         saldo_awal = 0
         is_debit_normal = account_code[0] in ['1', '5', '6', '9']
         for row in prev_res.data:
-            if is_debit_normal: saldo_awal += (row['debit_amount'] - row['credit_amount'])
-            else: saldo_awal += (row['credit_amount'] - row['debit_amount'])
+            val = row['debit_amount'] - row['credit_amount']
+            saldo_awal += val if is_debit_normal else -val
 
-        lines_res = supabase.table("journal_lines").select("*, journal_entries!inner(transaction_date, description, invoice_number:reference_id)").eq("account_code", account_code).gte("journal_entries.transaction_date", start_date).lte("journal_entries.transaction_date", end_date).order("journal_entries(transaction_date)", desc=False).execute()
+        lines_res = supabase.table("journal_lines")\
+            .select("*, journal_entries!inner(transaction_date, description, invoice_number:reference_id)")\
+            .eq("account_code", account_code)\
+            .gte("journal_entries.transaction_date", start_date)\
+            .lte("journal_entries.transaction_date", end_date)\
+            .order("journal_entries(transaction_date)", desc=False).execute()
         
         transactions = [{"date": start_date, "description": "Saldo Awal", "ref": "-", "debit": 0, "credit": 0, "balance": saldo_awal}]
         running = saldo_awal
+        
         for item in lines_res.data:
             d, c = item['debit_amount'], item['credit_amount']
-            if is_debit_normal: running += (d - c)
-            else: running += (c - d)
-            transactions.append({"date": item['journal_entries']['transaction_date'], "description": item['journal_entries']['description'], "ref": item['journal_entries']['invoice_number'] or "-", "debit": d, "credit": c, "balance": running})
+            val = d - c
+            running += val if is_debit_normal else -val
+            
+            transactions.append({
+                "date": item['journal_entries']['transaction_date'],
+                "description": item['journal_entries']['description'],
+                "ref": str(item['journal_entries'].get('invoice_number') or "-"),
+                "debit": d, "credit": c, "balance": running
+            })
+            
         return {"account_code": account_code, "transactions": transactions}
-    except Exception as e: raise HTTPException(status_code=500, detail=str(e))
+    except Exception as e: raise HTTPException(500, str(e))
+
+@app.get("/journal")
+def get_journal_list(limit: int = 100):
+    try: return supabase.table("journal_entries").select("*, journal_lines(*)").order("transaction_date", desc=True).limit(limit).execute().data
+    except: return []
 
 @app.get("/trial-balance")
 def get_trial_balance(end_date: str):
     try:
-        lines_res = supabase.table("journal_lines").select("account_code, debit_amount, credit_amount, journal_entries!inner(transaction_date)").lte("journal_entries.transaction_date", end_date).execute()
+        lines_res = supabase.table("journal_lines").select("account_code, debit_amount, credit_amount, journal_entries!inner(transaction_date)")\
+            .lte("journal_entries.transaction_date", end_date).execute()
+        
         accounts = {}
-        coa_map = {c['account_code']: c['account_name'] for c in supabase.table("chart_of_accounts").select("account_code, account_name").execute().data}
+        coa = {c['account_code']: c['account_name'] for c in supabase.table("chart_of_accounts").select("*").execute().data}
         
         for line in lines_res.data:
             ac = line['account_code']
             if ac not in accounts: accounts[ac] = 0
             is_debit_normal = ac[0] in ['1', '5', '6', '9']
             val = line['debit_amount'] - line['credit_amount']
-            if is_debit_normal: accounts[ac] += val
-            else: accounts[ac] -= val
+            accounts[ac] += val if is_debit_normal else -val
             
-        return sorted([{"account_code": ac, "account_name": coa_map.get(ac, "Unknown"), "balance": bal} for ac, bal in accounts.items()], key=lambda x: x['account_code'])
-    except Exception as e: raise HTTPException(status_code=500, detail=str(e))
+        return sorted([{"account_code": ac, "account_name": coa.get(ac, "Unknown"), "balance": bal} for ac, bal in accounts.items()], key=lambda x: x['account_code'])
+    except Exception as e: raise HTTPException(500, str(e))

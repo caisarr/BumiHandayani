@@ -2,9 +2,17 @@
 import { useState, useEffect } from "react";
 import { api } from "@/lib/axios";
 import { useParams, useRouter } from "next/navigation";
-import { Plus, Trash2, Save, ArrowLeft, User, AlertCircle } from "lucide-react";
+import {
+  Plus,
+  Trash2,
+  Save,
+  ArrowLeft,
+  User,
+  AlertCircle,
+  Box,
+} from "lucide-react";
 
-// --- TIPE DATA ---
+// Tipe Data
 type Product = {
   id: number;
   name: string;
@@ -14,6 +22,7 @@ type Product = {
   cost_price: number;
 };
 type Contact = { id: number; name: string; address?: string };
+type Issuer = { id: number; name: string; address: string; phone: string };
 type Row = {
   product_id: string;
   qty: number;
@@ -25,22 +34,18 @@ type Row = {
 export default function EditInvoicePage() {
   const params = useParams();
   const router = useRouter();
-  // Pastikan invoiceId diambil dengan aman (bisa string atau array)
   const invoiceId = Array.isArray(params?.id) ? params.id[0] : params?.id;
 
   // --- STATE ---
   const [products, setProducts] = useState<Product[]>([]);
   const [contacts, setContacts] = useState<Contact[]>([]);
+  const [issuers, setIssuers] = useState<Issuer[]>([]);
 
   // State Form
-  const [storeName, setStoreName] = useState("Lobster Food Supply");
-  const [storeAddress, setStoreAddress] = useState(
-    "Jl. Gudang Sentral No. 88, Jakarta\nTelp: 0812-3456-7890"
-  );
-
   const [invNumber, setInvNumber] = useState("");
   const [invDate, setInvDate] = useState("");
   const [selectedContactId, setSelectedContactId] = useState("");
+  const [selectedIssuer, setSelectedIssuer] = useState<Issuer | null>(null);
   const [custName, setCustName] = useState("");
   const [custAddress, setCustAddress] = useState("");
 
@@ -61,46 +66,60 @@ export default function EditInvoicePage() {
       setErrorMsg("");
 
       try {
-        // Ambil Data Master & Detail Invoice
-        const [pRes, cRes, invRes] = await Promise.all([
-          api.get("/products?limit=1000"), // Naikkan limit agar produk lama terbaca
+        const [pRes, cRes, invRes, issRes] = await Promise.all([
+          api.get("/products?limit=1000"),
           api.get("/contacts"),
           api.get(`/invoices/${invoiceId}/detail`),
+          api.get("/issuers"),
         ]);
 
         setProducts(pRes.data);
         setContacts(cRes.data);
+        setIssuers(issRes.data);
 
-        // Validasi response invoice
-        if (!invRes.data || !invRes.data.header) {
-          throw new Error("Data invoice tidak lengkap/rusak.");
-        }
+        if (!invRes.data || !invRes.data.header)
+          throw new Error("Data invoice rusak.");
 
         const header = invRes.data.header;
         const items = invRes.data.items || [];
 
-        // Populate Header
         setInvNumber(header.invoice_number || "");
         setInvDate(
           header.transaction_date || new Date().toISOString().split("T")[0]
         );
 
-        // Handle Contact ID dengan aman (cek null/undefined)
+        // Set Issuer (Fallback ke default jika kosong)
+        if (header.issuer_name) {
+          // Cari di master issuers jika ada, atau buat dummy object agar tetap tampil
+          const found = issRes.data.find(
+            (i: Issuer) => i.name === header.issuer_name
+          );
+          setSelectedIssuer(
+            found || {
+              id: 0,
+              name: header.issuer_name,
+              address: header.issuer_address,
+              phone: header.issuer_phone,
+            }
+          );
+        } else if (issRes.data.length > 0) {
+          setSelectedIssuer(issRes.data[0]);
+        }
+
+        // Set Contact
         const cId = header.contact_id ? header.contact_id.toString() : "";
         setSelectedContactId(cId);
 
-        // Set Nama Customer Awal
         const currentContact = cRes.data.find((c: any) => c.id == cId);
         if (currentContact) {
           setCustName(currentContact.name);
           setCustAddress(currentContact.address || "");
         } else if (header.contacts) {
-          // Fallback jika tidak ada di list contacts tapi ada di join header
           setCustName(header.contacts.name);
           setCustAddress(header.contacts.address || "");
         }
 
-        // Mapping Item Lama dengan aman
+        // Mapping Item Lama
         const formattedRows = items.map((item: any) => ({
           product_id: item.product_id ? item.product_id.toString() : "",
           qty: parseFloat(item.quantity) || 0,
@@ -119,7 +138,6 @@ export default function EditInvoicePage() {
             subtotal: 0,
           });
         }
-
         setRows(formattedRows);
       } catch (err: any) {
         console.error("Error loading invoice:", err);
@@ -149,7 +167,6 @@ export default function EditInvoicePage() {
 
   const updateRow = (index: number, field: keyof Row, value: any) => {
     const newRows = [...rows];
-    // Type-safe update
     (newRows[index] as any)[field] = value;
 
     if (field === "product_id") {
@@ -160,11 +177,9 @@ export default function EditInvoicePage() {
       }
     }
 
-    // Hitung ulang subtotal
     const qty = parseFloat(newRows[index].qty.toString()) || 0;
     const price = parseFloat(newRows[index].price.toString()) || 0;
     newRows[index].subtotal = qty * price;
-
     setRows(newRows);
   };
 
@@ -175,15 +190,14 @@ export default function EditInvoicePage() {
     ]);
 
   const removeRow = (index: number) => {
-    if (rows.length > 1) {
-      setRows(rows.filter((_, i) => i !== index));
-    }
+    if (rows.length > 1) setRows(rows.filter((_, i) => i !== index));
   };
 
   const grandTotal = rows.reduce((acc, curr) => acc + curr.subtotal, 0);
 
   const handleUpdate = async () => {
     if (!selectedContactId) return alert("⚠️ Pilih Pelanggan!");
+    if (!selectedIssuer) return alert("⚠️ Pilih Penerbit Invoice!");
     if (rows.length === 0 || !rows[0].product_id)
       return alert("⚠️ Item kosong atau belum dipilih!");
 
@@ -192,6 +206,10 @@ export default function EditInvoicePage() {
       contact_id: parseInt(selectedContactId),
       invoice_number: invNumber,
       transaction_date: invDate,
+      // Data Issuer
+      issuer_name: selectedIssuer.name,
+      issuer_address: selectedIssuer.address,
+      issuer_phone: selectedIssuer.phone,
       items: rows.map((r) => ({
         product_id: parseInt(r.product_id),
         quantity: r.qty,
@@ -211,64 +229,34 @@ export default function EditInvoicePage() {
     }
   };
 
-  // --- RENDER LOADING / ERROR ---
-  if (loading)
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-100 text-slate-500">
-        <div className="animate-pulse flex flex-col items-center">
-          <div className="h-8 w-8 bg-amber-400 rounded-full mb-2"></div>
-          Memuat Data Invoice...
-        </div>
-      </div>
-    );
-
+  if (loading) return <div className="p-10 text-center">Memuat Editor...</div>;
   if (errorMsg)
-    return (
-      <div className="min-h-screen flex flex-col items-center justify-center bg-slate-100 p-4">
-        <div className="bg-white p-6 rounded-xl shadow-lg max-w-md text-center">
-          <AlertCircle className="w-12 h-12 text-red-500 mx-auto mb-4" />
-          <h2 className="text-xl font-bold text-slate-800 mb-2">
-            Gagal Memuat
-          </h2>
-          <p className="text-slate-600 mb-6">{errorMsg}</p>
-          <button
-            onClick={() => router.push("/transactions")}
-            className="bg-slate-800 text-white px-6 py-2 rounded-lg font-bold hover:bg-slate-700"
-          >
-            Kembali ke Transaksi
-          </button>
-        </div>
-      </div>
-    );
+    return <div className="p-10 text-center text-red-500">{errorMsg}</div>;
 
-  // --- RENDER FORM ---
   return (
     <div className="min-h-screen bg-slate-100 font-sans text-slate-800 pb-20">
-      {/* NAVBAR EDITOR */}
+      {/* NAVBAR */}
       <nav className="sticky top-0 z-50 bg-amber-500 text-white shadow-md border-b border-amber-600">
-        <div className="max-w-7xl mx-auto px-4">
-          <div className="flex justify-between items-center h-16">
-            <div className="flex items-center gap-4">
-              <button
-                onClick={() => router.back()}
-                className="p-2 bg-white/20 rounded-full hover:bg-white/30 transition"
-              >
-                <ArrowLeft size={20} />
-              </button>
-              <div>
-                <h1 className="text-lg font-bold leading-none">
-                  MODE EDIT INVOICE
-                </h1>
-                <p className="text-xs opacity-90 mt-0.5">
-                  Sedang merevisi: {invNumber}
-                </p>
-              </div>
+        <div className="max-w-7xl mx-auto px-4 h-16 flex justify-between items-center">
+          <div className="flex items-center gap-4">
+            <button
+              onClick={() => router.back()}
+              className="p-2 bg-white/20 rounded-full hover:bg-white/30 transition"
+            >
+              <ArrowLeft size={20} />
+            </button>
+            <div>
+              <h1 className="text-lg font-bold leading-none">
+                MODE EDIT INVOICE
+              </h1>
+              <p className="text-xs opacity-90 mt-0.5">
+                Sedang merevisi: {invNumber}
+              </p>
             </div>
           </div>
         </div>
       </nav>
 
-      {/* CANVAS KERJA */}
       <main className="py-8 px-4">
         <div className="mx-auto bg-white shadow-xl rounded-xl overflow-hidden max-w-[210mm]">
           {/* Toolbar */}
@@ -286,40 +274,51 @@ export default function EditInvoicePage() {
           </div>
 
           <div className="p-10">
-            {/* HEADER KOP */}
+            {/* HEADER KOP (EDITABLE ISSUER) */}
             <div className="flex justify-between items-start border-b-2 border-slate-800 pb-6 mb-6">
               <div className="w-[55%]">
-                <h2 className="text-2xl font-bold text-slate-900">
-                  {storeName}
-                </h2>
-                <p className="text-sm text-slate-600 whitespace-pre-line">
-                  {storeAddress}
+                <label className="text-[10px] font-bold text-slate-400 uppercase mb-1 flex items-center gap-1">
+                  <Box size={10} /> Penerbit Invoice
+                </label>
+                <select
+                  className="text-2xl font-bold text-slate-900 bg-transparent border-b border-dashed border-slate-300 hover:border-amber-500 outline-none w-full cursor-pointer py-1 appearance-none"
+                  value={
+                    issuers.find((i) => i.name === selectedIssuer?.name)?.id ||
+                    ""
+                  }
+                  onChange={(e) => {
+                    const iss = issuers.find(
+                      (i) => i.id.toString() === e.target.value
+                    );
+                    if (iss) setSelectedIssuer(iss);
+                  }}
+                >
+                  {issuers.map((i) => (
+                    <option key={i.id} value={i.id}>
+                      {i.name}
+                    </option>
+                  ))}
+                </select>
+                <p className="text-sm text-slate-600 whitespace-pre-line mt-2">
+                  {selectedIssuer?.address}
+                  {selectedIssuer?.phone && `\nTelp: ${selectedIssuer.phone}`}
                 </p>
               </div>
+
               <div className="w-[40%] text-right">
                 <h1 className="text-4xl font-black text-slate-200 tracking-[0.2em] mb-4">
                   REVISI
                 </h1>
-                <div className="space-y-1">
-                  <div className="flex justify-end items-center gap-3">
-                    <span className="text-xs font-bold text-slate-500 uppercase">
-                      No. Invoice
-                    </span>
-                    <span className="font-mono font-bold text-lg text-slate-900">
-                      {invNumber}
-                    </span>
-                  </div>
-                  <div className="flex justify-end items-center gap-3">
-                    <span className="text-xs font-bold text-slate-500 uppercase">
-                      Tanggal
-                    </span>
-                    <input
-                      type="date"
-                      value={invDate}
-                      onChange={(e) => setInvDate(e.target.value)}
-                      className="text-right font-medium border-b border-slate-300 focus:border-amber-500 outline-none w-36 text-sm"
-                    />
-                  </div>
+                <div className="flex justify-end items-center gap-3">
+                  <span className="text-xs font-bold text-slate-500 uppercase">
+                    Tanggal
+                  </span>
+                  <input
+                    type="date"
+                    value={invDate}
+                    onChange={(e) => setInvDate(e.target.value)}
+                    className="text-right font-medium border-b border-slate-300 w-36 text-sm"
+                  />
                 </div>
               </div>
             </div>
@@ -328,10 +327,10 @@ export default function EditInvoicePage() {
             <div className="flex gap-8 mb-8">
               <div className="flex-1 bg-amber-50 rounded-lg p-4 border border-amber-100">
                 <label className="text-xs font-bold text-amber-700 uppercase mb-2 block flex items-center gap-2">
-                  <User size={12} /> Customer (Database)
+                  <User size={12} /> Customer
                 </label>
                 <select
-                  className="w-full mb-2 p-2 text-sm border border-amber-200 rounded bg-white focus:ring-2 focus:ring-amber-500 outline-none"
+                  className="w-full mb-2 p-2 text-sm border border-amber-200 rounded bg-white"
                   value={selectedContactId}
                   onChange={(e) => handleContactChange(e.target.value)}
                 >
@@ -343,12 +342,8 @@ export default function EditInvoicePage() {
                   ))}
                 </select>
                 <div className="pl-1">
-                  <p className="font-bold text-lg text-slate-800">
-                    {custName || "Nama Pelanggan"}
-                  </p>
-                  <p className="text-sm text-slate-500">
-                    {custAddress || "Alamat..."}
-                  </p>
+                  <p className="font-bold text-lg text-slate-800">{custName}</p>
+                  <p className="text-sm text-slate-500">{custAddress}</p>
                 </div>
               </div>
             </div>
@@ -358,19 +353,19 @@ export default function EditInvoicePage() {
               <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="border-b-2 border-slate-800">
-                    <th className="py-2 px-2 text-xs font-bold text-slate-700 uppercase w-[40%] bg-slate-50">
+                    <th className="py-2 text-xs font-bold text-slate-700 w-[40%]">
                       Deskripsi Barang
                     </th>
-                    <th className="py-2 px-2 text-center text-xs font-bold text-slate-700 uppercase w-[10%] bg-slate-50">
+                    <th className="py-2 text-center text-xs font-bold text-slate-700 w-[10%]">
                       Qty
                     </th>
-                    <th className="py-2 px-2 text-right text-xs font-bold text-slate-700 uppercase w-[20%] bg-slate-50">
+                    <th className="py-2 text-right text-xs font-bold text-slate-700 w-[20%]">
                       Harga (@)
                     </th>
-                    <th className="py-2 px-2 text-right text-xs font-bold text-slate-700 uppercase w-[25%] bg-slate-50">
+                    <th className="py-2 text-right text-xs font-bold text-slate-700 w-[25%]">
                       Total
                     </th>
-                    <th className="w-[5%] bg-slate-50"></th>
+                    <th className="w-[5%]"></th>
                   </tr>
                 </thead>
                 <tbody>
@@ -379,9 +374,9 @@ export default function EditInvoicePage() {
                       key={idx}
                       className="border-b border-slate-100 hover:bg-slate-50"
                     >
-                      <td className="py-2 px-2">
+                      <td className="py-2">
                         <select
-                          className="w-full text-sm p-1.5 border border-slate-200 rounded focus:ring-amber-500 outline-none"
+                          className="w-full text-sm p-1.5 border border-slate-200 rounded"
                           value={row.product_id}
                           onChange={(e) =>
                             updateRow(idx, "product_id", e.target.value)
@@ -394,21 +389,11 @@ export default function EditInvoicePage() {
                             </option>
                           ))}
                         </select>
-                        {/* Fallback jika produk ID tidak ditemukan di list (misal limit) */}
-                        {!products.find(
-                          (p) => p.id.toString() === row.product_id
-                        ) &&
-                          row.product_id && (
-                            <div className="text-xs text-red-500 mt-1">
-                              Produk ID: {row.product_id} (Data Master
-                              Hilang/Limit)
-                            </div>
-                          )}
                       </td>
-                      <td className="py-2 px-2 text-center">
+                      <td className="py-2 text-center">
                         <input
                           type="number"
-                          className="w-16 text-center text-sm font-bold bg-white border border-slate-200 rounded focus:border-amber-500 outline-none"
+                          className="w-16 text-center text-sm font-bold border border-slate-200 rounded"
                           value={row.qty}
                           onChange={(e) =>
                             updateRow(
@@ -419,10 +404,10 @@ export default function EditInvoicePage() {
                           }
                         />
                       </td>
-                      <td className="py-2 px-2 text-right text-sm">
+                      <td className="py-2 text-right text-sm">
                         {row.price.toLocaleString("id-ID")}
                       </td>
-                      <td className="py-2 px-2 text-right text-sm font-bold text-slate-900">
+                      <td className="py-2 text-right text-sm font-bold">
                         {row.subtotal.toLocaleString("id-ID")}
                       </td>
                       <td className="text-center">
@@ -439,7 +424,7 @@ export default function EditInvoicePage() {
               </table>
               <button
                 onClick={addRow}
-                className="mt-4 flex items-center gap-2 text-amber-600 text-xs font-bold hover:bg-amber-50 px-3 py-2 rounded transition border border-dashed border-amber-300 w-full justify-center"
+                className="mt-4 flex items-center gap-2 text-amber-600 text-xs font-bold hover:bg-amber-50 px-3 py-2 rounded border border-dashed border-amber-300 w-full justify-center"
               >
                 <Plus size={14} /> TAMBAH BARIS
               </button>
@@ -448,15 +433,7 @@ export default function EditInvoicePage() {
             {/* TOTAL */}
             <div className="flex justify-end">
               <div className="w-1/2 border-t-2 border-slate-800 pt-4">
-                <div className="flex justify-between items-center mb-2">
-                  <span className="text-sm font-medium text-slate-600">
-                    Subtotal
-                  </span>
-                  <span className="text-sm font-bold text-slate-800">
-                    Rp {grandTotal.toLocaleString("id-ID")}
-                  </span>
-                </div>
-                <div className="flex justify-between items-center pt-2 border-t border-slate-200">
+                <div className="flex justify-between items-center pt-2">
                   <span className="text-lg font-bold text-slate-900 uppercase">
                     Total Revisi
                   </span>
@@ -470,12 +447,12 @@ export default function EditInvoicePage() {
             {/* NOTES */}
             <div className="mt-8">
               <label className="text-xs font-bold text-slate-400 uppercase mb-2 block">
-                Catatan Revisi:
+                Catatan:
               </label>
               <textarea
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
-                className="w-full bg-slate-50 border border-slate-200 rounded p-3 text-sm text-slate-600 resize-none h-16 focus:ring-amber-500 outline-none"
+                className="w-full bg-slate-50 border border-slate-200 rounded p-3 text-sm h-16 resize-none"
               />
             </div>
           </div>
