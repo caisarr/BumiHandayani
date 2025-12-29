@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation"; // Import useRouter
 import { useState, useEffect } from "react";
 import {
   LayoutDashboard,
@@ -55,11 +55,14 @@ const menuItems = [
 
 export default function Sidebar() {
   const pathname = usePathname();
+  const router = useRouter(); // Initialize Router
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [isMounted, setIsMounted] = useState(false);
 
+  // Hide Sidebar on Login Page
+  if (pathname === "/login") return null;
+
   useEffect(() => {
-    // Load state dari localStorage agar user preference tersimpan
     const savedState = localStorage.getItem("sidebarCollapsed");
     if (savedState) setIsCollapsed(JSON.parse(savedState));
     setIsMounted(true);
@@ -71,6 +74,18 @@ export default function Sidebar() {
     localStorage.setItem("sidebarCollapsed", JSON.stringify(newState));
   };
 
+  // --- LOGOUT FUNCTION ---
+  const handleLogout = () => {
+    if (confirm("Apakah Anda yakin ingin keluar?")) {
+      // 1. Hapus Sesi
+      localStorage.removeItem("token");
+      localStorage.removeItem("user");
+
+      // 2. Redirect ke Login
+      router.push("/login");
+    }
+  };
+
   if (!isMounted) return null;
 
   return (
@@ -80,13 +95,12 @@ export default function Sidebar() {
           isCollapsed ? "w-[72px]" : "w-[240px]"
         }`}
       >
-        {/* HEADER: LOGO & TOGGLE */}
+        {/* HEADER */}
         <div
           className={`h-16 flex items-center border-b border-slate-800 transition-all ${
             isCollapsed ? "justify-center px-0" : "justify-between px-4"
           }`}
         >
-          {/* Bagian Logo & Teks (Hanya muncul saat Expanded) */}
           {!isCollapsed && (
             <div className="flex items-center gap-3 overflow-hidden">
               <div className="w-8 h-8 bg-blue-600 rounded-full flex items-center justify-center text-white font-bold shadow-lg shadow-blue-900/20 shrink-0">
@@ -100,11 +114,8 @@ export default function Sidebar() {
               </div>
             </div>
           )}
-
-          {/* TOMBOL TOGGLE (Selalu Render) */}
           <button
             onClick={toggleSidebar}
-            title={isCollapsed ? "Expand Sidebar" : "Collapse Sidebar"}
             className={`p-1.5 rounded-md hover:bg-slate-800 text-slate-400 hover:text-white transition flex items-center justify-center ${
               isCollapsed ? "w-full h-full" : ""
             }`}
@@ -117,11 +128,10 @@ export default function Sidebar() {
           </button>
         </div>
 
-        {/* MENU LIST */}
+        {/* MENU */}
         <nav className="flex-1 overflow-y-auto py-4 space-y-6 custom-scrollbar">
           {menuItems.map((group, idx) => (
             <div key={idx} className="px-3">
-              {/* Category Label */}
               {!isCollapsed ? (
                 <p className="px-3 mb-2 text-[11px] font-bold text-slate-500 uppercase tracking-wider animate-in fade-in duration-300">
                   {group.category}
@@ -159,7 +169,6 @@ export default function Sidebar() {
                           <span className="truncate">{item.name}</span>
                         )}
 
-                        {/* Tooltip saat Collapsed */}
                         {isCollapsed && (
                           <div className="absolute left-16 bg-slate-800 text-white text-xs px-2 py-1.5 rounded opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity z-50 whitespace-nowrap border border-slate-700 shadow-xl">
                             {item.name}
@@ -174,15 +183,14 @@ export default function Sidebar() {
           ))}
         </nav>
 
-        {/* FOOTER */}
+        {/* FOOTER (LOGOUT) */}
         <div className="p-3 border-t border-slate-800">
           {!isCollapsed ? (
             <div className="flex flex-col gap-1 animate-in fade-in">
-              <button className="flex items-center gap-3 w-full px-3 py-2 text-sm text-slate-400 hover:text-white hover:bg-slate-800 rounded-md transition">
-                <Settings size={16} />
-                <span>Pengaturan</span>
-              </button>
-              <button className="flex items-center gap-3 w-full px-3 py-2 text-sm text-slate-400 hover:text-red-400 hover:bg-red-900/20 rounded-md transition">
+              <button
+                onClick={handleLogout} // <-- Attach Logout Here
+                className="flex items-center gap-3 w-full px-3 py-2 text-sm text-slate-400 hover:text-red-400 hover:bg-red-900/20 rounded-md transition"
+              >
                 <LogOut size={16} />
                 <span>Keluar</span>
               </button>
@@ -190,17 +198,17 @@ export default function Sidebar() {
           ) : (
             <div className="flex justify-center">
               <button
-                title="Settings"
-                className="p-2 text-slate-400 hover:text-white hover:bg-slate-800 rounded-md"
+                onClick={handleLogout} // <-- Attach Logout Here
+                title="Keluar"
+                className="p-2 text-slate-400 hover:text-red-400 hover:bg-red-900/20 rounded-md"
               >
-                <Settings size={20} />
+                <LogOut size={20} />
               </button>
             </div>
           )}
         </div>
       </aside>
 
-      {/* Global CSS Variable untuk Margin Content */}
       <style jsx global>{`
         :root {
           --sidebar-width: ${isCollapsed ? "72px" : "240px"};
