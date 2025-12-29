@@ -2,7 +2,14 @@
 import { useState, useEffect } from "react";
 import { api } from "@/lib/axios";
 import Link from "next/link";
-import { Plus, Trash2, Save, ArrowLeft, ShoppingCart } from "lucide-react";
+import {
+  Plus,
+  Trash2,
+  Save,
+  ArrowLeft,
+  ShoppingCart,
+  Loader2,
+} from "lucide-react";
 
 type Product = { id: number; name: string; cost_price: number };
 type Account = { account_code: string; account_name: string };
@@ -21,16 +28,22 @@ export default function PurchasePage() {
     { product_id: "", qty: 1, cost: 0, subtotal: 0 },
   ]);
   const [loading, setLoading] = useState(false);
+  const [dataLoading, setDataLoading] = useState(true); // Loading awal
 
   useEffect(() => {
     const fetchData = async () => {
+      setDataLoading(true);
       try {
-        const pRes = await api.get("/products");
-        const aRes = await api.get("/accounts");
+        const timestamp = new Date().getTime(); // Anti-cache
+
+        const [pRes, aRes] = await Promise.all([
+          api.get(`/products?_t=${timestamp}`),
+          api.get(`/accounts?_t=${timestamp}`),
+        ]);
 
         // --- AMBIL NOMOR OTOMATIS ---
         try {
-          const nRes = await api.get("/purchases/next-number");
+          const nRes = await api.get(`/purchases/next-number?_t=${timestamp}`);
           if (nRes.data.next_number) setPurchNumber(nRes.data.next_number);
         } catch (e) {
           setPurchNumber("PUR/MANUAL");
@@ -45,6 +58,8 @@ export default function PurchasePage() {
         setAccounts(cashAccounts);
       } catch (err) {
         console.error("Gagal konek backend", err);
+      } finally {
+        setDataLoading(false);
       }
     };
     fetchData();
@@ -73,8 +88,6 @@ export default function PurchasePage() {
 
   const handleSubmit = async () => {
     setLoading(true);
-
-    // [FIX] Tidak mengirim field contact_id sama sekali
     const payload = {
       purchase_number: purchNumber,
       transaction_date: date,
@@ -97,6 +110,18 @@ export default function PurchasePage() {
       setLoading(false);
     }
   };
+
+  // TAMPILAN SAAT LOADING AWAL
+  if (dataLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gray-50 text-purple-600">
+        <div className="flex flex-col items-center gap-3">
+          <Loader2 size={48} className="animate-spin" />
+          <p className="font-bold">Menyiapkan Form Pembelian...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-gray-50 p-8 font-sans text-gray-800">
@@ -241,7 +266,15 @@ export default function PurchasePage() {
                 disabled={loading}
                 className="bg-purple-600 hover:bg-purple-700 text-white px-8 py-3 rounded-xl font-bold shadow-lg flex items-center gap-2 transition disabled:opacity-50"
               >
-                <Save size={20} /> {loading ? "Menyimpan..." : "Simpan Stok"}
+                {loading ? (
+                  <>
+                    <Loader2 size={20} className="animate-spin" /> Menyimpan...
+                  </>
+                ) : (
+                  <>
+                    <Save size={20} /> Simpan Stok
+                  </>
+                )}
               </button>
             </div>
           </div>

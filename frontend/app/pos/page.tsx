@@ -1,7 +1,7 @@
 "use client";
 import { useState, useEffect } from "react";
 import { api } from "@/lib/axios";
-import { ShoppingCart, Trash2, Save, User, Box } from "lucide-react";
+import { ShoppingCart, Trash2, Save, User, Box, Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 
 // Tipe Data
@@ -37,15 +37,18 @@ export default function POSPage() {
   const [invNumber, setInvNumber] = useState("");
 
   const [loading, setLoading] = useState(false);
+  const [initialLoading, setInitialLoading] = useState(true);
 
   // 1. Fetch Data
   useEffect(() => {
     const fetchData = async () => {
+      setInitialLoading(true);
       try {
+        const timestamp = new Date().getTime(); // Anti-cache
         const [resProd, resCont, resIss] = await Promise.all([
-          api.get("/products?limit=100"),
-          api.get("/contacts"),
-          api.get("/issuers"),
+          api.get(`/products?limit=100&_t=${timestamp}`),
+          api.get(`/contacts?_t=${timestamp}`),
+          api.get(`/issuers?_t=${timestamp}`),
         ]);
         setProducts(resProd.data);
         setContacts(resCont.data);
@@ -55,15 +58,14 @@ export default function POSPage() {
           setSelectedIssuer(resIss.data[0]);
         }
 
-        // --- UPDATE: Generate Nomor Invoice Unik (Format: INV-YYMMDD-HHMMSS) ---
-        // Menggunakan Detik meminimalisir bentrok dibanding Random Angka
         const now = new Date();
         const ymd = now.toISOString().slice(2, 10).replace(/-/g, ""); // 251225
         const hms = now.toTimeString().slice(0, 8).replace(/:/g, ""); // 143005
         setInvNumber(`INV-${ymd}-${hms}`);
-        // -----------------------------------------------------------------------
       } catch (err) {
         console.error("Gagal load data:", err);
+      } finally {
+        setInitialLoading(false);
       }
     };
     fetchData();
@@ -127,7 +129,6 @@ export default function POSPage() {
       router.push(`/invoices/view/${res.data.invoice_id}`);
     } catch (error: any) {
       alert(`Gagal: ${error.response?.data?.detail || "Error sistem"}`);
-      // Jika error duplikat, regenerate nomor baru otomatis untuk UX lebih baik
       if (error.response?.data?.detail?.includes("already exists")) {
         const now = new Date();
         const hms = now.toTimeString().slice(0, 8).replace(/:/g, "");
@@ -142,6 +143,17 @@ export default function POSPage() {
       setLoading(false);
     }
   };
+
+  if (initialLoading) {
+    return (
+      <div className="flex h-screen items-center justify-center bg-slate-100 text-blue-600">
+        <div className="flex flex-col items-center gap-3">
+          <Loader2 size={48} className="animate-spin" />
+          <p className="font-bold">Menyiapkan Kasir...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="flex h-screen bg-slate-100 font-sans text-slate-800 overflow-hidden">

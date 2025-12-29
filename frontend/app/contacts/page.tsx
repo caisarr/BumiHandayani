@@ -32,8 +32,8 @@ interface Account {
 export default function ContactsPage() {
   const [contacts, setContacts] = useState<Contact[]>([]);
   const [accounts, setAccounts] = useState<Account[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [isSaving, setIsSaving] = useState(false); // Status Loading saat Simpan
+  const [loading, setLoading] = useState(true);
+  const [isSaving, setIsSaving] = useState(false);
   const [showModal, setShowModal] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
 
@@ -56,7 +56,8 @@ export default function ContactsPage() {
   const fetchContacts = async () => {
     setLoading(true);
     try {
-      const res = await api.get("/contacts");
+      const timestamp = new Date().getTime();
+      const res = await api.get(`/contacts?_t=${timestamp}`);
       setContacts(res.data);
     } catch (err) {
       console.error(err);
@@ -67,7 +68,8 @@ export default function ContactsPage() {
 
   const fetchAccounts = async () => {
     try {
-      const res = await api.get("/chart-of-accounts");
+      const timestamp = new Date().getTime();
+      const res = await api.get(`/chart-of-accounts?_t=${timestamp}`);
       setAccounts(res.data);
     } catch (err) {
       console.error(err);
@@ -76,10 +78,8 @@ export default function ContactsPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setIsSaving(true); // Mulai Loading Simpan
-
+    setIsSaving(true);
     try {
-      // Bersihkan data kosong menjadi null agar database tidak error
       const payload = {
         ...formData,
         sales_account_code: formData.sales_account_code || null,
@@ -92,24 +92,21 @@ export default function ContactsPage() {
         await api.post("/contacts", payload);
       }
 
-      // Sukses
       alert("✅ Data Berhasil Disimpan!");
       setShowModal(false);
       fetchContacts();
     } catch (error: any) {
       console.error(error);
-      // Tampilkan error spesifik dari backend jika ada
       const msg = error.response?.data?.detail || "Gagal menyimpan kontak.";
       alert(`❌ Error: ${msg}`);
     } finally {
-      setIsSaving(false); // Selesai Loading
+      setIsSaving(false);
     }
   };
 
   const handleEdit = (contact: Contact) => {
     setFormData({
       ...contact,
-      // Pastikan null diganti string kosong agar input tidak error
       sales_account_code: contact.sales_account_code || "",
       receivable_account_code: contact.receivable_account_code || "",
     });
@@ -181,7 +178,7 @@ export default function ContactsPage() {
         </div>
 
         {/* Tabel */}
-        <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+        <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden min-h-[300px]">
           <table className="w-full text-left">
             <thead className="bg-slate-50 border-b border-slate-200">
               <tr>
@@ -194,64 +191,77 @@ export default function ContactsPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {filteredContacts.map((c) => (
-                <tr key={c.id} className="hover:bg-slate-50 transition">
-                  <td className="p-4 font-medium text-slate-900">{c.name}</td>
-                  <td className="p-4">
-                    <span
-                      className={`px-2 py-1 rounded text-xs font-bold ${
-                        c.type === "customer"
-                          ? "bg-green-100 text-green-700"
-                          : "bg-orange-100 text-orange-700"
-                      }`}
-                    >
-                      {c.type.toUpperCase()}
-                    </span>
-                  </td>
-                  <td className="p-4 text-xs font-mono">
-                    {c.sales_account_code && (
-                      <div className="text-green-700 font-semibold mb-1">
-                        Rev: {c.sales_account_code}
-                      </div>
-                    )}
-                    {c.receivable_account_code && (
-                      <div className="text-blue-700 font-semibold">
-                        AR : {c.receivable_account_code}
-                      </div>
-                    )}
-                    {!c.sales_account_code && !c.receivable_account_code && (
-                      <span className="text-slate-400">Default</span>
-                    )}
-                  </td>
-                  <td className="p-4 text-right flex justify-end gap-2">
-                    <button
-                      onClick={() => handleEdit(c)}
-                      className="text-blue-600 hover:bg-blue-50 p-2 rounded transition"
-                    >
-                      <Edit size={16} />
-                    </button>
-                    <button
-                      onClick={() => handleDelete(c.id)}
-                      className="text-red-600 hover:bg-red-50 p-2 rounded transition"
-                    >
-                      <Trash size={16} />
-                    </button>
+              {loading ? (
+                <tr>
+                  <td colSpan={4} className="p-20 text-center text-slate-400">
+                    <div className="flex flex-col items-center justify-center animate-pulse">
+                      <Loader2
+                        size={40}
+                        className="animate-spin mb-4 text-blue-500"
+                      />
+                      <p>Memuat data kontak...</p>
+                    </div>
                   </td>
                 </tr>
-              ))}
-              {filteredContacts.length === 0 && (
+              ) : filteredContacts.length === 0 ? (
                 <tr>
-                  <td colSpan={4} className="p-8 text-center text-slate-400">
+                  <td colSpan={4} className="p-20 text-center text-slate-400">
                     Belum ada data kontak.
                   </td>
                 </tr>
+              ) : (
+                filteredContacts.map((c) => (
+                  <tr key={c.id} className="hover:bg-slate-50 transition">
+                    <td className="p-4 font-medium text-slate-900">{c.name}</td>
+                    <td className="p-4">
+                      <span
+                        className={`px-2 py-1 rounded text-xs font-bold ${
+                          c.type === "customer"
+                            ? "bg-green-100 text-green-700"
+                            : "bg-orange-100 text-orange-700"
+                        }`}
+                      >
+                        {c.type.toUpperCase()}
+                      </span>
+                    </td>
+                    <td className="p-4 text-xs font-mono">
+                      {c.sales_account_code && (
+                        <div className="text-green-700 font-semibold mb-1">
+                          Rev: {c.sales_account_code}
+                        </div>
+                      )}
+                      {c.receivable_account_code && (
+                        <div className="text-blue-700 font-semibold">
+                          AR : {c.receivable_account_code}
+                        </div>
+                      )}
+                      {!c.sales_account_code && !c.receivable_account_code && (
+                        <span className="text-slate-400">Default</span>
+                      )}
+                    </td>
+                    <td className="p-4 text-right flex justify-end gap-2">
+                      <button
+                        onClick={() => handleEdit(c)}
+                        className="text-blue-600 hover:bg-blue-50 p-2 rounded transition"
+                      >
+                        <Edit size={16} />
+                      </button>
+                      <button
+                        onClick={() => handleDelete(c.id)}
+                        className="text-red-600 hover:bg-red-50 p-2 rounded transition"
+                      >
+                        <Trash size={16} />
+                      </button>
+                    </td>
+                  </tr>
+                ))
               )}
             </tbody>
           </table>
         </div>
       </div>
 
-      {/* MODAL */}
+      {/* MODAL (SAMA) */}
       {showModal && (
         <div className="fixed inset-0 bg-black/60 flex items-center justify-center p-4 z-50 backdrop-blur-sm">
           <div className="bg-white rounded-2xl w-full max-w-lg p-6 shadow-2xl overflow-y-auto max-h-[90vh]">
@@ -266,9 +276,7 @@ export default function ContactsPage() {
                 <X size={20} />
               </button>
             </div>
-
             <form onSubmit={handleSubmit} className="space-y-4">
-              {/* Kolom Nama & Tipe */}
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-bold text-slate-700 mb-1">
@@ -301,8 +309,6 @@ export default function ContactsPage() {
                   </select>
                 </div>
               </div>
-
-              {/* Info Kontak */}
               <div>
                 <label className="block text-sm font-bold text-slate-700 mb-1">
                   Info Kontak
@@ -328,7 +334,6 @@ export default function ContactsPage() {
                   />
                 </div>
               </div>
-
               <div>
                 <label className="block text-sm font-bold text-slate-700 mb-1">
                   Alamat
@@ -343,14 +348,10 @@ export default function ContactsPage() {
                   }
                 />
               </div>
-
-              {/* MAPPING SECTION */}
               <div className="bg-slate-50 p-5 rounded-xl border border-slate-200 mt-2">
                 <h3 className="text-xs font-extrabold text-slate-500 mb-4 uppercase tracking-wider flex items-center gap-2">
                   <Users size={14} /> Mapping Akuntansi (Opsional)
                 </h3>
-
-                {/* PENDAPATAN */}
                 <div className="mb-4">
                   <label className="block text-xs font-bold text-slate-700 mb-1">
                     Akun Pendapatan (Kredit)
@@ -380,8 +381,6 @@ export default function ContactsPage() {
                     Digunakan saat membuat Invoice Penjualan.
                   </p>
                 </div>
-
-                {/* PIUTANG */}
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1">
                     Akun Piutang (Debit)
@@ -412,8 +411,6 @@ export default function ContactsPage() {
                   </p>
                 </div>
               </div>
-
-              {/* TOMBOL SAVE */}
               <button
                 type="submit"
                 disabled={isSaving}

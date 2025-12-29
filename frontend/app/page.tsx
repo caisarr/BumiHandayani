@@ -13,16 +13,10 @@ import {
   Wallet,
   ArrowRight,
   BookOpen,
-  Book, // Icon Buku Besar
+  Book,
 } from "lucide-react";
 
 type Product = { id: number; name: string; stock: number };
-type Invoice = {
-  id: number;
-  total_amount: number;
-  status: string;
-  transaction_date: string;
-};
 
 export default function DashboardPage() {
   const [loading, setLoading] = useState(true);
@@ -44,9 +38,10 @@ export default function DashboardPage() {
     const fetchDashboardData = async () => {
       try {
         setIsError(false);
+        setLoading(true);
 
-        // Panggil endpoint khusus statistik (Ringan & Cepat)
-        const res = await api.get("/dashboard/stats");
+        const timestamp = new Date().getTime(); // Anti-cache
+        const res = await api.get(`/dashboard/stats?_t=${timestamp}`);
         const data = res.data;
 
         setTotalProducts(data.total_products);
@@ -62,8 +57,6 @@ export default function DashboardPage() {
     };
     fetchDashboardData();
   }, []);
-
-  // ... return (JSX) tetap sama
 
   return (
     <div className="min-h-screen bg-gray-50 font-sans text-gray-800">
@@ -177,7 +170,6 @@ export default function DashboardPage() {
                   </p>
                 </div>
               </Link>
-
               <Link
                 href="/products"
                 className="bg-white p-6 rounded-xl shadow border border-gray-100 hover:shadow-lg hover:border-purple-300 transition group flex flex-col items-center justify-center text-center gap-3 py-8"
@@ -194,7 +186,6 @@ export default function DashboardPage() {
                   </p>
                 </div>
               </Link>
-
               <Link
                 href="/transactions"
                 className="bg-white p-6 rounded-xl shadow border border-gray-100 hover:shadow-lg hover:border-green-300 transition group flex flex-col items-center justify-center text-center gap-3 py-8"
@@ -209,7 +200,6 @@ export default function DashboardPage() {
                   <p className="text-xs text-gray-500">Lihat data penjualan</p>
                 </div>
               </Link>
-
               <Link
                 href="/reports"
                 className="bg-white p-6 rounded-xl shadow border border-gray-100 hover:shadow-lg hover:border-orange-300 transition group flex flex-col items-center justify-center text-center gap-3 py-8"
@@ -241,7 +231,6 @@ export default function DashboardPage() {
                   Input Pembelian Supplier
                 </p>
               </Link>
-
               <Link
                 href="/general-journal"
                 className="bg-white p-4 rounded-xl shadow border border-gray-100 hover:bg-gray-50 transition flex flex-col gap-2"
@@ -260,7 +249,6 @@ export default function DashboardPage() {
               </Link>
             </div>
 
-            {/* TOMBOL BUKU BESAR (NEW) */}
             <Link
               href="/ledger"
               className="mt-4 block bg-white p-4 rounded-xl shadow border border-gray-100 hover:bg-gray-50 transition flex items-center justify-between"

@@ -10,6 +10,7 @@ import {
   Edit,
   Wallet,
   CheckCircle,
+  Loader2, // Icon Loading
 } from "lucide-react";
 
 // Helper format Rupiah
@@ -27,7 +28,7 @@ export default function TransactionHistoryPage() {
   );
   const [data, setData] = useState<any[]>([]);
   const [accounts, setAccounts] = useState<any[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true); // Default true
 
   // Modal Payment States
   const [isPayModalOpen, setIsPayModalOpen] = useState(false);
@@ -40,14 +41,16 @@ export default function TransactionHistoryPage() {
   });
   const [processingPay, setProcessingPay] = useState(false);
 
-  // --- 1. FETCH DATA ---
+  // --- 1. FETCH DATA (ANTI-CACHE) ---
   const fetchData = async () => {
     setLoading(true);
     try {
+      const timestamp = new Date().getTime(); // Anti-cache
       const endpoint = activeTab === "invoices" ? "/invoices" : "/purchases";
+
       const [resData, resAcc] = await Promise.all([
-        api.get(`${endpoint}?limit=100`),
-        api.get("/accounts"),
+        api.get(`${endpoint}?limit=100&_t=${timestamp}`),
+        api.get(`/accounts?_t=${timestamp}`),
       ]);
       setData(resData.data);
       setAccounts(
@@ -140,7 +143,7 @@ export default function TransactionHistoryPage() {
         </div>
 
         {/* DATA TABLE */}
-        <div className="bg-white rounded-2xl shadow-xl shadow-slate-200/50 border border-slate-200 overflow-hidden">
+        <div className="bg-white rounded-2xl shadow-xl shadow-slate-200/50 border border-slate-200 overflow-hidden min-h-[300px]">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
               <thead className="bg-slate-50 border-b border-slate-200">
@@ -164,13 +167,19 @@ export default function TransactionHistoryPage() {
               <tbody className="divide-y divide-slate-50">
                 {loading ? (
                   <tr>
-                    <td colSpan={6} className="p-8 text-center text-slate-400">
-                      Memuat data...
+                    <td colSpan={6} className="p-20 text-center text-slate-400">
+                      <div className="flex flex-col items-center justify-center animate-pulse">
+                        <Loader2
+                          size={40}
+                          className="animate-spin mb-4 text-blue-500"
+                        />
+                        <p>Memuat riwayat transaksi...</p>
+                      </div>
                     </td>
                   </tr>
                 ) : data.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="p-8 text-center text-slate-400">
+                    <td colSpan={6} className="p-20 text-center text-slate-400">
                       Belum ada transaksi.
                     </td>
                   </tr>
@@ -217,7 +226,6 @@ export default function TransactionHistoryPage() {
                       <td className="p-5 text-center flex justify-center gap-2">
                         {activeTab === "invoices" && (
                           <>
-                            {/* 1. TOMBOL BAYAR (Hanya jika belum lunas) */}
                             {item.status === "Unpaid" && (
                               <button
                                 onClick={() => openPayModal(item)}
@@ -228,7 +236,6 @@ export default function TransactionHistoryPage() {
                               </button>
                             )}
 
-                            {/* 2. TOMBOL EDIT (TETAP ADA) */}
                             <Link
                               href={`/invoices/edit/${item.id}`}
                               className="bg-amber-100 text-amber-600 p-2 rounded-lg hover:bg-amber-200 transition"
@@ -237,7 +244,6 @@ export default function TransactionHistoryPage() {
                               <Edit size={18} />
                             </Link>
 
-                            {/* 3. TOMBOL LIHAT/CETAK (BARU) */}
                             <Link
                               href={`/invoices/view/${item.id}`}
                               className="bg-blue-100 text-blue-600 p-2 rounded-lg hover:bg-blue-200 transition"
@@ -257,7 +263,7 @@ export default function TransactionHistoryPage() {
         </div>
       </div>
 
-      {/* PAYMENT MODAL */}
+      {/* PAYMENT MODAL (SAMA SEPERTI SEBELUMNYA) */}
       {isPayModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
           <div className="bg-white w-full max-w-md rounded-2xl shadow-2xl p-6">
