@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import "./globals.css";
-import Sidebar from "@/components/Sidebar";
+// Import komponen ClientLayout yang baru dibuat
+import ClientLayout from "@/components/ClientLayout";
 
 const inter = Inter({ subsets: ["latin"] });
 
@@ -17,22 +18,9 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="id">
-      <body className={`${inter.className} bg-slate-50 text-slate-900`}>
-        {/* 1. Sidebar Fixed di Kiri */}
-        <Sidebar />
-
-        {/* 2. Konten Utama 
-            - Margin left otomatis menyesuaikan variabel --sidebar-width dari komponen Sidebar
-            - transition-all membuat efek geser halus saat sidebar collapse 
-        */}
-        <main
-          className="min-h-screen transition-[margin] duration-300 ease-in-out p-0"
-          style={{
-            marginLeft: "var(--sidebar-width, 240px)", // Default 240px agar tidak jumping
-          }}
-        >
-          {children}
-        </main>
+      <body className={`${inter.className} text-slate-900`}>
+        {/* Panggil ClientLayout di sini */}
+        <ClientLayout>{children}</ClientLayout>
       </body>
     </html>
   );

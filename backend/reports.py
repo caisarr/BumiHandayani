@@ -240,54 +240,187 @@ def generate_financial_reports(start_date, end_date):
 
 def generate_excel_bytes(start_date, end_date):
     """
-    Membuat file Excel 4 Sheet (Worksheet, IS, BS, Jurnal)
+    Membuat file Excel Laporan Keuangan (Pro Version)
+    Fitur: Header Styling, Borders, Rupiah Formatting.
     """
     output = io.BytesIO()
     
-    # Ambil Data
+    # --- 1. AMBIL DATA ---
     df_ws = get_data_for_worksheet(end_date)
     df_is, df_bs = _process_financial_data(df_ws)
     df_journal = get_journal_detail(start_date, end_date)
     
+    # --- 2. SETUP WRITER ---
     with pd.ExcelWriter(output, engine='xlsxwriter') as writer:
-        wb = writer.book
-        fmt_money = wb.add_format({'num_format': '#,##0', 'align': 'right'})
-        fmt_date = wb.add_format({'num_format': 'dd/mm/yyyy'})
+        workbook = writer.book
         
-        # SHEET 1: WORKSHEET
-        df_ws.to_excel(writer, sheet_name='Worksheet', index=False)
-        ws_sheet = writer.sheets['Worksheet']
-        ws_sheet.set_column('A:B', 25)
-        ws_sheet.set_column('D:O', 15, fmt_money)
+        # --- 3. DEFINISI STYLE (FORMATTING) ---
         
+        # Format Khusus Rupiah (Accounting Style)
+        # Menampilkan: Rp 1.000.000 | (Rp 1.000.000) untuk minus | Rp - untuk nol
+        rupiah_fmt_str = '_ "Rp"* #,##0_ ;_ "Rp"* -#,##0_ ;_ "Rp"* "-"_ ;_ @_ '
+        
+        # Judul Besar
+        fmt_title = workbook.add_format({
+            'bold': True, 'font_size': 14, 'align': 'center', 'valign': 'vcenter', 'font_name': 'Calibri'
+        })
+        fmt_subtitle = workbook.add_format({
+            'italic': True, 'font_size': 11, 'align': 'center', 'font_name': 'Calibri'
+        })
+        
+        # Header Tabel (Biru Tua, Teks Putih)
+        fmt_header = workbook.add_format({
+            'bold': True, 'bg_color': '#1f4e78', 'font_color': 'white', 
+            'border': 1, 'align': 'center', 'valign': 'vcenter'
+        })
+        
+        # Isi Tabel Biasa
+        fmt_text = workbook.add_format({'border': 1, 'font_name': 'Calibri'})
+        
+        # Format Uang (Dengan RP)
+        fmt_money = workbook.add_format({
+            'border': 1, 
+            'num_format': rupiah_fmt_str, 
+            'font_name': 'Calibri'
+        })
+        
+        fmt_date = workbook.add_format({
+            'border': 1, 'num_format': 'dd/mm/yyyy', 'align': 'center', 'font_name': 'Calibri'
+        })
+        
+        # Style Khusus Laporan (Neraca/Laba Rugi)
+        fmt_section_head = workbook.add_format({
+            'bold': True, 'bg_color': '#d9e1f2', 'border': 1, 'font_name': 'Calibri'
+        })
+        
+        # Baris Total (Kuning, Bold, dengan RP)
+        fmt_total_row = workbook.add_format({
+            'bold': True, 'bg_color': '#fff2cc', 'border': 1, 
+            'num_format': rupiah_fmt_str, 
+            'font_name': 'Calibri'
+        })
+        
+        fmt_total_label = workbook.add_format({
+            'bold': True, 'bg_color': '#fff2cc', 'border': 1, 'font_name': 'Calibri'
+        })
+
+        # --- FUNGSI BANTUAN ---
+        def write_report_header(worksheet, sheet_title, col_span):
+            worksheet.merge_range(0, 0, 0, col_span, "KOPERASI MBG", fmt_title)
+            worksheet.merge_range(1, 0, 1, col_span, sheet_title, fmt_title)
+            periode_str = f"Periode: {start_date} s/d {end_date}"
+            worksheet.merge_range(2, 0, 2, col_span, periode_str, fmt_subtitle)
+
+        # ==========================================
+        # SHEET 1: WORKSHEET (NERACA LAJUR)
+        # ==========================================
+        ws_name = 'Kertas Kerja'
+        df_ws.to_excel(writer, sheet_name=ws_name, startrow=4, index=False, header=False)
+        worksheet = writer.sheets[ws_name]
+        
+        write_report_header(worksheet, "KERTAS KERJA (NERACA LAJUR)", len(df_ws.columns) - 1)
+        
+        for col_num, value in enumerate(df_ws.columns.values):
+            worksheet.write(3, col_num, value, fmt_header)
+            
+        worksheet.set_column('A:B', 25) 
+        # Terapkan format Rupiah ke kolom angka (D sampai O)
+        worksheet.set_column('C:O', 18, fmt_money) 
+
+        # ==========================================
         # SHEET 2: LABA RUGI
-        df_is.to_excel(writer, sheet_name='Laba Rugi', index=False)
-        lr_sheet = writer.sheets['Laba Rugi']
-        lr_sheet.set_column('A:A', 40)
-        lr_sheet.set_column('B:B', 20, fmt_money)
+        # ==========================================
+        lr_name = 'Laba Rugi'
+        worksheet = workbook.add_worksheet(lr_name)
+        writer.sheets[lr_name] = worksheet
         
+        write_report_header(worksheet, "LAPORAN LABA RUGI", 1)
+        
+        worksheet.write(3, 0, "Keterangan", fmt_header)
+        worksheet.write(3, 1, "Nilai (Rp)", fmt_header)
+        
+        row_idx = 4
+        for index, row in df_is.iterrows():
+            desc = str(row['Deskripsi'])
+            val = row['Jumlah']
+            
+            if pd.isna(val) or val is None:
+                if desc.strip() == "": 
+                    row_idx += 1
+                    continue
+                worksheet.merge_range(row_idx, 0, row_idx, 1, desc, fmt_section_head)
+            elif "TOTAL" in desc.upper() or "LABA" in desc.upper():
+                worksheet.write(row_idx, 0, desc, fmt_total_label)
+                worksheet.write(row_idx, 1, val, fmt_total_row) # Pakai Rupiah + Bold
+            else:
+                worksheet.write(row_idx, 0, desc, fmt_text)
+                worksheet.write(row_idx, 1, val, fmt_money) # Pakai Rupiah
+            
+            row_idx += 1
+            
+        worksheet.set_column('A:A', 45)
+        worksheet.set_column('B:B', 25)
+
+        # ==========================================
         # SHEET 3: NERACA
-        df_bs.to_excel(writer, sheet_name='Neraca', index=False)
-        bs_sheet = writer.sheets['Neraca']
-        bs_sheet.set_column('A:A', 40)
-        bs_sheet.set_column('B:B', 20, fmt_money)
+        # ==========================================
+        nr_name = 'Neraca'
+        worksheet = workbook.add_worksheet(nr_name)
+        writer.sheets[nr_name] = worksheet
         
+        write_report_header(worksheet, "LAPORAN POSISI KEUANGAN (NERACA)", 1)
+        
+        worksheet.write(3, 0, "Keterangan", fmt_header)
+        worksheet.write(3, 1, "Nilai (Rp)", fmt_header)
+        
+        row_idx = 4
+        for index, row in df_bs.iterrows():
+            desc = str(row['Deskripsi'])
+            val = row['Jumlah']
+            
+            if pd.isna(val) or val is None:
+                if desc.strip() == "": 
+                    row_idx += 1
+                    continue
+                worksheet.merge_range(row_idx, 0, row_idx, 1, desc, fmt_section_head)
+            elif "TOTAL" in desc.upper():
+                worksheet.write(row_idx, 0, desc, fmt_total_label)
+                worksheet.write(row_idx, 1, val, fmt_total_row)
+            else:
+                worksheet.write(row_idx, 0, desc, fmt_text)
+                worksheet.write(row_idx, 1, val, fmt_money)
+            
+            row_idx += 1
+            
+        worksheet.set_column('A:A', 45)
+        worksheet.set_column('B:B', 25)
+
+        # ==========================================
         # SHEET 4: JURNAL UMUM
+        # ==========================================
+        ju_name = 'Jurnal Umum'
+        
         if not df_journal.empty:
-            # Ganti Header agar sesuai permintaan (Nama Akun di tengah sudah diatur di get_journal_detail)
-            df_journal.columns = [
-                'Tanggal', 'No Invoice', 'Keterangan', 'Kode Akun', 'Nama Akun', 'Debit', 'Kredit'
-            ]
-            df_journal.to_excel(writer, sheet_name='Jurnal Umum', index=False)
-            j_sheet = writer.sheets['Jurnal Umum']
-            j_sheet.set_column('A:A', 12, fmt_date)
-            j_sheet.set_column('B:B', 20)
-            j_sheet.set_column('C:C', 35)
-            j_sheet.set_column('D:D', 12)
-            j_sheet.set_column('E:E', 25)
-            j_sheet.set_column('F:G', 15, fmt_money)
+            df_journal.columns = ['Tanggal', 'No Invoice', 'Keterangan', 'Kode Akun', 'Nama Akun', 'Debit', 'Kredit']
+            
+            df_journal.to_excel(writer, sheet_name=ju_name, startrow=4, index=False, header=False)
+            worksheet = writer.sheets[ju_name]
+            
+            write_report_header(worksheet, "RINCIAN JURNAL UMUM", len(df_journal.columns) - 1)
+            
+            for col_num, value in enumerate(df_journal.columns.values):
+                worksheet.write(3, col_num, value, fmt_header)
+            
+            worksheet.set_column('A:A', 15, fmt_date)
+            worksheet.set_column('B:C', 25, fmt_text)
+            worksheet.set_column('D:D', 12, fmt_text)
+            worksheet.set_column('E:E', 30, fmt_text)
+            # Kolom Debit & Kredit pakai Rupiah
+            worksheet.set_column('F:G', 20, fmt_money)
+            
         else:
-            pd.DataFrame(["Tidak ada transaksi"]).to_excel(writer, sheet_name='Jurnal Umum')
+            worksheet = workbook.add_worksheet(ju_name)
+            worksheet.write(0, 0, "Tidak ada transaksi", fmt_text)
 
     output.seek(0)
     return output.read()
