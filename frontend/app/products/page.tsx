@@ -1,13 +1,17 @@
 "use client";
 import { useState, useEffect } from "react";
 import { api } from "@/lib/axios";
-import { Plus, Trash2, X } from "lucide-react";
+import { Plus, Trash2, X, Pencil } from "lucide-react"; // Tambahkan Pencil
 
 export default function ProductsPage() {
   const [products, setProducts] = useState<any[]>([]);
   const [accounts, setAccounts] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
+
+  // State untuk Edit Mode
+  const [isEditing, setIsEditing] = useState(false);
+  const [editId, setEditId] = useState<number | null>(null);
 
   // State Form
   const [formData, setFormData] = useState({
@@ -19,7 +23,6 @@ export default function ProductsPage() {
     opening_balance_account: "3-1100",
   });
 
-  // 1. Fetch Produk & Akun
   const fetchData = async () => {
     setLoading(true);
     try {
@@ -28,13 +31,11 @@ export default function ProductsPage() {
         api.get("/accounts"),
       ]);
       setProducts(resProd.data);
-
-      // Filter akun yang valid
       const validAccounts = resAcc.data.filter(
         (a: any) =>
-          a.account_code.startsWith("1-1") || // Kas/Bank
-          a.account_code.startsWith("2-1") || // Hutang
-          a.account_code.startsWith("3-1") // Modal
+          a.account_code.startsWith("1-1") ||
+          a.account_code.startsWith("2-1") ||
+          a.account_code.startsWith("3-1")
       );
       setAccounts(validAccounts);
     } catch (error) {
@@ -48,23 +49,64 @@ export default function ProductsPage() {
     fetchData();
   }, []);
 
+  // Fungsi Reset Form
+  const resetForm = () => {
+    setFormData({
+      name: "",
+      unit: "pcs",
+      price: 0,
+      cost_price: 0,
+      stock: 0,
+      opening_balance_account: "3-1000",
+    });
+    setIsEditing(false);
+    setEditId(null);
+  };
+
+  const handleOpenAdd = () => {
+    resetForm();
+    setIsModalOpen(true);
+  };
+
+  // Logic Klik Tombol Edit
+  const handleEditClick = (product: any) => {
+    setFormData({
+      name: product.name,
+      unit: product.unit,
+      price: product.price,
+      cost_price: product.cost_price,
+      stock: product.stock, // Stock ditampilkan tapi didisable saat edit
+      opening_balance_account: "3-1000", // Default dummy
+    });
+    setEditId(product.id);
+    setIsEditing(true);
+    setIsModalOpen(true);
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.name) return alert("Nama wajib diisi");
 
     try {
-      await api.post("/products", formData);
-      alert("✅ Produk Berhasil Ditambah!");
+      if (isEditing && editId) {
+        // --- LOGIC UPDATE ---
+        // Kita hanya kirim data yang relevan (tanpa stock & akun saldo awal)
+        const updatePayload = {
+          name: formData.name,
+          unit: formData.unit,
+          price: formData.price,
+          cost_price: formData.cost_price,
+        };
+        await api.put(`/products/${editId}`, updatePayload);
+        alert("✅ Produk Berhasil Diupdate!");
+      } else {
+        // --- LOGIC CREATE BARU ---
+        await api.post("/products", formData);
+        alert("✅ Produk Berhasil Ditambah!");
+      }
+
       setIsModalOpen(false);
-      // Reset form
-      setFormData({
-        name: "",
-        unit: "pcs",
-        price: 0,
-        cost_price: 0,
-        stock: 0,
-        opening_balance_account: "3-1000",
-      });
+      resetForm();
       fetchData();
     } catch (error: any) {
       alert("Gagal: " + (error.response?.data?.detail || "Error backend"));
@@ -81,9 +123,7 @@ export default function ProductsPage() {
     }
   };
 
-  // Helper untuk menangani input angka agar tidak NaN
   const handleNumberChange = (field: string, value: string) => {
-    // Jika kosong, set 0. Jika ada isi, parse ke float.
     const val = value === "" ? 0 : parseFloat(value);
     setFormData({ ...formData, [field]: val });
   };
@@ -97,7 +137,7 @@ export default function ProductsPage() {
             <p className="text-slate-500">Manajemen master data produk</p>
           </div>
           <button
-            onClick={() => setIsModalOpen(true)}
+            onClick={handleOpenAdd}
             className="bg-blue-600 hover:bg-blue-700 text-white px-5 py-3 rounded-xl font-bold flex items-center gap-2 shadow-lg shadow-blue-200 transition"
           >
             <Plus size={20} /> Tambah Produk
@@ -146,9 +186,17 @@ export default function ProductsPage() {
                     Rp {p.cost_price.toLocaleString()}
                   </td>
                   <td className="p-4 text-center flex justify-center gap-2">
+                    {/* TOMBOL EDIT */}
+                    <button
+                      onClick={() => handleEditClick(p)}
+                      className="text-blue-400 hover:text-blue-600 bg-blue-50 p-2 rounded-lg"
+                    >
+                      <Pencil size={18} />
+                    </button>
+                    {/* TOMBOL HAPUS */}
                     <button
                       onClick={() => handleDelete(p.id)}
-                      className="text-red-400 hover:text-red-600"
+                      className="text-red-400 hover:text-red-600 bg-red-50 p-2 rounded-lg"
                     >
                       <Trash2 size={18} />
                     </button>
@@ -165,12 +213,14 @@ export default function ProductsPage() {
         </div>
       </div>
 
-      {/* MODAL TAMBAH PRODUK */}
+      {/* MODAL TAMBAH / EDIT PRODUK */}
       {isModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
           <div className="bg-white w-full max-w-lg rounded-2xl shadow-2xl overflow-hidden">
             <div className="p-6 border-b border-slate-100 flex justify-between items-center bg-slate-50">
-              <h3 className="font-bold text-lg text-slate-800">Produk Baru</h3>
+              <h3 className="font-bold text-lg text-slate-800">
+                {isEditing ? "Edit Produk" : "Produk Baru"}
+              </h3>
               <button
                 onClick={() => setIsModalOpen(false)}
                 className="text-slate-400 hover:text-slate-600"
@@ -180,7 +230,6 @@ export default function ProductsPage() {
             </div>
 
             <form onSubmit={handleSubmit} className="p-6 space-y-4">
-              {/* Nama & Unit */}
               <div className="grid grid-cols-3 gap-4">
                 <div className="col-span-2">
                   <label className="block text-xs font-bold text-slate-500 uppercase mb-1">
@@ -213,7 +262,6 @@ export default function ProductsPage() {
                 </div>
               </div>
 
-              {/* Harga - FIX: Menggunakan handleNumberChange */}
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-bold text-slate-500 uppercase mb-1">
@@ -226,7 +274,7 @@ export default function ProductsPage() {
                     onChange={(e) =>
                       handleNumberChange("cost_price", e.target.value)
                     }
-                    onFocus={(e) => e.target.select()} // Auto block saat diklik
+                    onFocus={(e) => e.target.select()}
                   />
                 </div>
                 <div>
@@ -245,62 +293,69 @@ export default function ProductsPage() {
                 </div>
               </div>
 
-              {/* Stok Awal & Sumber Dana */}
-              <div className="bg-amber-50 p-4 rounded-xl border border-amber-100 space-y-4">
-                <p className="text-xs font-bold text-amber-600 uppercase tracking-wider">
-                  Setup Stok Awal
-                </p>
-
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-xs font-bold text-slate-500 uppercase mb-1">
-                      Stok Saat Ini
-                    </label>
-                    <input
-                      type="number"
-                      className="w-full border rounded-lg p-2.5 outline-none focus:ring-2 focus:ring-amber-500"
-                      value={formData.stock}
-                      onChange={(e) =>
-                        handleNumberChange("stock", e.target.value)
-                      }
-                      onFocus={(e) => e.target.select()}
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-bold text-slate-500 uppercase mb-1">
-                      Sumber Stok (Kredit)
-                    </label>
-                    <select
-                      className="w-full border rounded-lg p-2.5 outline-none focus:ring-2 focus:ring-amber-500 bg-white"
-                      value={formData.opening_balance_account}
-                      onChange={(e) =>
-                        setFormData({
-                          ...formData,
-                          opening_balance_account: e.target.value,
-                        })
-                      }
-                    >
-                      {/* FIX: Menggunakan acc.account_code sebagai key */}
-                      {accounts.map((acc, idx) => (
-                        <option
-                          key={acc.account_code || idx}
-                          value={acc.account_code}
-                        >
-                          {acc.account_code} - {acc.account_name}
-                        </option>
-                      ))}
-                    </select>
-                    <p className="text-[10px] text-slate-500 mt-1">
-                      Pilih <b>Kas/Bank</b> jika beli tunai, atau <b>Hutang</b>{" "}
-                      jika belum lunas.
-                    </p>
+              {/* SECTION STOK AWAL - HANYA MUNCUL SAAT TAMBAH BARU */}
+              {!isEditing && (
+                <div className="bg-amber-50 p-4 rounded-xl border border-amber-100 space-y-4">
+                  <p className="text-xs font-bold text-amber-600 uppercase tracking-wider">
+                    Setup Stok Awal
+                  </p>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-xs font-bold text-slate-500 uppercase mb-1">
+                        Stok Saat Ini
+                      </label>
+                      <input
+                        type="number"
+                        className="w-full border rounded-lg p-2.5 outline-none focus:ring-2 focus:ring-amber-500"
+                        value={formData.stock}
+                        onChange={(e) =>
+                          handleNumberChange("stock", e.target.value)
+                        }
+                        onFocus={(e) => e.target.select()}
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-bold text-slate-500 uppercase mb-1">
+                        Sumber Stok (Kredit)
+                      </label>
+                      <select
+                        className="w-full border rounded-lg p-2.5 outline-none focus:ring-2 focus:ring-amber-500 bg-white"
+                        value={formData.opening_balance_account}
+                        onChange={(e) =>
+                          setFormData({
+                            ...formData,
+                            opening_balance_account: e.target.value,
+                          })
+                        }
+                      >
+                        {accounts.map((acc, idx) => (
+                          <option
+                            key={acc.account_code || idx}
+                            value={acc.account_code}
+                          >
+                            {acc.account_code} - {acc.account_name}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
                   </div>
                 </div>
-              </div>
+              )}
+
+              {/* JIKA EDITING, TAMPILKAN INFO BAHWA STOK TIDAK BISA DIEDIT DISINI */}
+              {isEditing && (
+                <div className="bg-slate-100 p-3 rounded-lg text-xs text-slate-500">
+                  ℹ️ Stok saat ini:{" "}
+                  <b>
+                    {formData.stock} {formData.unit}
+                  </b>
+                  . Untuk mengubah stok, gunakan menu Pembelian atau Penjualan
+                  agar jurnal keuangan tetap seimbang.
+                </div>
+              )}
 
               <button className="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 rounded-xl mt-4">
-                Simpan Produk
+                {isEditing ? "Simpan Perubahan" : "Simpan Produk"}
               </button>
             </form>
           </div>
