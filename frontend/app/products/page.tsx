@@ -92,7 +92,7 @@ export default function ProductsPage() {
       price: product.price,
       cost_price: product.cost_price,
       stock: product.stock,
-      opening_balance_account: "3-1000",
+      opening_balance_account: "3-1100",
     });
     setEditId(product.id);
     setIsEditing(true);
