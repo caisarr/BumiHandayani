@@ -1,6 +1,8 @@
 fastapi
 uvicorn
-pydantic
 supabase
 python-dotenv
+pydantic
+pandas
 xlsxwriter
+openpyxl
