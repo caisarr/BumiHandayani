@@ -16,6 +16,8 @@ import {
   ChevronRight,
   Settings,
   FileText,
+  CreditCard,
+  Book,
 } from "lucide-react";
 
 const menuItems = [
@@ -30,7 +32,7 @@ const menuItems = [
     category: "Operasional",
     items: [
       { name: "Penjualan", href: "/transactions", icon: ShoppingCart },
-      { name: "Pembelian", href: "/purchases", icon: Package }, // Icon package lebih cocok disini
+      { name: "Pembelian", href: "/purchases", icon: CreditCard },
       { name: "Stok Gudang", href: "/products", icon: Package },
       { name: "Kontak", href: "/contacts", icon: Users },
     ],
@@ -38,14 +40,14 @@ const menuItems = [
   {
     category: "Laporan",
     items: [
-      { name: "Keuangan", href: "/reports", icon: PieChart },
+      { name: "Laporan Keuangan", href: "/reports", icon: PieChart },
       { name: "Kartu Stok", href: "/reports/stock-card", icon: ClipboardList },
     ],
   },
   {
     category: "Akuntansi",
     items: [
-      { name: "Buku Besar", href: "/ledger", icon: BookOpen },
+      { name: "Buku Besar", href: "/ledger", icon: Book },
       { name: "Jurnal Umum", href: "/general-journal", icon: FileText },
     ],
   },
@@ -56,8 +58,8 @@ export default function Sidebar() {
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [isMounted, setIsMounted] = useState(false);
 
-  // Efek untuk load state collapse dari localStorage agar user preference tersimpan
   useEffect(() => {
+    // Load state dari localStorage agar user preference tersimpan
     const savedState = localStorage.getItem("sidebarCollapsed");
     if (savedState) setIsCollapsed(JSON.parse(savedState));
     setIsMounted(true);
@@ -69,62 +71,62 @@ export default function Sidebar() {
     localStorage.setItem("sidebarCollapsed", JSON.stringify(newState));
   };
 
-  // Mencegah hydration mismatch
   if (!isMounted) return null;
 
   return (
     <>
-      {/* SIDEBAR CONTAINER 
-         Style ala GitHub: bg-[#0d1117] (Dark Dimmed), Border kanan halus
-      */}
       <aside
         className={`fixed left-0 top-0 z-40 h-screen bg-[#0d1117] text-slate-300 border-r border-slate-800 transition-all duration-300 ease-in-out flex flex-col ${
           isCollapsed ? "w-[72px]" : "w-[240px]"
         }`}
       >
-        {/* HEADER: Logo & Brand */}
+        {/* HEADER: LOGO & TOGGLE */}
         <div
-          className={`h-16 flex items-center ${
-            isCollapsed ? "justify-center" : "justify-between px-4"
-          } border-b border-slate-800`}
+          className={`h-16 flex items-center border-b border-slate-800 transition-all ${
+            isCollapsed ? "justify-center px-0" : "justify-between px-4"
+          }`}
         >
-          <div className="flex items-center gap-3">
-            {/* Logo Koperasi - GitHub style usually has a round logo */}
-            <div className="w-8 h-8 bg-blue-600 rounded-full flex items-center justify-center text-white font-bold shadow-lg shadow-blue-900/20">
-              K
-            </div>
-            {!isCollapsed && (
-              <div className="flex flex-col animate-in fade-in duration-300">
+          {/* Bagian Logo & Teks (Hanya muncul saat Expanded) */}
+          {!isCollapsed && (
+            <div className="flex items-center gap-3 overflow-hidden">
+              <div className="w-8 h-8 bg-blue-600 rounded-full flex items-center justify-center text-white font-bold shadow-lg shadow-blue-900/20 shrink-0">
+                K
+              </div>
+              <div className="flex flex-col animate-in fade-in duration-300 whitespace-nowrap">
                 <span className="font-semibold text-sm text-white tracking-tight">
                   Koperasi MBG
                 </span>
                 <span className="text-[10px] text-slate-500">v1.0.0</span>
               </div>
-            )}
-          </div>
-
-          {/* Toggle Button (Hanya muncul di header saat expanded) */}
-          {!isCollapsed && (
-            <button
-              onClick={toggleSidebar}
-              className="p-1 rounded-md hover:bg-slate-800 text-slate-500 hover:text-white transition"
-            >
-              <ChevronLeft size={16} />
-            </button>
+            </div>
           )}
+
+          {/* TOMBOL TOGGLE (Selalu Render) */}
+          <button
+            onClick={toggleSidebar}
+            title={isCollapsed ? "Expand Sidebar" : "Collapse Sidebar"}
+            className={`p-1.5 rounded-md hover:bg-slate-800 text-slate-400 hover:text-white transition flex items-center justify-center ${
+              isCollapsed ? "w-full h-full" : ""
+            }`}
+          >
+            {isCollapsed ? (
+              <ChevronRight size={24} />
+            ) : (
+              <ChevronLeft size={20} />
+            )}
+          </button>
         </div>
 
-        {/* SCROLLABLE MENU */}
+        {/* MENU LIST */}
         <nav className="flex-1 overflow-y-auto py-4 space-y-6 custom-scrollbar">
           {menuItems.map((group, idx) => (
             <div key={idx} className="px-3">
               {/* Category Label */}
               {!isCollapsed ? (
-                <p className="px-3 mb-2 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                <p className="px-3 mb-2 text-[11px] font-bold text-slate-500 uppercase tracking-wider animate-in fade-in duration-300">
                   {group.category}
                 </p>
               ) : (
-                // Divider jika collapsed
                 <div className="my-2 border-t border-slate-800/50 mx-2" />
               )}
 
@@ -135,18 +137,17 @@ export default function Sidebar() {
                     <li key={item.href}>
                       <Link
                         href={item.href}
-                        title={isCollapsed ? item.name : ""}
                         className={`group flex items-center gap-3 px-3 py-2 rounded-md text-sm transition-all duration-200 
                           ${
                             isActive
-                              ? "bg-[#1f6feb]/10 text-[#58a6ff] font-medium border-l-2 border-[#1f6feb]" // GitHub Blue Accent
+                              ? "bg-[#1f6feb]/10 text-[#58a6ff] font-medium border-l-2 border-[#1f6feb]"
                               : "text-slate-400 hover:text-slate-100 hover:bg-slate-800"
                           } 
                           ${isCollapsed ? "justify-center px-0 py-3" : ""}
                         `}
                       >
                         <item.icon
-                          size={18}
+                          size={isCollapsed ? 20 : 18}
                           className={`${
                             isActive
                               ? "text-[#58a6ff]"
@@ -158,9 +159,9 @@ export default function Sidebar() {
                           <span className="truncate">{item.name}</span>
                         )}
 
-                        {/* Tooltip Hover Effect untuk Collapsed Mode */}
+                        {/* Tooltip saat Collapsed */}
                         {isCollapsed && (
-                          <div className="absolute left-14 bg-slate-800 text-white text-xs px-2 py-1 rounded opacity-0 group-hover:opacity-100 pointer-events-none transition z-50 whitespace-nowrap border border-slate-700 shadow-xl">
+                          <div className="absolute left-16 bg-slate-800 text-white text-xs px-2 py-1.5 rounded opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity z-50 whitespace-nowrap border border-slate-700 shadow-xl">
                             {item.name}
                           </div>
                         )}
@@ -175,15 +176,8 @@ export default function Sidebar() {
 
         {/* FOOTER */}
         <div className="p-3 border-t border-slate-800">
-          {isCollapsed ? (
-            <button
-              onClick={toggleSidebar}
-              className="w-full flex justify-center p-2 rounded-md hover:bg-slate-800 text-slate-400 transition"
-            >
-              <ChevronRight size={18} />
-            </button>
-          ) : (
-            <div className="flex flex-col gap-1">
+          {!isCollapsed ? (
+            <div className="flex flex-col gap-1 animate-in fade-in">
               <button className="flex items-center gap-3 w-full px-3 py-2 text-sm text-slate-400 hover:text-white hover:bg-slate-800 rounded-md transition">
                 <Settings size={16} />
                 <span>Pengaturan</span>
@@ -193,22 +187,23 @@ export default function Sidebar() {
                 <span>Keluar</span>
               </button>
             </div>
+          ) : (
+            <div className="flex justify-center">
+              <button
+                title="Settings"
+                className="p-2 text-slate-400 hover:text-white hover:bg-slate-800 rounded-md"
+              >
+                <Settings size={20} />
+              </button>
+            </div>
           )}
         </div>
       </aside>
 
-      {/* PENTING: STYLE INI UNTUK MENGGESER KONTEN UTAMA
-         Kita inject style global CSS variable agar layout.tsx tahu lebar sidebar
-      */}
+      {/* Global CSS Variable untuk Margin Content */}
       <style jsx global>{`
         :root {
           --sidebar-width: ${isCollapsed ? "72px" : "240px"};
-        }
-        /* Mengubah class utilitas Tailwind pada body/main secara dinamis */
-        main,
-        body > div > div {
-          transition: margin-left 0.3s ease-in-out;
-          margin-left: var(--sidebar-width);
         }
       `}</style>
     </>

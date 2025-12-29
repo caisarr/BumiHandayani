@@ -8,6 +8,7 @@ import {
   Save,
   ArrowLeft,
   ShoppingCart,
+  CreditCard,
   Loader2,
 } from "lucide-react";
 
@@ -28,38 +29,27 @@ export default function PurchasePage() {
     { product_id: "", qty: 1, cost: 0, subtotal: 0 },
   ]);
   const [loading, setLoading] = useState(false);
-  const [dataLoading, setDataLoading] = useState(true); // Loading awal
 
   useEffect(() => {
     const fetchData = async () => {
-      setDataLoading(true);
       try {
-        const timestamp = new Date().getTime(); // Anti-cache
+        const pRes = await api.get("/products");
+        const aRes = await api.get("/accounts");
 
-        const [pRes, aRes] = await Promise.all([
-          api.get(`/products?_t=${timestamp}`),
-          api.get(`/accounts?_t=${timestamp}`),
-        ]);
-
-        // --- AMBIL NOMOR OTOMATIS ---
         try {
-          const nRes = await api.get(`/purchases/next-number?_t=${timestamp}`);
+          const nRes = await api.get("/purchases/next-number");
           if (nRes.data.next_number) setPurchNumber(nRes.data.next_number);
         } catch (e) {
           setPurchNumber("PUR/MANUAL");
         }
 
         setProducts(pRes.data);
-
-        // Filter akun Asset (Kas/Bank)
         const cashAccounts = aRes.data.filter((a: any) =>
           a.account_code.startsWith("1-11")
         );
         setAccounts(cashAccounts);
       } catch (err) {
         console.error("Gagal konek backend", err);
-      } finally {
-        setDataLoading(false);
       }
     };
     fetchData();
@@ -88,6 +78,7 @@ export default function PurchasePage() {
 
   const handleSubmit = async () => {
     setLoading(true);
+
     const payload = {
       purchase_number: purchNumber,
       transaction_date: date,
@@ -111,171 +102,180 @@ export default function PurchasePage() {
     }
   };
 
-  // TAMPILAN SAAT LOADING AWAL
-  if (dataLoading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50 text-purple-600">
-        <div className="flex flex-col items-center gap-3">
-          <Loader2 size={48} className="animate-spin" />
-          <p className="font-bold">Menyiapkan Form Pembelian...</p>
-        </div>
-      </div>
-    );
-  }
-
   return (
-    <div className="min-h-screen bg-gray-50 p-8 font-sans text-gray-800">
-      <div className="max-w-5xl mx-auto bg-white shadow-xl rounded-xl overflow-hidden">
-        {/* Header */}
-        <div className="bg-purple-700 p-6 text-white flex justify-between items-center">
-          <div className="flex items-center gap-3">
-            <Link
-              href="/"
-              className="bg-purple-800 p-2 rounded hover:bg-purple-600 transition"
-            >
-              <ArrowLeft size={20} />
-            </Link>
-            <h1 className="text-2xl font-bold">Pembelian Barang (Restock)</h1>
+    <div className="min-h-screen bg-slate-50 p-6 md:p-8 font-sans text-slate-800">
+      <div className="max-w-5xl mx-auto">
+        {/* HEADER */}
+        <div className="flex items-center gap-4 mb-8">
+          <Link
+            href="/"
+            className="bg-white border border-slate-200 p-2.5 rounded-xl hover:bg-slate-50 text-slate-500 hover:text-slate-800 transition shadow-sm"
+          >
+            <ArrowLeft size={20} />
+          </Link>
+          <div>
+            <h1 className="text-2xl font-bold text-slate-900 flex items-center gap-2">
+              Pembelian (Restock)
+            </h1>
+            <p className="text-slate-500 text-sm">
+              Input barang masuk dari supplier
+            </p>
           </div>
-          <ShoppingCart size={24} />
         </div>
 
-        <div className="p-8">
-          <div className="grid grid-cols-3 gap-6 mb-8 bg-purple-50 p-4 rounded-lg">
-            <div>
-              <label className="block text-sm font-semibold text-gray-600 mb-1">
-                No. Nota
-              </label>
-              <input
-                type="text"
-                className="w-full border p-2 rounded bg-gray-100 font-bold text-gray-700"
-                value={purchNumber}
-                readOnly
-              />
-            </div>
+        <div className="bg-white shadow-sm rounded-2xl border border-slate-200 overflow-hidden">
+          {/* Form Header Info */}
+          <div className="p-6 md:p-8 border-b border-slate-100 bg-slate-50/50">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              <div>
+                <label className="block text-xs font-bold text-slate-500 uppercase mb-2">
+                  No. Nota / Ref
+                </label>
+                <div className="relative">
+                  <input
+                    type="text"
+                    className="w-full border border-slate-300 p-2.5 rounded-lg bg-slate-100 font-bold text-slate-600 focus:outline-none cursor-not-allowed"
+                    value={purchNumber}
+                    readOnly
+                  />
+                </div>
+              </div>
 
-            <div>
-              <label className="block text-sm font-semibold text-gray-600 mb-1">
-                Tanggal Transaksi
-              </label>
-              <input
-                type="date"
-                className="w-full border p-2 rounded"
-                value={date}
-                onChange={(e) => setDate(e.target.value)}
-              />
-            </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-500 uppercase mb-2">
+                  Tanggal Transaksi
+                </label>
+                <input
+                  type="date"
+                  className="w-full border border-slate-300 p-2.5 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none font-medium"
+                  value={date}
+                  onChange={(e) => setDate(e.target.value)}
+                />
+              </div>
 
-            <div>
-              <label className="block text-sm font-semibold text-gray-600 mb-1">
-                Sumber Dana
-              </label>
-              <select
-                className="w-full border p-2 rounded"
-                value={paymentAccount}
-                onChange={(e) => setPaymentAccount(e.target.value)}
-              >
-                {accounts.map((a) => (
-                  <option key={a.account_code} value={a.account_code}>
-                    {a.account_name}
-                  </option>
-                ))}
-              </select>
+              <div>
+                <label className="block text-xs font-bold text-slate-500 uppercase mb-2">
+                  Sumber Dana (Kredit)
+                </label>
+                <select
+                  className="w-full border border-slate-300 p-2.5 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none bg-white font-medium"
+                  value={paymentAccount}
+                  onChange={(e) => setPaymentAccount(e.target.value)}
+                >
+                  {accounts.map((a) => (
+                    <option key={a.account_code} value={a.account_code}>
+                      {a.account_name}
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
           </div>
 
-          <table className="w-full mb-6">
-            <thead>
-              <tr className="bg-gray-100 text-left text-sm uppercase">
-                <th className="p-3">Produk / Barang</th>
-                <th className="p-3 w-24 text-center">Qty</th>
-                <th className="p-3 w-40 text-right">Harga Beli (@)</th>
-                <th className="p-3 w-40 text-right">Subtotal</th>
-                <th className="p-3 w-10"></th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-100">
-              {rows.map((row, idx) => (
-                <tr key={idx}>
-                  <td className="p-2">
-                    <select
-                      className="w-full border p-2 rounded"
-                      value={row.product_id}
-                      onChange={(e) =>
-                        updateRow(idx, "product_id", e.target.value)
-                      }
+          {/* Tabel Items */}
+          <div className="p-6 md:p-8">
+            <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm mb-6">
+              <table className="w-full">
+                <thead>
+                  <tr className="bg-slate-50 border-b border-slate-200 text-left text-xs font-bold text-slate-500 uppercase">
+                    <th className="p-4">Produk</th>
+                    <th className="p-4 w-24 text-center">Qty</th>
+                    <th className="p-4 w-40 text-right">Harga Beli (@)</th>
+                    <th className="p-4 w-40 text-right">Subtotal</th>
+                    <th className="p-4 w-10"></th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {rows.map((row, idx) => (
+                    <tr
+                      key={idx}
+                      className="hover:bg-slate-50 transition-colors"
                     >
-                      <option value="">-- Pilih Produk --</option>
-                      {products.map((p) => (
-                        <option key={p.id} value={p.id}>
-                          {p.name}
-                        </option>
-                      ))}
-                    </select>
-                  </td>
-                  <td className="p-2">
-                    <input
-                      type="number"
-                      step="0.01"
-                      className="w-full border p-2 rounded text-center font-bold"
-                      value={row.qty}
-                      onChange={(e) =>
-                        updateRow(idx, "qty", parseFloat(e.target.value) || 0)
-                      }
-                    />
-                  </td>
-                  <td className="p-2 text-right text-gray-600">
-                    Rp {row.cost.toLocaleString()}
-                  </td>
-                  <td className="p-2 text-right font-bold text-gray-800">
-                    Rp {row.subtotal.toLocaleString()}
-                  </td>
-                  <td className="p-2 text-center">
-                    <button
-                      onClick={() => removeRow(idx)}
-                      className="text-red-400 hover:text-red-600 transition"
-                    >
-                      <Trash2 size={18} />
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-
-          <button
-            onClick={addRow}
-            className="flex items-center gap-2 text-purple-600 font-bold mb-8 hover:bg-purple-50 p-2 rounded-lg transition"
-          >
-            <Plus size={18} /> Tambah Baris
-          </button>
-
-          <div className="border-t pt-6 flex justify-between items-center">
-            <div className="text-gray-400 text-sm italic">
-              * Stok update otomatis
+                      <td className="p-3">
+                        <select
+                          className="w-full border border-slate-300 p-2.5 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-sm font-medium text-slate-700"
+                          value={row.product_id}
+                          onChange={(e) =>
+                            updateRow(idx, "product_id", e.target.value)
+                          }
+                        >
+                          <option value="">-- Pilih Produk --</option>
+                          {products.map((p) => (
+                            <option key={p.id} value={p.id}>
+                              {p.name}
+                            </option>
+                          ))}
+                        </select>
+                      </td>
+                      <td className="p-3">
+                        <input
+                          type="number"
+                          step="0.01"
+                          className="w-full border border-slate-300 p-2.5 rounded-lg text-center focus:ring-2 focus:ring-blue-500 outline-none font-bold text-slate-700"
+                          value={row.qty}
+                          onChange={(e) =>
+                            updateRow(
+                              idx,
+                              "qty",
+                              parseFloat(e.target.value) || 0
+                            )
+                          }
+                        />
+                      </td>
+                      <td className="p-3 text-right text-slate-500 font-mono text-sm">
+                        Rp {row.cost.toLocaleString()}
+                      </td>
+                      <td className="p-3 text-right font-bold text-slate-800 font-mono text-sm">
+                        Rp {row.subtotal.toLocaleString()}
+                      </td>
+                      <td className="p-3 text-center">
+                        <button
+                          onClick={() => removeRow(idx)}
+                          className="text-slate-300 hover:text-red-500 p-2 rounded-lg transition"
+                        >
+                          <Trash2 size={18} />
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
-            <div className="flex items-center gap-6">
-              <div className="text-right">
-                <p className="text-sm text-gray-500">Total Restock</p>
-                <p className="text-3xl font-bold text-purple-900">
-                  Rp {grandTotal.toLocaleString()}
-                </p>
+
+            <button
+              onClick={addRow}
+              className="flex items-center gap-2 text-blue-600 font-bold mb-8 hover:bg-blue-50 px-4 py-2.5 rounded-lg transition border border-dashed border-blue-300 hover:border-blue-400 text-sm"
+            >
+              <Plus size={16} /> Tambah Item
+            </button>
+
+            {/* Footer Total & Action */}
+            <div className="border-t border-slate-100 pt-6 flex flex-col md:flex-row justify-between items-center gap-6">
+              <div className="text-slate-400 text-xs italic bg-slate-50 px-3 py-1.5 rounded-lg border border-slate-100">
+                ℹ️ Stok akan bertambah otomatis setelah disimpan.
               </div>
-              <button
-                onClick={handleSubmit}
-                disabled={loading}
-                className="bg-purple-600 hover:bg-purple-700 text-white px-8 py-3 rounded-xl font-bold shadow-lg flex items-center gap-2 transition disabled:opacity-50"
-              >
-                {loading ? (
-                  <>
-                    <Loader2 size={20} className="animate-spin" /> Menyimpan...
-                  </>
-                ) : (
-                  <>
-                    <Save size={20} /> Simpan Stok
-                  </>
-                )}
-              </button>
+              <div className="flex items-center gap-6">
+                <div className="text-right">
+                  <p className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">
+                    Total Pembelian
+                  </p>
+                  <p className="text-2xl font-bold text-slate-900 font-mono">
+                    Rp {grandTotal.toLocaleString()}
+                  </p>
+                </div>
+                <button
+                  onClick={handleSubmit}
+                  disabled={loading}
+                  className="bg-blue-600 hover:bg-blue-700 text-white px-8 py-3.5 rounded-xl font-bold shadow-lg shadow-blue-200 flex items-center gap-2 transition disabled:bg-slate-300 disabled:shadow-none"
+                >
+                  {loading ? (
+                    <Loader2 size={20} className="animate-spin" />
+                  ) : (
+                    <Save size={20} />
+                  )}
+                  {loading ? "Menyimpan..." : "Simpan Stok"}
+                </button>
+              </div>
             </div>
           </div>
         </div>

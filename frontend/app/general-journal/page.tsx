@@ -8,6 +8,8 @@ import {
   ArrowLeft,
   AlertCircle,
   CheckCircle,
+  BookOpen, // Ganti icon header agar lebih relevan
+  Loader2,
 } from "lucide-react";
 import Link from "next/link";
 
@@ -63,7 +65,6 @@ export default function GeneralJournalPage() {
     if (rows.length > 2) {
       setRows(rows.filter((_, i) => i !== index));
     } else {
-      // Reset baris jika cuma sisa sedikit, jangan dihapus habis
       updateRow(index, "account_code", "");
       updateRow(index, "debit", 0);
       updateRow(index, "credit", 0);
@@ -74,17 +75,14 @@ export default function GeneralJournalPage() {
   const totalDebit = rows.reduce((acc, r) => acc + (r.debit || 0), 0);
   const totalCredit = rows.reduce((acc, r) => acc + (r.credit || 0), 0);
   const diff = Math.abs(totalDebit - totalCredit);
-  // Balance jika selisih < 1 rupiah dan total > 0
   const isBalanced = diff < 1 && totalDebit > 0;
 
   // 4. Submit Handler
   const handleSubmit = async () => {
-    // Validasi Frontend
     if (!desc.trim()) return alert("⚠️ Deskripsi wajib diisi!");
     if (!isBalanced)
       return alert("⚠️ Jurnal TIDAK BALANCE! Mohon periksa kembali.");
 
-    // Cek kelengkapan akun
     const emptyAccount = rows.find(
       (r) => (r.debit > 0 || r.credit > 0) && !r.account_code
     );
@@ -100,7 +98,6 @@ export default function GeneralJournalPage() {
       });
       alert("✅ Jurnal Berhasil Disimpan!");
 
-      // Reset Form Total
       setDesc("");
       setRows([
         { account_code: "", debit: 0, credit: 0 },
@@ -114,195 +111,215 @@ export default function GeneralJournalPage() {
     }
   };
 
-  if (loadingAccounts)
-    return <div className="p-10 text-center">Memuat Data Akun...</div>;
+  if (loadingAccounts) {
+    return (
+      <div className="flex h-screen items-center justify-center bg-slate-50 text-slate-400">
+        <div className="flex flex-col items-center gap-3">
+          <Loader2 size={40} className="animate-spin text-rose-500" />
+          <p className="font-medium text-sm">Memuat Akun...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
-    <div className="min-h-screen bg-slate-100 p-4 md:p-8 font-sans text-slate-800">
-      <div className="max-w-5xl mx-auto bg-white shadow-xl rounded-xl overflow-hidden border border-slate-200">
-        {/* Header Biru Khas POS */}
-        <div className="bg-slate-900 p-6 text-white flex justify-between items-center">
-          <div className="flex items-center gap-4">
-            <Link
-              href="/"
-              className="bg-slate-700 p-2 rounded-full hover:bg-slate-600 transition"
-              title="Kembali ke Dashboard"
-            >
-              <ArrowLeft size={20} />
-            </Link>
-            <div>
-              <h1 className="text-xl font-bold">Jurnal Umum Manual</h1>
-              <p className="text-slate-400 text-xs mt-1">
-                Input Transaksi Non-Kasir (Beban, Modal, Penyesuaian)
-              </p>
-            </div>
+    <div className="min-h-screen bg-slate-50 p-6 md:p-8 font-sans text-slate-800">
+      <div className="max-w-5xl mx-auto">
+        {/* HEADER SIMPLE */}
+        <div className="flex items-center gap-4 mb-8">
+          <Link
+            href="/"
+            className="bg-white border border-slate-200 p-2.5 rounded-xl hover:bg-slate-50 text-slate-500 hover:text-slate-800 transition shadow-sm"
+          >
+            <ArrowLeft size={20} />
+          </Link>
+          <div>
+            <h1 className="text-2xl font-bold text-slate-900 flex items-center gap-2">
+              Jurnal Umum
+            </h1>
+            <p className="text-slate-500 text-sm">
+              Input transaksi manual (Memorial, Penyesuaian, Beban)
+            </p>
           </div>
         </div>
 
-        <div className="p-6 md:p-8">
+        <div className="bg-white shadow-sm rounded-2xl border border-slate-200 overflow-hidden">
           {/* Form Input Header */}
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8 bg-slate-50 p-6 rounded-lg border border-slate-200">
-            <div>
-              <label className="block text-xs font-bold text-slate-500 uppercase mb-2">
-                Tanggal Transaksi
-              </label>
-              <input
-                type="date"
-                className="w-full border border-slate-300 p-2.5 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
-                value={date}
-                onChange={(e) => setDate(e.target.value)}
-              />
-            </div>
-            <div className="md:col-span-3">
-              <label className="block text-xs font-bold text-slate-500 uppercase mb-2">
-                Keterangan / Deskripsi
-              </label>
-              <input
-                type="text"
-                placeholder="Contoh: Pembayaran Listrik PLN Bulan Januari..."
-                className="w-full border border-slate-300 p-2.5 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
-                value={desc}
-                onChange={(e) => setDesc(e.target.value)}
-              />
+          <div className="p-6 md:p-8 border-b border-slate-100">
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+              <div>
+                <label className="block text-xs font-bold text-slate-500 uppercase mb-2">
+                  Tanggal
+                </label>
+                <input
+                  type="date"
+                  className="w-full border border-slate-300 p-2.5 rounded-lg focus:ring-2 focus:ring-rose-500 outline-none text-slate-800 font-medium"
+                  value={date}
+                  onChange={(e) => setDate(e.target.value)}
+                />
+              </div>
+              <div className="md:col-span-3">
+                <label className="block text-xs font-bold text-slate-500 uppercase mb-2">
+                  Keterangan / Deskripsi
+                </label>
+                <input
+                  type="text"
+                  placeholder="Contoh: Penyusutan Aset Bulan Ini..."
+                  className="w-full border border-slate-300 p-2.5 rounded-lg focus:ring-2 focus:ring-rose-500 outline-none text-slate-800"
+                  value={desc}
+                  onChange={(e) => setDesc(e.target.value)}
+                />
+              </div>
             </div>
           </div>
 
           {/* Tabel Input Jurnal */}
-          <div className="overflow-x-auto">
-            <table className="w-full mb-6 min-w-[600px]">
-              <thead>
-                <tr className="bg-slate-100 text-left text-xs font-bold text-slate-600 uppercase tracking-wider">
-                  <th className="p-3 w-[40%] rounded-l-lg">Akun Akuntansi</th>
-                  <th className="p-3 w-[25%] text-right">Debit (Rp)</th>
-                  <th className="p-3 w-[25%] text-right">Kredit (Rp)</th>
-                  <th className="p-3 w-[10%] rounded-r-lg"></th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {rows.map((row, idx) => (
-                  <tr key={idx} className="hover:bg-slate-50 transition-colors">
-                    <td className="p-2">
-                      <select
-                        className="w-full border border-slate-300 p-2 rounded focus:ring-2 focus:ring-blue-500 outline-none bg-white text-sm"
-                        value={row.account_code}
-                        onChange={(e) =>
-                          updateRow(idx, "account_code", e.target.value)
-                        }
-                      >
-                        <option value="">-- Pilih Akun --</option>
-                        {accounts.map((a) => (
-                          <option key={a.account_code} value={a.account_code}>
-                            {a.account_code} - {a.account_name}
-                          </option>
-                        ))}
-                      </select>
-                    </td>
-                    <td className="p-2">
-                      <input
-                        type="number"
-                        className="w-full border border-slate-300 p-2 rounded text-right focus:ring-2 focus:ring-blue-500 outline-none font-mono text-sm"
-                        value={row.debit || ""}
-                        placeholder="0"
-                        onChange={(e) =>
-                          updateRow(
-                            idx,
-                            "debit",
-                            parseFloat(e.target.value) || 0
-                          )
-                        }
-                        onFocus={(e) => e.target.select()}
-                      />
-                    </td>
-                    <td className="p-2">
-                      <input
-                        type="number"
-                        className="w-full border border-slate-300 p-2 rounded text-right focus:ring-2 focus:ring-blue-500 outline-none font-mono text-sm"
-                        value={row.credit || ""}
-                        placeholder="0"
-                        onChange={(e) =>
-                          updateRow(
-                            idx,
-                            "credit",
-                            parseFloat(e.target.value) || 0
-                          )
-                        }
-                        onFocus={(e) => e.target.select()}
-                      />
-                    </td>
-                    <td className="p-2 text-center">
-                      <button
-                        onClick={() => removeRow(idx)}
-                        className="text-slate-300 hover:text-red-500 transition-colors p-2"
-                        title="Hapus Baris"
-                      >
-                        <Trash2 size={18} />
-                      </button>
-                    </td>
+          <div className="p-6 md:p-8 bg-slate-50/50">
+            <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm mb-6">
+              <table className="w-full min-w-[600px]">
+                <thead>
+                  <tr className="bg-slate-50 border-b border-slate-200 text-left text-xs font-bold text-slate-500 uppercase tracking-wider">
+                    <th className="p-4 w-[40%]">Akun / COA</th>
+                    <th className="p-4 w-[25%] text-right">Debit</th>
+                    <th className="p-4 w-[25%] text-right">Kredit</th>
+                    <th className="p-4 w-[10%] text-center">Aksi</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-
-          <button
-            onClick={addRow}
-            className="flex items-center gap-2 text-blue-600 text-sm font-bold hover:bg-blue-50 px-4 py-2 rounded-lg transition mb-8"
-          >
-            <Plus size={16} /> TAMBAH BARIS
-          </button>
-
-          {/* Footer Balance Check & Action */}
-          <div className="border-t-2 border-slate-100 pt-6 flex flex-col md:flex-row justify-between items-center gap-6">
-            {/* Indikator Balance */}
-            <div className="flex gap-8 bg-slate-50 px-6 py-4 rounded-lg border border-slate-200 w-full md:w-auto">
-              <div>
-                <span className="block text-xs font-bold text-slate-400 uppercase">
-                  Total Debit
-                </span>
-                <span
-                  className={`font-mono text-lg font-bold ${
-                    isBalanced ? "text-slate-700" : "text-red-500"
-                  }`}
-                >
-                  {totalDebit.toLocaleString("id-ID")}
-                </span>
-              </div>
-              <div className="border-l border-slate-300 mx-2"></div>
-              <div>
-                <span className="block text-xs font-bold text-slate-400 uppercase">
-                  Total Kredit
-                </span>
-                <span
-                  className={`font-mono text-lg font-bold ${
-                    isBalanced ? "text-slate-700" : "text-red-500"
-                  }`}
-                >
-                  {totalCredit.toLocaleString("id-ID")}
-                </span>
-              </div>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {rows.map((row, idx) => (
+                    <tr
+                      key={idx}
+                      className="group hover:bg-slate-50 transition-colors"
+                    >
+                      <td className="p-3">
+                        <select
+                          className="w-full border border-slate-300 p-2.5 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none bg-white text-sm font-medium text-slate-700"
+                          value={row.account_code}
+                          onChange={(e) =>
+                            updateRow(idx, "account_code", e.target.value)
+                          }
+                        >
+                          <option value="">-- Pilih Akun --</option>
+                          {accounts.map((a) => (
+                            <option key={a.account_code} value={a.account_code}>
+                              {a.account_code} - {a.account_name}
+                            </option>
+                          ))}
+                        </select>
+                      </td>
+                      <td className="p-3">
+                        <input
+                          type="number"
+                          className="w-full border border-slate-300 p-2.5 rounded-lg text-right focus:ring-2 focus:ring-blue-500 outline-none font-mono text-sm font-bold text-slate-700 placeholder:font-normal"
+                          value={row.debit || ""}
+                          placeholder="0"
+                          onChange={(e) =>
+                            updateRow(
+                              idx,
+                              "debit",
+                              parseFloat(e.target.value) || 0
+                            )
+                          }
+                          onFocus={(e) => e.target.select()}
+                        />
+                      </td>
+                      <td className="p-3">
+                        <input
+                          type="number"
+                          className="w-full border border-slate-300 p-2.5 rounded-lg text-right focus:ring-2 focus:ring-blue-500 outline-none font-mono text-sm font-bold text-slate-700 placeholder:font-normal"
+                          value={row.credit || ""}
+                          placeholder="0"
+                          onChange={(e) =>
+                            updateRow(
+                              idx,
+                              "credit",
+                              parseFloat(e.target.value) || 0
+                            )
+                          }
+                          onFocus={(e) => e.target.select()}
+                        />
+                      </td>
+                      <td className="p-3 text-center">
+                        <button
+                          onClick={() => removeRow(idx)}
+                          className="text-slate-300 hover:text-red-500 hover:bg-red-50 p-2 rounded-lg transition-colors"
+                          title="Hapus Baris"
+                        >
+                          <Trash2 size={18} />
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
 
-            <div className="flex flex-col items-end gap-2 w-full md:w-auto">
-              {!isBalanced ? (
-                <div className="flex items-center gap-2 text-red-600 text-sm font-bold bg-red-50 px-4 py-2 rounded border border-red-100 w-full justify-center md:justify-end">
-                  <AlertCircle size={18} />
-                  TIDAK BALANCE (Selisih: {diff.toLocaleString("id-ID")})
-                </div>
-              ) : (
-                <div className="flex items-center gap-2 text-green-600 text-sm font-bold bg-green-50 px-4 py-2 rounded border border-green-100 w-full justify-center md:justify-end">
-                  <CheckCircle size={18} />
-                  BALANCE / SEIMBANG
-                </div>
-              )}
+            <button
+              onClick={addRow}
+              className="flex items-center gap-2 text-rose-600 text-sm font-bold hover:bg-rose-50 px-4 py-2.5 rounded-lg transition border border-dashed border-rose-300 hover:border-rose-400"
+            >
+              <Plus size={16} /> Tambah Baris Baru
+            </button>
+          </div>
 
-              <button
-                onClick={handleSubmit}
-                disabled={!isBalanced || isSubmitting || totalDebit === 0}
-                className="w-full md:w-auto bg-slate-900 hover:bg-slate-800 disabled:bg-slate-300 disabled:cursor-not-allowed text-white px-8 py-3 rounded-lg font-bold shadow-lg flex items-center justify-center gap-2 transition-all hover:-translate-y-0.5"
-              >
-                <Save size={18} />
-                {isSubmitting ? "Menyimpan..." : "SIMPAN JURNAL"}
-              </button>
+          {/* Footer Balance Check & Action */}
+          <div className="p-6 md:p-8 border-t border-slate-200 bg-white">
+            <div className="flex flex-col md:flex-row justify-between items-center gap-6">
+              {/* Indikator Balance */}
+              <div className="flex gap-8 items-center bg-slate-50 px-6 py-3 rounded-xl border border-slate-200 w-full md:w-auto">
+                <div>
+                  <span className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">
+                    Total Debit
+                  </span>
+                  <span
+                    className={`font-mono text-lg font-bold ${
+                      isBalanced ? "text-slate-700" : "text-red-500"
+                    }`}
+                  >
+                    {totalDebit.toLocaleString("id-ID")}
+                  </span>
+                </div>
+                <div className="h-8 w-px bg-slate-300"></div>
+                <div>
+                  <span className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">
+                    Total Kredit
+                  </span>
+                  <span
+                    className={`font-mono text-lg font-bold ${
+                      isBalanced ? "text-slate-700" : "text-red-500"
+                    }`}
+                  >
+                    {totalCredit.toLocaleString("id-ID")}
+                  </span>
+                </div>
+              </div>
+
+              <div className="flex flex-col md:flex-row items-center gap-4 w-full md:w-auto">
+                {!isBalanced ? (
+                  <div className="flex items-center gap-2 text-red-600 text-sm font-bold px-4 py-2 rounded-lg bg-red-50 border border-red-100 w-full md:w-auto justify-center">
+                    <AlertCircle size={18} />
+                    TIDAK BALANCE ({diff.toLocaleString("id-ID")})
+                  </div>
+                ) : (
+                  <div className="flex items-center gap-2 text-emerald-600 text-sm font-bold px-4 py-2 rounded-lg bg-emerald-50 border border-emerald-100 w-full md:w-auto justify-center">
+                    <CheckCircle size={18} />
+                    BALANCE
+                  </div>
+                )}
+
+                <button
+                  onClick={handleSubmit}
+                  disabled={!isBalanced || isSubmitting || totalDebit === 0}
+                  className="w-full md:w-auto bg-slate-900 hover:bg-blue-600 disabled:bg-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed text-white px-8 py-3.5 rounded-xl font-bold shadow-lg shadow-slate-200 flex items-center justify-center gap-2 transition-all"
+                >
+                  {isSubmitting ? (
+                    <Loader2 size={18} className="animate-spin" />
+                  ) : (
+                    <Save size={18} />
+                  )}
+                  {isSubmitting ? "Menyimpan..." : "Simpan Jurnal"}
+                </button>
+              </div>
             </div>
           </div>
         </div>
