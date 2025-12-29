@@ -35,7 +35,8 @@ ACC_SALES = "4-1100"       # Pendapatan Penjualan
 ACC_COGS = "5-1100"        # HPP
 ACC_INVENTORY = "1-1900"   # Persediaan
 ACC_AR = "1-1999"          # Piutang Usaha
-
+# ... Konstanta Akun Lainnya ...
+ACC_STOCK_ADJUSTMENT = "8-1200" # Biaya Penyesuaian Stok (Pastikan akun ini dibuat di Chart of Accounts)
 # --- SCHEMAS ---
 
 class InvoiceItemSchema(BaseModel):
@@ -72,6 +73,14 @@ class ProductCreate(BaseModel):
     cost_price: float
     stock: float
     opening_balance_account: str
+
+class ProductUpdate(BaseModel):
+    name: str
+    unit: str
+    price: float
+    cost_price: float
+    # Kita TIDAK mengizinkan edit stock manual disini agar pembukuan tidak selisih.
+    # Stock harus via transaksi atau stock opname (adjustment).
 
 class PaymentSchema(BaseModel):
     payment_date: str
@@ -132,6 +141,11 @@ class ContactCreateSchema(BaseModel):
     sales_account_code: Optional[str] = None       # Akun Pendapatan Khusus
     receivable_account_code: Optional[str] = None  # Akun Piutang Khusus
 
+class StockOpnameSchema(BaseModel):
+    product_id: int
+    actual_stock: float
+    description: str
+    transaction_date: str
 
 # --- TAMBAHKAN ENDPOINT INI ---
 @app.get("/chart-of-accounts")
@@ -193,6 +207,22 @@ def delete_product(product_id: int):
         return supabase.table("products").delete().eq("id", product_id).execute()
     except Exception as e:
         raise HTTPException(status_code=400, detail="Gagal hapus produk (mungkin sudah ada transaksi)")
+
+@app.put("/products/{product_id}")
+def update_product(product_id: int, payload: ProductUpdate):
+    try:
+        data = {
+            "name": payload.name,
+            "unit": payload.unit,
+            "price": payload.price,
+            "cost_price": payload.cost_price
+        }
+        # Update hanya data master, tidak menyentuh history transaksi
+        res = supabase.table("products").update(data).eq("id", product_id).execute()
+        return res.data
+    except Exception as e:
+        logger.error(f"Update Product Error: {e}")
+        raise HTTPException(status_code=500, detail="Gagal mengupdate produk")
 
 @app.get("/contacts")
 def get_contacts():
@@ -496,7 +526,77 @@ def create_manual_journal(payload: ManualJournalSchema):
     except Exception as e: raise HTTPException(400, str(e))
 
 # --- 4. DASHBOARD & LAPORAN ---
+@app.post("/inventory/adjust")
+def adjust_inventory(payload: StockOpnameSchema):
+    try:
+        # 1. Ambil Data Produk Saat Ini
+        prod = supabase.table("products").select("*").eq("id", payload.product_id).single().execute()
+        if not prod.data:
+            raise HTTPException(404, "Produk tidak ditemukan")
+        
+        current_stock = prod.data['stock']
+        cost_price = prod.data['cost_price']
+        
+        # 2. Hitung Selisih
+        diff = payload.actual_stock - current_stock
+        if diff == 0:
+            return {"status": "no_change", "message": "Stok fisik sama dengan sistem"}
 
+        diff_value = abs(diff) * cost_price
+
+        # 3. Update Stok Master
+        supabase.table("products").update({"stock": payload.actual_stock}).eq("id", payload.product_id).execute()
+
+        # 4. Catat Pergerakan Barang (History)
+        mv_data = {
+            "product_id": payload.product_id,
+            "movement_date": payload.transaction_date,
+            "movement_type": "ADJUSTMENT",
+            "quantity": diff, # Bisa minus atau plus
+            "unit_cost": cost_price,
+            "reference_id": "OPNAME"
+        }
+        supabase.table("inventory_movements").insert(mv_data).execute()
+
+        # 5. Buat Jurnal Otomatis
+        # KETERANGAN:
+        # Jika Selisih MINUS (Barang Hilang) -> Debit: Beban (5-9000), Kredit: Persediaan (1-1900)
+        # Jika Selisih PLUS (Barang Ketemu) -> Debit: Persediaan (1-1900), Kredit: Beban (5-9000) [Pengurang Beban]
+        
+        entry_type = "SHRINKAGE" if diff < 0 else "OVERAGE"
+        desc = f"Opname: {prod.data['name']} ({diff} {prod.data['unit']}) - {payload.description}"
+        
+        je = {
+            "transaction_date": payload.transaction_date,
+            "description": desc,
+            "entry_type": "ADJUSTMENT",
+            "reference_id": payload.product_id
+        }
+        res_j = supabase.table("journal_entries").insert(je).execute()
+        jid = res_j.data[0]['id']
+
+        lines = []
+        if diff < 0: 
+            # Barang Kurang/Rusak/Hilang
+            lines = [
+                {"journal_id": jid, "account_code": ACC_STOCK_ADJUSTMENT, "debit_amount": diff_value, "credit_amount": 0},
+                {"journal_id": jid, "account_code": ACC_INVENTORY, "debit_amount": 0, "credit_amount": diff_value}
+            ]
+        else:
+            # Barang Lebih (Jarang terjadi, tapi mungkin)
+            lines = [
+                {"journal_id": jid, "account_code": ACC_INVENTORY, "debit_amount": diff_value, "credit_amount": 0},
+                {"journal_id": jid, "account_code": ACC_STOCK_ADJUSTMENT, "debit_amount": 0, "credit_amount": diff_value}
+            ]
+            
+        supabase.table("journal_lines").insert(lines).execute()
+
+        return {"status": "success", "diff": diff}
+
+    except Exception as e:
+        logger.error(f"Stock Opname Error: {e}")
+        raise HTTPException(500, str(e))
+    
 @app.get("/dashboard/stats")
 def get_dashboard_stats():
     try:
