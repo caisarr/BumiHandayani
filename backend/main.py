@@ -291,13 +291,8 @@ def create_invoice(invoice: InvoiceCreateSchema):
         
         contact_data = contact_res.data
         
-        # Tentukan Akun: Jika ada settingan khusus pakai itu, jika tidak pakai Default Global
-        custom_ar = contact_data.get('receivable_account_code')
-        custom_sales = contact_data.get('sales_account_code')
-        
-        USED_AR_ACC = custom_ar if custom_ar else ACC_AR        # Default: 1-1200
-        USED_SALES_ACC = custom_sales if custom_sales else ACC_SALES # Default: 4-1000
-        # -------------------------------------------------------
+        USED_AR_ACC = contact_data.get('receivable_account_code') or ACC_AR
+        USED_SALES_ACC = contact_data.get('sales_account_code') or ACC_SALES
 
         # 1. Hitung Total & Validasi Stok
         total_amount = 0
@@ -324,13 +319,18 @@ def create_invoice(invoice: InvoiceCreateSchema):
         res_inv = supabase.table("invoices").insert(invoice_data).execute()
         invoice_id = res_inv.data[0]['id']
 
-        # 3. Insert Items & Update Stok
+        # 3. Insert Items, Update Stok & CATAT HISTORY (BARU)
         items_data = []
+        movements_data = [] # <--- Array untuk history
+        
         for item in invoice.items:
-            p_detail = supabase.table("products").select("name, unit, stock").eq("id", item.product_id).single().execute().data
+            p_detail = supabase.table("products").select("name, unit, stock, cost_price").eq("id", item.product_id).single().execute().data
             new_stock = p_detail['stock'] - item.quantity
+            
+            # Update Master Stok
             supabase.table("products").update({"stock": new_stock}).eq("id", item.product_id).execute()
 
+            # Siapkan Data Item Invoice
             items_data.append({
                 "invoice_id": invoice_id,
                 "product_id": item.product_id,
@@ -340,19 +340,30 @@ def create_invoice(invoice: InvoiceCreateSchema):
                 "price": item.price,
                 "subtotal": item.quantity * item.price
             })
+            
+            # --- [BARU] CATAT PERGERAKAN STOK (OUT) ---
+            movements_data.append({
+                "product_id": item.product_id,
+                "movement_date": invoice.transaction_date,
+                "movement_type": "OUT",
+                "quantity": -item.quantity, # Negatif karena keluar
+                "unit_cost": p_detail['cost_price'],
+                "reference_id": f"INV-{invoice.invoice_number}"
+            })
+            
+        # Eksekusi Insert Bulk
         supabase.table("invoice_items").insert(items_data).execute()
+        if movements_data:
+            supabase.table("inventory_movements").insert(movements_data).execute()
 
-        # 4. Jurnal Penjualan [MODIFIKASI 2: PAKAI VARIABLE BARU]
+        # 4. Jurnal Penjualan
         je = {"transaction_date": invoice.transaction_date, "description": f"Invoice #{invoice.invoice_number} - {contact_data['name']}", "entry_type": "SALES", "reference_id": invoice_id}
         res_j = supabase.table("journal_entries").insert(je).execute()
         jid = res_j.data[0]['id']
 
         lines = [
-            # Debit: Pakai Akun Piutang Khusus (jika ada)
             {"journal_id": jid, "account_code": USED_AR_ACC, "debit_amount": total_amount, "credit_amount": 0},
-            # Kredit: Pakai Akun Penjualan Khusus (jika ada)
             {"journal_id": jid, "account_code": USED_SALES_ACC, "debit_amount": 0, "credit_amount": total_amount},
-            # HPP & Persediaan (Tetap sama)
             {"journal_id": jid, "account_code": ACC_COGS, "debit_amount": total_cogs, "credit_amount": 0},
             {"journal_id": jid, "account_code": ACC_INVENTORY, "debit_amount": 0, "credit_amount": total_cogs}
         ]
@@ -362,7 +373,8 @@ def create_invoice(invoice: InvoiceCreateSchema):
     except Exception as e:
         logger.error(f"Create Invoice Error: {e}")
         raise HTTPException(status_code=500, detail=str(e))
-
+    
+    
 @app.get("/invoices/{id}/detail")
 def get_invoice_detail(id: int):
     try:
@@ -640,6 +652,65 @@ def view_reports(start_date: str, end_date: str):
         # Log error untuk debugging
         print(f"Error Generating Report: {e}")
         raise HTTPException(status_code=500, detail=str(e))
+
+@app.get("/reports/stock-card")
+def get_stock_card(product_id: int, start_date: str, end_date: str):
+    try:
+        # 1. Ambil Saldo Awal (Total Quantity sebelum start_date)
+        # Note: Ini query sederhana. Jika data besar, perlu optimasi snapshot bulanan.
+        prev_movements = supabase.table("inventory_movements")\
+            .select("quantity")\
+            .eq("product_id", product_id)\
+            .lt("movement_date", start_date)\
+            .execute()
+            
+        start_qty = sum(m['quantity'] for m in prev_movements.data)
+        
+        # 2. Ambil Pergerakan di Range Tanggal
+        movements = supabase.table("inventory_movements")\
+            .select("*")\
+            .eq("product_id", product_id)\
+            .gte("movement_date", start_date)\
+            .lte("movement_date", end_date)\
+            .order("movement_date", desc=False)\
+            .order("id", desc=False)\
+            .execute()
+            
+        # 3. Hitung Running Balance
+        current_qty = start_qty
+        result_lines = []
+        
+        # Line Saldo Awal
+        result_lines.append({
+            "date": start_date,
+            "type": "OPENING",
+            "ref": "-",
+            "in": 0,
+            "out": 0,
+            "balance": start_qty
+        })
+        
+        for m in movements.data:
+            qty = m['quantity']
+            # Jika qty positif = Masuk/IN, Negatif = Keluar/OUT
+            qty_in = qty if qty > 0 else 0
+            qty_out = abs(qty) if qty < 0 else 0
+            
+            current_qty += qty
+            
+            result_lines.append({
+                "date": m['movement_date'],
+                "type": m['movement_type'],
+                "ref": m['reference_id'],
+                "in": qty_in,
+                "out": qty_out,
+                "balance": current_qty
+            })
+            
+        return {"product_id": product_id, "lines": result_lines}
+    except Exception as e:
+        print(e)
+        raise HTTPException(500, str(e))
     
 @app.get("/reports/download")
 def download_excel(start_date: str, end_date: str):

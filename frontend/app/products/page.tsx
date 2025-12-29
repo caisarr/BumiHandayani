@@ -1,22 +1,20 @@
 "use client";
 import { useState, useEffect } from "react";
 import { api } from "@/lib/axios";
-import { Plus, Trash2, X, Pencil, ClipboardList } from "lucide-react";
+import { Plus, Trash2, X, Pencil, ClipboardList, Loader2 } from "lucide-react"; // Tambah Loader2
 
 export default function ProductsPage() {
   const [products, setProducts] = useState<any[]>([]);
   const [accounts, setAccounts] = useState<any[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true); // Default true agar tidak flash "Data Kosong"
 
-  // --- STATE MODALS ---
-  const [isModalOpen, setIsModalOpen] = useState(false); // Untuk Tambah/Edit
-  const [isOpnameModalOpen, setIsOpnameModalOpen] = useState(false); // Untuk Opname
-
-  // --- STATE EDIT MODE ---
+  // --- STATE MODALS & EDIT ---
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isOpnameModalOpen, setIsOpnameModalOpen] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [editId, setEditId] = useState<number | null>(null);
 
-  // --- STATE FORM PRODUK (TAMBAH/EDIT) ---
+  // --- STATE FORM ---
   const [formData, setFormData] = useState({
     name: "",
     unit: "pcs",
@@ -26,7 +24,6 @@ export default function ProductsPage() {
     opening_balance_account: "3-1100",
   });
 
-  // --- STATE FORM OPNAME ---
   const [opnameData, setOpnameData] = useState({
     id: 0,
     name: "",
@@ -36,14 +33,18 @@ export default function ProductsPage() {
     description: "",
   });
 
-  // 1. Fetch Data
+  // 1. Fetch Data dengan Anti-Cache
   const fetchData = async () => {
     setLoading(true);
     try {
+      // Trik: Tambahkan ?t=waktu_sekarang agar browser tidak menggunakan cache lama
+      const timestamp = new Date().getTime();
+
       const [resProd, resAcc] = await Promise.all([
-        api.get("/products"),
-        api.get("/accounts"),
+        api.get(`/products?_t=${timestamp}`),
+        api.get(`/accounts?_t=${timestamp}`),
       ]);
+
       setProducts(resProd.data);
 
       const validAccounts = resAcc.data.filter(
@@ -54,7 +55,7 @@ export default function ProductsPage() {
       );
       setAccounts(validAccounts);
     } catch (error) {
-      console.error("Error:", error);
+      console.error("Error fetching data:", error);
     } finally {
       setLoading(false);
     }
@@ -64,7 +65,7 @@ export default function ProductsPage() {
     fetchData();
   }, []);
 
-  // --- LOGIC TAMBAH / EDIT PRODUK ---
+  // --- LOGIC LAINNYA TETAP SAMA ---
 
   const resetForm = () => {
     setFormData({
@@ -90,7 +91,7 @@ export default function ProductsPage() {
       unit: product.unit,
       price: product.price,
       cost_price: product.cost_price,
-      stock: product.stock, // Stock ditampilkan tapi didisable saat edit
+      stock: product.stock,
       opening_balance_account: "3-1000",
     });
     setEditId(product.id);
@@ -104,7 +105,6 @@ export default function ProductsPage() {
 
     try {
       if (isEditing && editId) {
-        // Update Produk (Tanpa Stok)
         const updatePayload = {
           name: formData.name,
           unit: formData.unit,
@@ -114,11 +114,9 @@ export default function ProductsPage() {
         await api.put(`/products/${editId}`, updatePayload);
         alert("✅ Produk Berhasil Diupdate!");
       } else {
-        // Tambah Baru
         await api.post("/products", formData);
         alert("✅ Produk Berhasil Ditambah!");
       }
-
       setIsModalOpen(false);
       resetForm();
       fetchData();
@@ -137,8 +135,6 @@ export default function ProductsPage() {
     }
   };
 
-  // --- LOGIC STOCK OPNAME ---
-
   const handleOpnameClick = (product: any) => {
     setOpnameData({
       id: product.id,
@@ -154,7 +150,6 @@ export default function ProductsPage() {
   const handleOpnameSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!confirm("Pastikan jumlah fisik sudah benar. Lanjutkan?")) return;
-
     try {
       await api.post("/inventory/adjust", {
         product_id: opnameData.id,
@@ -162,7 +157,6 @@ export default function ProductsPage() {
         description: opnameData.description,
         transaction_date: new Date().toISOString().split("T")[0],
       });
-
       alert("✅ Stok berhasil disesuaikan!");
       setIsOpnameModalOpen(false);
       fetchData();
@@ -171,7 +165,6 @@ export default function ProductsPage() {
     }
   };
 
-  // Helper Input Angka
   const handleNumberChange = (field: string, value: string) => {
     const val = value === "" ? 0 : parseFloat(value);
     setFormData({ ...formData, [field]: val });
@@ -196,7 +189,7 @@ export default function ProductsPage() {
         </div>
 
         {/* Tabel Produk */}
-        <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden min-h-[300px]">
           <table className="w-full text-left">
             <thead className="bg-slate-50 border-b border-slate-200">
               <tr>
@@ -216,65 +209,76 @@ export default function ProductsPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {products.map((p) => (
-                <tr key={p.id} className="hover:bg-slate-50">
-                  <td className="p-4 font-medium text-slate-800">{p.name}</td>
-                  <td className="p-4 text-center">
-                    <span
-                      className={`px-3 py-1 rounded-full text-xs font-bold ${
-                        p.stock < 10
-                          ? "bg-red-100 text-red-700"
-                          : "bg-green-100 text-green-700"
-                      }`}
-                    >
-                      {p.stock} {p.unit}
-                    </span>
-                  </td>
-                  <td className="p-4 text-right">
-                    Rp {p.price.toLocaleString()}
-                  </td>
-                  <td className="p-4 text-right text-slate-500">
-                    Rp {p.cost_price.toLocaleString()}
-                  </td>
-                  <td className="p-4 text-center flex justify-center gap-2">
-                    {/* TOMBOL OPNAME */}
-                    <button
-                      onClick={() => handleOpnameClick(p)}
-                      title="Stock Opname"
-                      className="text-amber-600 hover:text-amber-800 bg-amber-50 p-2 rounded-lg"
-                    >
-                      <ClipboardList size={18} />
-                    </button>
-                    {/* TOMBOL EDIT */}
-                    <button
-                      onClick={() => handleEditClick(p)}
-                      title="Edit Produk"
-                      className="text-blue-400 hover:text-blue-600 bg-blue-50 p-2 rounded-lg"
-                    >
-                      <Pencil size={18} />
-                    </button>
-                    {/* TOMBOL HAPUS */}
-                    <button
-                      onClick={() => handleDelete(p.id)}
-                      title="Hapus Produk"
-                      className="text-red-400 hover:text-red-600 bg-red-50 p-2 rounded-lg"
-                    >
-                      <Trash2 size={18} />
-                    </button>
-                  </td>
-                </tr>
-              ))}
+              {!loading &&
+                products.map((p) => (
+                  <tr key={p.id} className="hover:bg-slate-50">
+                    <td className="p-4 font-medium text-slate-800">{p.name}</td>
+                    <td className="p-4 text-center">
+                      <span
+                        className={`px-3 py-1 rounded-full text-xs font-bold ${
+                          p.stock < 10
+                            ? "bg-red-100 text-red-700"
+                            : "bg-green-100 text-green-700"
+                        }`}
+                      >
+                        {p.stock} {p.unit}
+                      </span>
+                    </td>
+                    <td className="p-4 text-right">
+                      Rp {p.price.toLocaleString()}
+                    </td>
+                    <td className="p-4 text-right text-slate-500">
+                      Rp {p.cost_price.toLocaleString()}
+                    </td>
+                    <td className="p-4 text-center flex justify-center gap-2">
+                      <button
+                        onClick={() => handleOpnameClick(p)}
+                        title="Stock Opname"
+                        className="text-amber-600 hover:text-amber-800 bg-amber-50 p-2 rounded-lg"
+                      >
+                        <ClipboardList size={18} />
+                      </button>
+                      <button
+                        onClick={() => handleEditClick(p)}
+                        title="Edit Produk"
+                        className="text-blue-400 hover:text-blue-600 bg-blue-50 p-2 rounded-lg"
+                      >
+                        <Pencil size={18} />
+                      </button>
+                      <button
+                        onClick={() => handleDelete(p.id)}
+                        title="Hapus Produk"
+                        className="text-red-400 hover:text-red-600 bg-red-50 p-2 rounded-lg"
+                      >
+                        <Trash2 size={18} />
+                      </button>
+                    </td>
+                  </tr>
+                ))}
             </tbody>
           </table>
-          {products.length === 0 && !loading && (
-            <div className="p-8 text-center text-slate-400">
-              Belum ada data produk.
+
+          {/* INDIKATOR LOADING YANG JELAS */}
+          {loading && (
+            <div className="flex flex-col items-center justify-center py-20 text-slate-400 animate-pulse">
+              <Loader2 size={40} className="animate-spin mb-4 text-blue-500" />
+              <p>Sedang memuat data...</p>
+            </div>
+          )}
+
+          {/* INDIKATOR DATA KOSONG */}
+          {!loading && products.length === 0 && (
+            <div className="p-20 text-center text-slate-400 flex flex-col items-center">
+              <p className="mb-2 text-lg font-bold">Belum ada data produk.</p>
+              <p className="text-sm">
+                Klik tombol "Tambah Produk" di atas untuk memulai.
+              </p>
             </div>
           )}
         </div>
       </div>
 
-      {/* MODAL TAMBAH / EDIT PRODUK */}
+      {/* MODAL EDIT / TAMBAH (SAMA SEPERTI SEBELUMNYA) */}
       {isModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
           <div className="bg-white w-full max-w-lg rounded-2xl shadow-2xl overflow-hidden">
@@ -289,7 +293,6 @@ export default function ProductsPage() {
                 <X size={24} />
               </button>
             </div>
-
             <form onSubmit={handleSubmit} className="p-6 space-y-4">
               <div className="grid grid-cols-3 gap-4">
                 <div className="col-span-2">
@@ -322,7 +325,6 @@ export default function ProductsPage() {
                   />
                 </div>
               </div>
-
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-bold text-slate-500 uppercase mb-1">
@@ -353,8 +355,6 @@ export default function ProductsPage() {
                   />
                 </div>
               </div>
-
-              {/* SECTION STOK AWAL - HANYA MUNCUL SAAT TAMBAH BARU */}
               {!isEditing && (
                 <div className="bg-amber-50 p-4 rounded-xl border border-amber-100 space-y-4">
                   <p className="text-xs font-bold text-amber-600 uppercase tracking-wider">
@@ -402,8 +402,6 @@ export default function ProductsPage() {
                   </div>
                 </div>
               )}
-
-              {/* PESAN SAAT EDITING */}
               {isEditing && (
                 <div className="bg-slate-100 p-3 rounded-lg text-xs text-slate-500">
                   ℹ️ Stok saat ini:{" "}
@@ -414,7 +412,6 @@ export default function ProductsPage() {
                   untuk menyesuaikan stok fisik.
                 </div>
               )}
-
               <button className="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 rounded-xl mt-4">
                 {isEditing ? "Simpan Perubahan" : "Simpan Produk"}
               </button>
@@ -423,7 +420,7 @@ export default function ProductsPage() {
         </div>
       )}
 
-      {/* MODAL STOCK OPNAME */}
+      {/* MODAL STOCK OPNAME (SAMA SEPERTI SEBELUMNYA) */}
       {isOpnameModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
           <div className="bg-white w-full max-w-md rounded-2xl shadow-2xl overflow-hidden">
@@ -443,9 +440,7 @@ export default function ProductsPage() {
                 <X size={24} />
               </button>
             </div>
-
             <form onSubmit={handleOpnameSubmit} className="p-6 space-y-4">
-              {/* Info Produk */}
               <div className="bg-slate-50 p-4 rounded-xl border border-slate-200">
                 <p className="text-xs text-slate-500 uppercase font-bold">
                   Produk
@@ -460,8 +455,6 @@ export default function ProductsPage() {
                   </span>
                 </div>
               </div>
-
-              {/* Input Stok Fisik */}
               <div>
                 <label className="block text-xs font-bold text-slate-500 uppercase mb-1">
                   Stok Fisik (Actual)
@@ -481,8 +474,6 @@ export default function ProductsPage() {
                   onFocus={(e) => e.target.select()}
                 />
               </div>
-
-              {/* Preview Selisih */}
               <div
                 className={`text-center p-2 rounded-lg text-sm font-bold ${
                   opnameData.actual_stock - opnameData.current_stock < 0
@@ -498,7 +489,6 @@ export default function ProductsPage() {
                 )}{" "}
                 {opnameData.unit}
               </div>
-
               <div>
                 <label className="block text-xs font-bold text-slate-500 uppercase mb-1">
                   Keterangan / Alasan
@@ -516,7 +506,6 @@ export default function ProductsPage() {
                   }
                 ></textarea>
               </div>
-
               <button className="w-full bg-amber-600 hover:bg-amber-700 text-white font-bold py-3 rounded-xl shadow-lg shadow-amber-200">
                 Simpan Penyesuaian
               </button>
