@@ -25,13 +25,13 @@ const menuItems = [
     category: "Utama",
     items: [
       { name: "Dashboard", href: "/", icon: LayoutDashboard },
-      { name: "Kasir (POS)", href: "/pos", icon: Store },
+      { name: "Input Transaksi", href: "/pos", icon: Store },
     ],
   },
   {
     category: "Operasional",
     items: [
-      { name: "Penjualan", href: "/transactions", icon: ShoppingCart },
+      { name: "Riwayat Transaksi", href: "/transactions", icon: ShoppingCart },
       { name: "Pembelian", href: "/purchases", icon: CreditCard },
       { name: "Stok Gudang", href: "/products", icon: Package },
       { name: "Kontak", href: "/contacts", icon: Users },
@@ -48,7 +48,7 @@ const menuItems = [
     category: "Akuntansi",
     items: [
       { name: "Buku Besar", href: "/ledger", icon: Book },
-      { name: "Jurnal Umum", href: "/general-journal", icon: FileText },
+      { name: "Jurnal Manual", href: "/general-journal", icon: FileText },
     ],
   },
 ];
