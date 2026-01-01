@@ -42,18 +42,24 @@ def get_data_for_worksheet(end_date):
     if df_acc.empty:
         return pd.DataFrame()
 
-    for _, acc in df_acc.iterrows():
-        code = acc['account_code']
-        name = acc['account_name']
-        ac_type = acc['account_type'] # Asset, Liability, Equity, Revenue, Expense
+    # OPTIMASI: Hitung total per akun menggunakan GroupBy (Jauh lebih cepat daripada filter di dalam loop)
+    if not df_lines.empty:
+        # Group by account_code dan sum debit/credit
+        grouped = df_lines.groupby('account_code')[['debit_amount', 'credit_amount']].sum().reset_index()
+        # Merge dengan master akun (Left Join) agar akun tanpa transaksi tetap muncul
+        df_merged = pd.merge(df_acc, grouped, on='account_code', how='left').fillna(0)
+    else:
+        df_merged = df_acc.copy()
+        df_merged['debit_amount'] = 0.0
+        df_merged['credit_amount'] = 0.0
+
+    for _, row in df_merged.iterrows():
+        code = row['account_code']
+        name = row['account_name']
+        ac_type = row['account_type']
         
-        # Filter transaksi untuk akun ini
-        if not df_lines.empty:
-            txs = df_lines[df_lines['account_code'] == code]
-            total_debit = txs['debit_amount'].sum()
-            total_credit = txs['credit_amount'].sum()
-        else:
-            total_debit = 0; total_credit = 0
+        total_debit = row['debit_amount']
+        total_credit = row['credit_amount']
             
         balance = total_debit - total_credit
         

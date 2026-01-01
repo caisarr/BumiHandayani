@@ -11,6 +11,7 @@ import {
   Users,
   Loader2,
 } from "lucide-react";
+import { Toaster, toast } from "react-hot-toast";
 
 interface Contact {
   id: number;
@@ -34,6 +35,7 @@ export default function ContactsPage() {
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [loading, setLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
+  const [deletingId, setDeletingId] = useState<number | null>(null);
   const [showModal, setShowModal] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
 
@@ -61,6 +63,7 @@ export default function ContactsPage() {
       setContacts(res.data);
     } catch (err) {
       console.error(err);
+      toast.error("Gagal memuat data kontak");
     } finally {
       setLoading(false);
     }
@@ -73,6 +76,7 @@ export default function ContactsPage() {
       setAccounts(res.data);
     } catch (err) {
       console.error(err);
+      toast.error("Gagal memuat data akun");
     }
   };
 
@@ -92,13 +96,13 @@ export default function ContactsPage() {
         await api.post("/contacts", payload);
       }
 
-      alert("✅ Data Berhasil Disimpan!");
+      toast.success("Data Berhasil Disimpan!");
       setShowModal(false);
       fetchContacts();
     } catch (error: any) {
       console.error(error);
       const msg = error.response?.data?.detail || "Gagal menyimpan kontak.";
-      alert(`❌ Error: ${msg}`);
+      toast.error(`Gagal menyimpan: ${msg}`);
     } finally {
       setIsSaving(false);
     }
@@ -115,11 +119,15 @@ export default function ContactsPage() {
 
   const handleDelete = async (id: number) => {
     if (confirm("Yakin hapus kontak ini?")) {
+      setDeletingId(id);
       try {
         await api.delete(`/contacts/${id}`);
+        toast.success("Kontak berhasil dihapus");
         fetchContacts();
       } catch (e) {
-        alert("Gagal menghapus.");
+        toast.error("Gagal menghapus data.");
+      } finally {
+        setDeletingId(null);
       }
     }
   };
@@ -143,6 +151,7 @@ export default function ContactsPage() {
 
   return (
     <div className="min-h-screen bg-slate-50 p-8 font-sans text-slate-900">
+      <Toaster position="top-right" />
       <div className="max-w-6xl mx-auto">
         {/* Header */}
         <div className="flex justify-between items-center mb-8">
@@ -248,9 +257,14 @@ export default function ContactsPage() {
                       </button>
                       <button
                         onClick={() => handleDelete(c.id)}
+                        disabled={deletingId === c.id}
                         className="text-red-600 hover:bg-red-50 p-2 rounded transition"
                       >
-                        <Trash size={16} />
+                        {deletingId === c.id ? (
+                          <Loader2 size={16} className="animate-spin" />
+                        ) : (
+                          <Trash size={16} />
+                        )}
                       </button>
                     </td>
                   </tr>
