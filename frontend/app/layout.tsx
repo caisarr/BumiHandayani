@@ -7,8 +7,8 @@ import ClientLayout from "@/components/ClientLayout";
 const inter = Inter({ subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "Koperasi Dapur MBG",
-  description: "Sistem Akuntansi & POS",
+  title: "Koperasi Trisakti Bhakti",
+  description: "Sistem Akuntansi",
 };
 
 export default function RootLayout({

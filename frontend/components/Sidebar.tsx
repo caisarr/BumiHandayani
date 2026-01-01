@@ -108,9 +108,11 @@ export default function Sidebar() {
               </div>
               <div className="flex flex-col animate-in fade-in duration-300 whitespace-nowrap">
                 <span className="font-semibold text-sm text-white tracking-tight">
-                  Koperasi MBG
+                  Sistem Koperasi
                 </span>
-                <span className="text-[10px] text-slate-500">v1.0.0</span>
+                <span className="text-[10px] text-slate-500">
+                  Koperasi Trisakti Bhakti
+                </span>
               </div>
             </div>
           )}

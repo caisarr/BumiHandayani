@@ -95,9 +95,7 @@ export default function DashboardPage() {
             <h1 className="text-3xl font-bold text-slate-900 tracking-tight">
               Dashboard
             </h1>
-            <p className="text-slate-500 mt-1">
-              Ringkasan aktivitas & akses cepat menu.
-            </p>
+            <p className="text-slate-500 mt-1">Ringkasan aktivitas.</p>
           </div>
           <div className="flex items-center gap-2 text-sm font-medium text-slate-600 bg-white px-4 py-2 rounded-full border border-slate-200 shadow-sm">
             <Calendar size={16} className="text-blue-600" />
@@ -176,8 +174,8 @@ export default function DashboardPage() {
             <MenuCard
               href="/pos"
               icon={ShoppingCart}
-              title="Kasir (POS)"
-              desc="Buat transaksi penjualan baru"
+              title="Penjualan dan Invoice"
+              desc="Buat transaksi penjualan baru dan cetak invoice"
               colorClass="bg-blue-50 text-blue-600"
               hoverClass="hover:border-blue-300"
             />
@@ -185,8 +183,8 @@ export default function DashboardPage() {
             <MenuCard
               href="/products"
               icon={Package}
-              title="Stok Gudang"
-              desc="Master data produk & opname"
+              title="Stok dan Gudang"
+              desc="Penambahan barang baru dan Stock Opname"
               colorClass="bg-purple-50 text-purple-600"
               hoverClass="hover:border-purple-300"
             />
@@ -214,7 +212,7 @@ export default function DashboardPage() {
               href="/purchases"
               icon={CreditCard}
               title="Restock (Beli)"
-              desc="Input pembelian dari supplier"
+              desc="Input Pembelian barang yang sudah ada"
               colorClass="bg-slate-100 text-slate-600"
               hoverClass="hover:border-slate-300"
             />
@@ -231,7 +229,7 @@ export default function DashboardPage() {
             <MenuCard
               href="/general-journal"
               icon={BookOpen}
-              title="Jurnal Umum"
+              title="Jurnal Umum Manual"
               desc="Input jurnal manual & penyesuaian"
               colorClass="bg-rose-50 text-rose-600"
               hoverClass="hover:border-rose-300"

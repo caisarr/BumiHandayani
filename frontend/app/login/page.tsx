@@ -77,7 +77,7 @@ export default function LoginPage() {
             <ShieldCheck size={28} strokeWidth={2} />
           </div>
           <h1 className="text-xl font-bold text-white tracking-tight">
-            Koperasi MBG
+            Koperasi Trisakti Bhakti
           </h1>
           <p className="text-slate-500 text-sm mt-1">
             Silakan login untuk melanjutkan
