@@ -58,6 +58,7 @@ class PurchaseItemSchema(BaseModel):
     product_id: int
     quantity: float
     cost: float
+    cost_price: Optional[float] = None
 
 class PurchaseCreateSchema(BaseModel):
     contact_id: Optional[int] = None 
@@ -478,6 +479,15 @@ def get_purchases_list(limit: int = 50):
         return supabase.table("purchases").select("*").order("transaction_date", desc=True).limit(limit).execute().data
     except: return []
 
+@app.get("/purchases/next-number")
+def get_next_purchase_number():
+    try:
+        res = supabase.table("purchases").select("*", count="exact", head=True).execute()
+        count = res.count if res.count is not None else 0
+        return {"next_number": f"PUR-{count + 1:04d}"}
+    except:
+        return {"next_number": f"PUR-{date.today().strftime('%Y%m%d')}-?"}
+
 @app.post("/purchases")
 def create_purchase(payload: PurchaseCreateSchema):
     try:
@@ -502,6 +512,9 @@ def create_purchase(payload: PurchaseCreateSchema):
             new_avg_cost = cost
             if new_total_stock > 0:
                 new_avg_cost = ((old_stock * old_cost) + (qty * cost)) / new_total_stock
+
+            if item.cost_price is not None:
+                new_avg_cost = item.cost_price
 
             supabase.table("products").update({"stock": float(new_total_stock), "cost_price": float(new_avg_cost)}).eq("id", item.product_id).execute()
             movements_data.append({"product_id": int(item.product_id), "movement_date": payload.transaction_date, "movement_type": "IN", "quantity": float(qty), "unit_cost": float(cost), "reference_id": f"PUR-{pid}"})

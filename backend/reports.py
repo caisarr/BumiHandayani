@@ -306,7 +306,7 @@ def generate_excel_bytes(start_date, end_date):
 
         # --- FUNGSI BANTUAN ---
         def write_report_header(worksheet, sheet_title, col_span):
-            worksheet.merge_range(0, 0, 0, col_span, "KOPERASI MBG", fmt_title)
+            worksheet.merge_range(0, 0, 0, col_span, "KOPERASI TRISAKTI BHAKTI NUSANTARA", fmt_title)
             worksheet.merge_range(1, 0, 1, col_span, sheet_title, fmt_title)
             periode_str = f"Periode: {start_date} s/d {end_date}"
             worksheet.merge_range(2, 0, 2, col_span, periode_str, fmt_subtitle)

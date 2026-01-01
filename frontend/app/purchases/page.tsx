@@ -12,9 +12,15 @@ import {
   Loader2,
 } from "lucide-react";
 
-type Product = { id: number; name: string; cost_price: number };
+type Product = { id: number; name: string; cost_price: number; price: number };
 type Account = { account_code: string; account_name: string };
-type Row = { product_id: string; qty: number; cost: number; subtotal: number };
+type Row = {
+  product_id: string;
+  qty: number;
+  cost: number;
+  subtotal: number;
+  cost_price?: number;
+};
 
 export default function PurchasePage() {
   const [products, setProducts] = useState<Product[]>([]);
@@ -40,7 +46,8 @@ export default function PurchasePage() {
           const nRes = await api.get("/purchases/next-number");
           if (nRes.data.next_number) setPurchNumber(nRes.data.next_number);
         } catch (e) {
-          setPurchNumber("PUR/MANUAL");
+          // Gunakan timestamp agar unik dan menghindari error duplicate key
+          setPurchNumber(`PUR-${Date.now()}`);
         }
 
         setProducts(pRes.data);
@@ -64,8 +71,14 @@ export default function PurchasePage() {
       const prod = products.find((p) => p.id.toString() === value);
       if (prod) {
         newRows[index].cost = prod.cost_price;
+        newRows[index].cost_price = prod.cost_price;
       }
     }
+
+    if (field === "cost") {
+      newRows[index].cost_price = value;
+    }
+
     newRows[index].subtotal = newRows[index].qty * newRows[index].cost;
     setRows(newRows);
   };
@@ -87,6 +100,7 @@ export default function PurchasePage() {
         product_id: parseInt(r.product_id),
         quantity: r.qty,
         cost: r.cost,
+        cost_price: r.cost_price,
       })),
     };
 
@@ -180,8 +194,9 @@ export default function PurchasePage() {
                   <tr className="bg-slate-50 border-b border-slate-200 text-left text-xs font-bold text-slate-500 uppercase">
                     <th className="p-4">Produk</th>
                     <th className="p-4 w-24 text-center">Qty</th>
-                    <th className="p-4 w-40 text-right">Harga Beli (@)</th>
-                    <th className="p-4 w-40 text-right">Subtotal</th>
+                    <th className="p-4 w-32 text-right">Harga Beli</th>
+                    <th className="p-4 w-32 text-right">Set Modal</th>
+                    <th className="p-4 w-32 text-right">Subtotal</th>
                     <th className="p-4 w-10"></th>
                   </tr>
                 </thead>
@@ -206,6 +221,20 @@ export default function PurchasePage() {
                             </option>
                           ))}
                         </select>
+                        {/* Menampilkan HPP saat ini sebagai referensi */}
+                        {products.find(
+                          (p) => p.id.toString() === row.product_id
+                        ) && (
+                          <div className="text-[10px] text-slate-500 mt-1 px-1">
+                            HPP Saat Ini:{" "}
+                            <span className="font-mono font-bold">
+                              Rp{" "}
+                              {products
+                                .find((p) => p.id.toString() === row.product_id)
+                                ?.cost_price.toLocaleString()}
+                            </span>
+                          </div>
+                        )}
                       </td>
                       <td className="p-3">
                         <input
@@ -222,8 +251,36 @@ export default function PurchasePage() {
                           }
                         />
                       </td>
-                      <td className="p-3 text-right text-slate-500 font-mono text-sm">
-                        Rp {row.cost.toLocaleString()}
+                      <td className="p-3">
+                        <input
+                          type="number"
+                          className="w-full border border-slate-300 p-2.5 rounded-lg text-right focus:ring-2 focus:ring-blue-500 outline-none text-sm font-medium"
+                          value={row.cost}
+                          onChange={(e) =>
+                            updateRow(
+                              idx,
+                              "cost",
+                              parseFloat(e.target.value) || 0
+                            )
+                          }
+                        />
+                      </td>
+                      <td className="p-3">
+                        <input
+                          type="number"
+                          placeholder="Auto Avg"
+                          className="w-full border border-slate-300 p-2.5 rounded-lg text-right focus:ring-2 focus:ring-blue-500 outline-none text-sm bg-yellow-50"
+                          value={row.cost_price || ""}
+                          onChange={(e) =>
+                            updateRow(
+                              idx,
+                              "cost_price",
+                              e.target.value
+                                ? parseFloat(e.target.value)
+                                : undefined
+                            )
+                          }
+                        />
                       </td>
                       <td className="p-3 text-right font-bold text-slate-800 font-mono text-sm">
                         Rp {row.subtotal.toLocaleString()}
