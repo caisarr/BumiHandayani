@@ -24,7 +24,7 @@ export default function ClientLayout({
         <div className="flex min-h-screen bg-slate-50">
           <Sidebar />
           <main
-            className="flex-1 transition-[margin] duration-300 ease-in-out p-0"
+            className="flex-1 transition-[margin] duration-300 ease-in-out p-0 print:!ml-0 print:!p-0"
             // Margin kiri 240px agar tidak tertutup sidebar
             style={{ marginLeft: "240px" }}
           >

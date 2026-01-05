@@ -91,7 +91,7 @@ export default function Sidebar() {
   return (
     <>
       <aside
-        className={`fixed left-0 top-0 z-40 h-screen bg-[#0d1117] text-slate-300 border-r border-slate-800 transition-all duration-300 ease-in-out flex flex-col ${
+        className={`fixed left-0 top-0 z-40 h-screen bg-[#0d1117] text-slate-300 border-r border-slate-800 transition-all duration-300 ease-in-out flex flex-col print:hidden ${
           isCollapsed ? "w-[72px]" : "w-[240px]"
         }`}
       >

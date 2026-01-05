@@ -39,7 +39,9 @@ export default function LoginPage() {
       if (error) throw error;
 
       if (data.session) {
-        localStorage.setItem("sb-access-token", data.session.access_token);
+        // Ganti ke sessionStorage agar sesi hilang saat browser ditutup
+        localStorage.removeItem("sb-access-token"); // Hapus token lama jika ada
+        sessionStorage.setItem("sb-access-token", data.session.access_token);
         router.push("/");
       }
     } catch (err: any) {
