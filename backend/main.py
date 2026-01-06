@@ -69,6 +69,7 @@ class PurchaseCreateSchema(BaseModel):
 
 class ProductCreate(BaseModel):
     name: str
+    category: Optional[str] = "Umum"  # <--- TAMBAHAN BARU
     unit: str
     price: float
     cost_price: float
@@ -77,11 +78,10 @@ class ProductCreate(BaseModel):
 
 class ProductUpdate(BaseModel):
     name: str
+    category: Optional[str] = "Umum"  # <--- TAMBAHAN BARU
     unit: str
     price: float
     cost_price: float
-    # Kita TIDAK mengizinkan edit stock manual disini agar pembukuan tidak selisih.
-    # Stock harus via transaksi atau stock opname (adjustment).
 
 class PaymentSchema(BaseModel):
     payment_date: str
@@ -175,6 +175,7 @@ def create_product(product: ProductCreate):
         # 1. Insert Data Produk Master
         new_prod = {
             "name": product.name,
+            "category": product.category, # <--- TAMBAHAN BARU
             "unit": product.unit,
             "price": product.price,
             "cost_price": product.cost_price,
@@ -214,6 +215,7 @@ def update_product(product_id: int, payload: ProductUpdate):
     try:
         data = {
             "name": payload.name,
+            "category": payload.category, # <--- TAMBAHAN BARU
             "unit": payload.unit,
             "price": payload.price,
             "cost_price": payload.cost_price
@@ -282,56 +284,50 @@ def get_invoices(limit: int = 50):
     except:
         return []
 
+# Di backend/main.py
+
 @app.post("/invoices")
 def create_invoice(invoice: InvoiceCreateSchema):
     try:
-        # --- [MODIFIKASI 1] AMBIL DATA KONTAK & MAPPING AKUN ---
-        contact_res = supabase.table("contacts").select("*").eq("id", invoice.contact_id).single().execute()
-        if not contact_res.data: 
-            raise HTTPException(400, "Kontak tidak ditemukan")
-        
-        contact_data = contact_res.data
-        
-        USED_AR_ACC = contact_data.get('receivable_account_code') or ACC_AR
-        USED_SALES_ACC = contact_data.get('sales_account_code') or ACC_SALES
-
-        # 1. Hitung Total & Validasi Stok
+        # 1. Validasi Produk & Hitung Total (Tetap dilakukan agar data valid)
         total_amount = 0
-        total_cogs = 0
         
         for item in invoice.items:
-            prod = supabase.table("products").select("stock, cost_price").eq("id", item.product_id).single().execute()
-            if not prod.data: raise HTTPException(400, f"Produk ID {item.product_id} tidak ditemukan")
-            if prod.data['stock'] < item.quantity: raise HTTPException(400, f"Stok tidak cukup untuk produk ID {item.product_id}")
+            # Cek apakah produk ada
+            prod = supabase.table("products").select("id, price").eq("id", item.product_id).single().execute()
+            if not prod.data: 
+                raise HTTPException(400, f"Produk ID {item.product_id} tidak ditemukan")
+            
+            # Hitung total (Stok tidak divalidasi karena tidak akan dipotong)
             total_amount += (item.quantity * item.price)
-            total_cogs += (item.quantity * prod.data['cost_price'])
 
-        # 2. Insert Header Invoice
+        # 2. Insert Header Invoice (TETAP DISIMPAN agar muncul di Riwayat)
         invoice_data = {
             "contact_id": invoice.contact_id,
             "invoice_number": invoice.invoice_number,
             "transaction_date": invoice.transaction_date,
             "total_amount": total_amount,
-            "status": "Unpaid",
+            "status": "Unpaid", # Status default
             "issuer_name": invoice.issuer_name,
             "issuer_address": invoice.issuer_address,
             "issuer_phone": invoice.issuer_phone
         }
         res_inv = supabase.table("invoices").insert(invoice_data).execute()
+        
+        # Ambil ID invoice yang baru dibuat
+        if not res_inv.data:
+            raise HTTPException(500, "Gagal membuat invoice header")
         invoice_id = res_inv.data[0]['id']
 
-        # 3. Insert Items, Update Stok & CATAT HISTORY (BARU)
+        # 3. Insert Items (HANYA MENYIMPAN ITEM, TANPA UPDATE STOK)
         items_data = []
-        movements_data = [] # <--- Array untuk history
         
         for item in invoice.items:
-            p_detail = supabase.table("products").select("name, unit, stock, cost_price").eq("id", item.product_id).single().execute().data
-            new_stock = p_detail['stock'] - item.quantity
+            # Ambil nama & unit untuk snapshot (History)
+            p_detail = supabase.table("products").select("name, unit").eq("id", item.product_id).single().execute().data
             
-            # Update Master Stok
-            supabase.table("products").update({"stock": new_stock}).eq("id", item.product_id).execute()
-
-            # Siapkan Data Item Invoice
+            # Note: Bagian logika `new_stock` dan `inventory_movements` (kartu stok) DIHAPUS.
+            
             items_data.append({
                 "invoice_id": invoice_id,
                 "product_id": item.product_id,
@@ -342,35 +338,14 @@ def create_invoice(invoice: InvoiceCreateSchema):
                 "subtotal": item.quantity * item.price
             })
             
-            # --- [BARU] CATAT PERGERAKAN STOK (OUT) ---
-            movements_data.append({
-                "product_id": item.product_id,
-                "movement_date": invoice.transaction_date,
-                "movement_type": "OUT",
-                "quantity": -item.quantity, # Negatif karena keluar
-                "unit_cost": p_detail['cost_price'],
-                "reference_id": f"INV-{invoice.invoice_number}"
-            })
-            
-        # Eksekusi Insert Bulk
+        # Simpan detail item ke database
         supabase.table("invoice_items").insert(items_data).execute()
-        if movements_data:
-            supabase.table("inventory_movements").insert(movements_data).execute()
 
-        # 4. Jurnal Penjualan
-        je = {"transaction_date": invoice.transaction_date, "description": f"Invoice #{invoice.invoice_number} - {contact_data['name']}", "entry_type": "SALES", "reference_id": invoice_id}
-        res_j = supabase.table("journal_entries").insert(je).execute()
-        jid = res_j.data[0]['id']
-
-        lines = [
-            {"journal_id": jid, "account_code": USED_AR_ACC, "debit_amount": total_amount, "credit_amount": 0},
-            {"journal_id": jid, "account_code": USED_SALES_ACC, "debit_amount": 0, "credit_amount": total_amount},
-            {"journal_id": jid, "account_code": ACC_COGS, "debit_amount": total_cogs, "credit_amount": 0},
-            {"journal_id": jid, "account_code": ACC_INVENTORY, "debit_amount": 0, "credit_amount": total_cogs}
-        ]
-        supabase.table("journal_lines").insert(lines).execute()
+        # 4. Bagian Jurnal Otomatis (DIHAPUS TOTAL)
+        # Tidak ada insert ke tabel `journal_entries` maupun `journal_lines`.
 
         return {"status": "success", "invoice_id": invoice_id}
+        
     except Exception as e:
         logger.error(f"Create Invoice Error: {e}")
         raise HTTPException(status_code=500, detail=str(e))
