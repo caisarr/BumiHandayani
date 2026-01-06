@@ -58,7 +58,7 @@ export default function POSPage() {
       try {
         const timestamp = new Date().getTime(); // Anti-cache
         const [resProd, resCont, resIss] = await Promise.all([
-          api.get(`/products?limit=100&_t=${timestamp}`),
+          api.get(`/products?limit=1000&_t=${timestamp}`),
           api.get(`/contacts?_t=${timestamp}`),
           api.get(`/issuers?_t=${timestamp}`),
         ]);
