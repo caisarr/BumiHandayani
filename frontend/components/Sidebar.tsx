@@ -18,6 +18,7 @@ import {
   FileText,
   CreditCard,
   Book,
+  Printer,
 } from "lucide-react";
 
 const menuItems = [
@@ -34,6 +35,7 @@ const menuItems = [
       { name: "Riwayat Transaksi", href: "/transactions", icon: ShoppingCart },
       { name: "Pembelian", href: "/purchases", icon: CreditCard },
       { name: "Stok Gudang", href: "/products", icon: Package },
+      { name: "Daftar Harga", href: "/pricelist", icon: Printer },
       { name: "Kontak", href: "/contacts", icon: Users },
     ],
   },

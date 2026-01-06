@@ -160,7 +160,7 @@ def read_root():
     return {"message": "Koperasi Backend is Running"}
 
 @app.get("/products")
-def get_products(limit: int = 100, search: Optional[str] = None):
+def get_products(limit: int = 1000, search: Optional[str] = None):
     try:
         query = supabase.table("products").select("*").order("name")
         if search: query = query.ilike("name", f"%{search}%")

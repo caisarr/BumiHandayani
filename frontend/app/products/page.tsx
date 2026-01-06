@@ -64,7 +64,7 @@ export default function ProductsPage() {
     try {
       const timestamp = new Date().getTime();
       const [resProd, resAcc] = await Promise.all([
-        api.get(`/products?_t=${timestamp}`),
+        api.get(`/products?limit=1000&_t=${timestamp}`),
         api.get(`/accounts?_t=${timestamp}`),
       ]);
       setProducts(resProd.data);
