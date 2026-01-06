@@ -19,6 +19,7 @@ import {
   CreditCard,
   Book,
   Printer,
+  Truck,
 } from "lucide-react";
 
 const menuItems = [
@@ -33,6 +34,7 @@ const menuItems = [
     category: "Operasional",
     items: [
       { name: "Riwayat Transaksi", href: "/transactions", icon: ShoppingCart },
+      { name: "Surat Jalan", href: "/delivery-notes", icon: Truck },
       { name: "Pembelian", href: "/purchases", icon: CreditCard },
       { name: "Stok Gudang", href: "/products", icon: Package },
       { name: "Daftar Harga", href: "/pricelist", icon: Printer },
