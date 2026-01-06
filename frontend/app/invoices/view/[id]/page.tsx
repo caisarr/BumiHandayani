@@ -1,9 +1,21 @@
 "use client";
 
-import { useState, useEffect, use } from "react";
+import { useState, useEffect, use, Fragment } from "react";
 import { api } from "@/lib/axios";
 import { ArrowLeft, Printer } from "lucide-react";
 import Link from "next/link";
+
+const CATEGORIES = [
+  "KARBOHIDRAT",
+  "BUMBU",
+  "SAYUR",
+  "PROTEIN",
+  "KEDELAI",
+  "BUAH",
+  "SNACK",
+  "OPERASIONAL",
+  "LAINNYA",
+];
 
 // Tipe Data
 type InvoiceDetail = {
@@ -29,7 +41,7 @@ type InvoiceDetail = {
     quantity: number;
     price: number;
     subtotal: number;
-    products?: { name: string; unit: string };
+    products?: { name: string; unit: string; category?: string };
     product_name_snapshot?: string;
     product_unit_snapshot?: string;
   }[];
@@ -72,6 +84,14 @@ export default function InvoiceViewPage({
     );
 
   const { header, items } = data;
+
+  // Group items by category
+  const groupedItems = items.reduce((acc, item) => {
+    const category = item.products?.category || "LAINNYA";
+    if (!acc[category]) acc[category] = [];
+    acc[category].push(item);
+    return acc;
+  }, {} as Record<string, typeof items>);
 
   return (
     <div className="min-h-screen bg-slate-100 font-sans text-slate-800 print:bg-white print:text-black">
@@ -189,34 +209,55 @@ export default function InvoiceViewPage({
                   </tr>
                 </thead>
                 <tbody>
-                  {items.map((item, idx) => (
-                    <tr
-                      key={idx}
-                      className="border-b border-slate-100 print:border-slate-300 break-inside-avoid"
-                    >
-                      <td className="py-3 px-2 align-middle">
-                        <div className="text-sm font-bold text-slate-900">
-                          {item.product_name_snapshot ||
-                            item.products?.name ||
-                            "Produk Terhapus"}
-                        </div>
-                      </td>
-                      <td className="py-3 px-2 text-center align-middle">
-                        <span className="font-bold text-slate-900">
-                          {item.quantity}
-                        </span>
-                        <span className="text-xs text-slate-500 ml-1">
-                          {item.product_unit_snapshot || item.products?.unit}
-                        </span>
-                      </td>
-                      <td className="py-3 px-2 text-right text-sm text-slate-600 align-middle">
-                        {item.price.toLocaleString("id-ID")}
-                      </td>
-                      <td className="py-3 px-2 text-right text-sm font-bold text-slate-900 align-middle">
-                        {item.subtotal.toLocaleString("id-ID")}
-                      </td>
-                    </tr>
-                  ))}
+                  {Object.entries(groupedItems)
+                    .sort(([a], [b]) => {
+                      const idxA = CATEGORIES.indexOf(a);
+                      const idxB = CATEGORIES.indexOf(b);
+                      return (
+                        (idxA === -1 ? 999 : idxA) - (idxB === -1 ? 999 : idxB)
+                      );
+                    })
+                    .map(([category, categoryItems]) => (
+                      <Fragment key={category}>
+                        <tr className="bg-slate-50 print:bg-slate-50/50 border-b border-slate-200">
+                          <td
+                            colSpan={4}
+                            className="py-2 px-2 font-bold text-xs text-slate-500 uppercase tracking-wider"
+                          >
+                            {category}
+                          </td>
+                        </tr>
+                        {categoryItems.map((item) => (
+                          <tr
+                            key={item.id}
+                            className="border-b border-slate-100 print:border-slate-300 break-inside-avoid"
+                          >
+                            <td className="py-3 px-2 align-middle">
+                              <div className="text-sm font-bold text-slate-900">
+                                {item.product_name_snapshot ||
+                                  item.products?.name ||
+                                  "Produk Terhapus"}
+                              </div>
+                            </td>
+                            <td className="py-3 px-2 text-center align-middle">
+                              <span className="font-bold text-slate-900">
+                                {item.quantity}
+                              </span>
+                              <span className="text-xs text-slate-500 ml-1">
+                                {item.product_unit_snapshot ||
+                                  item.products?.unit}
+                              </span>
+                            </td>
+                            <td className="py-3 px-2 text-right text-sm text-slate-600 align-middle">
+                              {item.price.toLocaleString("id-ID")}
+                            </td>
+                            <td className="py-3 px-2 text-right text-sm font-bold text-slate-900 align-middle">
+                              {item.subtotal.toLocaleString("id-ID")}
+                            </td>
+                          </tr>
+                        ))}
+                      </Fragment>
+                    ))}
                 </tbody>
               </table>
             </div>

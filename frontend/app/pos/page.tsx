@@ -23,10 +23,24 @@ type Product = {
   unit: string;
   price: number;
   stock: number;
+  category?: string;
 };
 type Contact = { id: number; name: string; address?: string; phone?: string };
 type Issuer = { id: number; name: string; address: string; phone: string };
 type CartItem = Product & { qty: number; subtotal: number };
+
+const CATEGORIES = [
+  "SEMUA",
+  "KARBOHIDRAT",
+  "BUMBU",
+  "SAYUR",
+  "PROTEIN",
+  "KEDELAI",
+  "BUAH",
+  "SNACK",
+  "OPERASIONAL",
+  "LAINNYA",
+];
 
 export default function POSPage() {
   const router = useRouter();
@@ -39,6 +53,7 @@ export default function POSPage() {
   // Selection State
   const [selectedContact, setSelectedContact] = useState<Contact | null>(null);
   const [selectedIssuer, setSelectedIssuer] = useState<Issuer | null>(null);
+  const [selectedCategory, setSelectedCategory] = useState("SEMUA");
 
   // Cart & Form
   const [cart, setCart] = useState<CartItem[]>([]);
@@ -114,6 +129,14 @@ export default function POSPage() {
 
   const grandTotal = cart.reduce((sum, item) => sum + item.subtotal, 0);
 
+  // --- GROUP CART BY CATEGORY ---
+  const groupedCart = cart.reduce((acc, item) => {
+    const category = item.category || "LAINNYA";
+    if (!acc[category]) acc[category] = [];
+    acc[category].push(item);
+    return acc;
+  }, {} as Record<string, CartItem[]>);
+
   // 3. Checkout
   const handleCheckout = async () => {
     if (!selectedContact) return alert("⚠️ Pilih Pelanggan dulu!");
@@ -170,34 +193,57 @@ export default function POSPage() {
       {/* --- KOLOM KIRI: KATALOG PRODUK --- */}
       <div className="flex-1 flex flex-col min-w-0">
         {/* Header Katalog */}
-        <div className="px-6 py-5 border-b border-slate-200 bg-white/50 backdrop-blur-sm flex justify-between items-center sticky top-0 z-10">
-          <div className="flex items-center gap-3">
-            <Link
-              href="/"
-              className="p-2 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-700 transition"
-            >
-              <ArrowLeft size={20} />
-            </Link>
-            <div>
-              <h1 className="text-xl font-bold text-slate-900">Kasir / POS</h1>
-              <p className="text-xs text-slate-500">
-                Pilih produk untuk ditambahkan
-              </p>
+        <div className="px-6 py-4 border-b border-slate-200 bg-white/90 backdrop-blur-sm sticky top-0 z-10 flex flex-col gap-4">
+          <div className="flex justify-between items-center w-full">
+            <div className="flex items-center gap-3">
+              <Link
+                href="/"
+                className="p-2 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-700 transition"
+              >
+                <ArrowLeft size={20} />
+              </Link>
+              <div>
+                <h1 className="text-xl font-bold text-slate-900">
+                  Kasir / POS
+                </h1>
+                <p className="text-xs text-slate-500">
+                  Pilih produk untuk ditambahkan
+                </p>
+              </div>
+            </div>
+
+            <div className="relative">
+              <Search
+                className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+                size={18}
+              />
+              <input
+                type="text"
+                placeholder="Cari nama barang..."
+                className="bg-white border border-slate-300 rounded-full pl-10 pr-4 py-2 w-64 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition shadow-sm"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+              />
             </div>
           </div>
 
-          <div className="relative">
-            <Search
-              className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
-              size={18}
-            />
-            <input
-              type="text"
-              placeholder="Cari nama barang..."
-              className="bg-white border border-slate-300 rounded-full pl-10 pr-4 py-2 w-64 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition shadow-sm"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-            />
+          {/* Category Tabs */}
+          <div className="overflow-x-auto pb-1 -mx-2 px-2 scrollbar-hide">
+            <div className="flex space-x-2">
+              {CATEGORIES.map((cat) => (
+                <button
+                  key={cat}
+                  onClick={() => setSelectedCategory(cat)}
+                  className={`px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition-all ${
+                    selectedCategory === cat
+                      ? "bg-slate-800 text-white shadow-md"
+                      : "bg-white text-slate-600 border border-slate-200 hover:bg-slate-100"
+                  }`}
+                >
+                  {cat}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
 
@@ -205,9 +251,15 @@ export default function POSPage() {
         <div className="flex-1 overflow-y-auto p-6 custom-scrollbar">
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 pb-20">
             {products
-              .filter((p) =>
-                p.name.toLowerCase().includes(search.toLowerCase())
-              )
+              .filter((p) => {
+                const matchesSearch = p.name
+                  .toLowerCase()
+                  .includes(search.toLowerCase());
+                const matchesCategory =
+                  selectedCategory === "SEMUA" ||
+                  (p.category || "LAINNYA") === selectedCategory;
+                return matchesSearch && matchesCategory;
+              })
               .map((p) => (
                 <div
                   key={p.id}
@@ -341,56 +393,71 @@ export default function POSPage() {
               <p className="text-sm font-medium">Keranjang Kosong</p>
             </div>
           ) : (
-            cart.map((item) => (
-              <div
-                key={item.id}
-                className="group flex justify-between items-center bg-white border border-slate-100 hover:border-blue-200 p-3 rounded-xl shadow-sm hover:shadow-md transition-all"
-              >
-                <div className="flex-1">
-                  <h4 className="font-bold text-sm text-slate-800 line-clamp-1">
-                    {item.name}
-                  </h4>
-                  <p className="text-xs text-slate-500 mt-0.5">
-                    @ Rp {item.price.toLocaleString()}
-                  </p>
-                </div>
-
-                <div className="flex items-center gap-3">
-                  {/* Qty Control */}
-                  <div className="flex items-center border border-slate-200 rounded-lg bg-slate-50 h-8">
-                    <button
-                      onClick={() => updateQty(item.id, item.qty - 1)}
-                      className="px-2 h-full text-slate-500 hover:text-blue-600 hover:bg-white rounded-l-lg transition"
-                    >
-                      -
-                    </button>
-                    <span className="px-2 text-xs font-bold w-8 text-center bg-white h-full flex items-center justify-center border-x border-slate-200">
-                      {item.qty}
-                    </span>
-                    <button
-                      onClick={() => updateQty(item.id, item.qty + 1)}
-                      className="px-2 h-full text-slate-500 hover:text-blue-600 hover:bg-white rounded-r-lg transition"
-                    >
-                      +
-                    </button>
+            Object.entries(groupedCart)
+              .sort(([a], [b]) => {
+                const idxA = CATEGORIES.indexOf(a);
+                const idxB = CATEGORIES.indexOf(b);
+                return (idxA === -1 ? 999 : idxA) - (idxB === -1 ? 999 : idxB);
+              })
+              .map(([category, items]) => (
+                <div key={category} className="mb-2">
+                  <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2 sticky top-0 bg-white/95 backdrop-blur-sm py-2 z-10 border-b border-slate-100">
+                    {category}
                   </div>
+                  <div className="space-y-3">
+                    {items.map((item) => (
+                      <div
+                        key={item.id}
+                        className="group flex justify-between items-center bg-white border border-slate-100 hover:border-blue-200 p-3 rounded-xl shadow-sm hover:shadow-md transition-all"
+                      >
+                        <div className="flex-1">
+                          <h4 className="font-bold text-sm text-slate-800 line-clamp-1">
+                            {item.name}
+                          </h4>
+                          <p className="text-xs text-slate-500 mt-0.5">
+                            @ Rp {item.price.toLocaleString()}
+                          </p>
+                        </div>
 
-                  {/* Subtotal */}
-                  <div className="text-right w-20">
-                    <p className="font-bold text-sm text-slate-800">
-                      Rp {item.subtotal.toLocaleString()}
-                    </p>
+                        <div className="flex items-center gap-3">
+                          {/* Qty Control */}
+                          <div className="flex items-center border border-slate-200 rounded-lg bg-slate-50 h-8">
+                            <button
+                              onClick={() => updateQty(item.id, item.qty - 1)}
+                              className="px-2 h-full text-slate-500 hover:text-blue-600 hover:bg-white rounded-l-lg transition"
+                            >
+                              -
+                            </button>
+                            <span className="px-2 text-xs font-bold w-8 text-center bg-white h-full flex items-center justify-center border-x border-slate-200">
+                              {item.qty}
+                            </span>
+                            <button
+                              onClick={() => updateQty(item.id, item.qty + 1)}
+                              className="px-2 h-full text-slate-500 hover:text-blue-600 hover:bg-white rounded-r-lg transition"
+                            >
+                              +
+                            </button>
+                          </div>
+
+                          {/* Subtotal */}
+                          <div className="text-right w-20">
+                            <p className="font-bold text-sm text-slate-800">
+                              Rp {item.subtotal.toLocaleString()}
+                            </p>
+                          </div>
+
+                          <button
+                            onClick={() => removeFromCart(item.id)}
+                            className="text-slate-300 hover:text-rose-500 p-1 rounded-md hover:bg-rose-50 transition"
+                          >
+                            <Trash2 size={16} />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
                   </div>
-
-                  <button
-                    onClick={() => removeFromCart(item.id)}
-                    className="text-slate-300 hover:text-rose-500 p-1 rounded-md hover:bg-rose-50 transition"
-                  >
-                    <Trash2 size={16} />
-                  </button>
                 </div>
-              </div>
-            ))
+              ))
           )}
         </div>
 
