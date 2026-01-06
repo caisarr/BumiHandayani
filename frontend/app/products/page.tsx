@@ -9,6 +9,7 @@ import {
   ClipboardList,
   Loader2,
   LayoutGrid,
+  Search,
 } from "lucide-react";
 
 // --- DAFTAR KATEGORI SESUAI SPREADSHEET ---
@@ -32,6 +33,7 @@ export default function ProductsPage() {
 
   // --- STATE BARU UNTUK FILTER KATEGORI ---
   const [selectedCategory, setSelectedCategory] = useState("SEMUA");
+  const [searchQuery, setSearchQuery] = useState("");
 
   // --- STATE MODALS & EDIT ---
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -87,11 +89,16 @@ export default function ProductsPage() {
     fetchData();
   }, []);
 
-  // --- FILTER PRODUK BERDASARKAN TAB YANG DIPILIH ---
-  const filteredProducts =
-    selectedCategory === "SEMUA"
-      ? products
-      : products.filter((p) => (p.category || "LAINNYA") === selectedCategory);
+  // --- FILTER PRODUK BERDASARKAN TAB YANG DIPILIH & PENCARIAN ---
+  const filteredProducts = products.filter((p) => {
+    const matchesCategory =
+      selectedCategory === "SEMUA" ||
+      (p.category || "LAINNYA") === selectedCategory;
+    const matchesSearch = (p.name || "")
+      .toLowerCase()
+      .includes(searchQuery.toLowerCase());
+    return matchesCategory && matchesSearch;
+  });
 
   const resetForm = () => {
     setFormData({
@@ -218,6 +225,21 @@ export default function ProductsPage() {
           >
             <Plus size={20} /> Tambah Produk
           </button>
+        </div>
+
+        {/* SEARCH BAR */}
+        <div className="relative mb-6">
+          <Search
+            className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+            size={20}
+          />
+          <input
+            type="text"
+            placeholder="Cari nama produk..."
+            className="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500 transition shadow-sm"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+          />
         </div>
 
         {/* --- TABS KATEGORI (SEPERTI SPREADSHEET) --- */}
