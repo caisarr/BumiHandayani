@@ -33,7 +33,7 @@ app.add_middleware(
 # KONSTANTA AKUN
 ACC_SALES = "4-1100"       # Pendapatan Penjualan
 ACC_COGS = "5-1100"        # HPP
-ACC_INVENTORY = "1-1900"   # Persediaan
+ACC_INVENTORY = "5-1100"   # Persediaan
 ACC_AR = "1-1999"          # Piutang Usaha
 # ... Konstanta Akun Lainnya ...
 ACC_STOCK_ADJUSTMENT = "8-1200" # Biaya Penyesuaian Stok (Pastikan akun ini dibuat di Chart of Accounts)
