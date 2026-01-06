@@ -242,9 +242,9 @@ export default function InvoiceViewPage({
                   Catatan:
                 </p>
                 <div className="text-xs text-slate-500 italic border-l-2 border-slate-200 pl-3">
-                  Invoice Maksimal diubah H+2 setelah tanggal pengiriman Harga
-                  Yang tercantum di Invoice belum termasuk Biaya Administrasi
-                  Bank.
+                  Invoice Maksimal diubah H+2 setelah tanggal pengiriman Total
+                  Harga Yang tercantum di Invoice belum termasuk Biaya
+                  Administrasi Bank.
                 </div>
               </div>
               <div className="text-center min-w-[150px]">
