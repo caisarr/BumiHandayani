@@ -242,16 +242,16 @@ export default function InvoiceViewPage({
                   Catatan:
                 </p>
                 <div className="text-xs text-slate-500 italic border-l-2 border-slate-200 pl-3">
-                  Barang yang sudah dibeli tidak dapat ditukar, kecuali rusak
-                  saat penerimaan. Harap simpan bukti ini sebagai garansi
-                  pembelian yang sah.
+                  Invoice Maksimal diubah H+2 setelah tanggal pengiriman Harga
+                  Yang tercantum di Invoice belum termasuk Biaya Administrasi
+                  Bank.
                 </div>
               </div>
               <div className="text-center min-w-[150px]">
-                <p className="text-xs text-slate-500 mb-16">Hormat Kami,</p>
+                <p className="text-xs text-slate-500 mb-16">Tanda Terima,</p>
                 <div className="border-b border-slate-800 pb-1">
                   <p className="text-sm font-bold text-slate-900">
-                    Admin Gudang
+                    Kepala Dapur
                   </p>
                 </div>
               </div>
