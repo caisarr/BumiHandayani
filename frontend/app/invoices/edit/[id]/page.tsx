@@ -393,13 +393,19 @@ export default function EditInvoicePage() {
                       <td className="py-2 text-center">
                         <input
                           type="number"
-                          className="w-16 text-center text-sm font-bold border border-slate-200 rounded"
-                          value={row.qty}
+                          step="any" // PENTING: Agar bisa input koma (desimal)
+                          min="0"
+                          placeholder="0"
+                          className="w-16 text-center text-sm font-bold border border-slate-200 rounded focus:ring-2 focus:ring-amber-500 outline-none"
+                          // UX JURNAL: Jika 0, tampilkan kosong agar bersih & mudah diketik ulang
+                          value={row.qty || ""}
+                          // UX JURNAL: Auto-select angka saat diklik agar tidak perlu hapus manual
+                          onFocus={(e) => e.target.select()}
                           onChange={(e) =>
                             updateRow(
                               idx,
                               "qty",
-                              parseFloat(e.target.value) || 0
+                              parseFloat(e.target.value) || 0 // Jika kosong dianggap 0
                             )
                           }
                         />
