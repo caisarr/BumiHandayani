@@ -12,6 +12,7 @@ import {
   CheckCircle,
   Loader2,
   Trash2, // <--- Pastikan ini ada
+  Search,
 } from "lucide-react";
 
 // Helper format Rupiah
@@ -30,6 +31,7 @@ export default function TransactionHistoryPage() {
   const [data, setData] = useState<any[]>([]);
   const [accounts, setAccounts] = useState<any[]>([]);
   const [loading, setLoading] = useState(true); // Default true
+  const [searchQuery, setSearchQuery] = useState("");
 
   // Modal Payment States
   const [isPayModalOpen, setIsPayModalOpen] = useState(false);
@@ -65,6 +67,7 @@ export default function TransactionHistoryPage() {
   };
 
   useEffect(() => {
+    setSearchQuery(""); // Reset pencarian saat ganti tab
     fetchData();
   }, [activeTab]);
 
@@ -122,6 +125,24 @@ export default function TransactionHistoryPage() {
     }
   };
 
+  // Filter Data berdasarkan Search Query
+  const filteredData = data.filter((item) => {
+    const query = searchQuery.toLowerCase();
+    const docNumber = (
+      item.invoice_number ||
+      item.purchase_number ||
+      ""
+    ).toLowerCase();
+    const contactName = (item.contacts?.name || "").toLowerCase();
+    const date = (item.transaction_date || "").toLowerCase();
+
+    return (
+      docNumber.includes(query) ||
+      contactName.includes(query) ||
+      date.includes(query)
+    );
+  });
+
   return (
     <div className="min-h-screen bg-slate-50 p-6 md:p-12 font-sans text-slate-800">
       <div className="max-w-6xl mx-auto">
@@ -140,28 +161,45 @@ export default function TransactionHistoryPage() {
           </div>
         </div>
 
-        {/* TABS SWITCHER */}
-        <div className="bg-white p-1.5 rounded-xl border border-slate-200 shadow-sm inline-flex mb-8">
-          <button
-            onClick={() => setActiveTab("invoices")}
-            className={`flex items-center gap-2 px-6 py-2.5 rounded-lg text-sm font-bold transition-all ${
-              activeTab === "invoices"
-                ? "bg-blue-600 text-white shadow-md"
-                : "text-slate-500 hover:bg-slate-50"
-            }`}
-          >
-            <FileText size={16} /> Penjualan
-          </button>
-          <button
-            onClick={() => setActiveTab("purchases")}
-            className={`flex items-center gap-2 px-6 py-2.5 rounded-lg text-sm font-bold transition-all ${
-              activeTab === "purchases"
-                ? "bg-emerald-600 text-white shadow-md"
-                : "text-slate-500 hover:bg-slate-50"
-            }`}
-          >
-            <ShoppingCart size={16} /> Pembelian
-          </button>
+        {/* CONTROLS: TABS & SEARCH */}
+        <div className="flex flex-col md:flex-row justify-between items-center gap-4 mb-8">
+          {/* TABS SWITCHER */}
+          <div className="bg-white p-1.5 rounded-xl border border-slate-200 shadow-sm inline-flex">
+            <button
+              onClick={() => setActiveTab("invoices")}
+              className={`flex items-center gap-2 px-6 py-2.5 rounded-lg text-sm font-bold transition-all ${
+                activeTab === "invoices"
+                  ? "bg-blue-600 text-white shadow-md"
+                  : "text-slate-500 hover:bg-slate-50"
+              }`}
+            >
+              <FileText size={16} /> Penjualan
+            </button>
+            <button
+              onClick={() => setActiveTab("purchases")}
+              className={`flex items-center gap-2 px-6 py-2.5 rounded-lg text-sm font-bold transition-all ${
+                activeTab === "purchases"
+                  ? "bg-emerald-600 text-white shadow-md"
+                  : "text-slate-500 hover:bg-slate-50"
+              }`}
+            >
+              <ShoppingCart size={16} /> Pembelian
+            </button>
+          </div>
+
+          {/* SEARCH INPUT */}
+          <div className="relative w-full md:w-72">
+            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+              <Search className="text-slate-400" size={18} />
+            </div>
+            <input
+              type="text"
+              placeholder="Cari No. Bukti, Nama..."
+              className="pl-10 pr-4 py-2.5 w-full rounded-xl border border-slate-200 focus:ring-2 focus:ring-blue-500 outline-none transition bg-white shadow-sm"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+            />
+          </div>
         </div>
 
         {/* DATA TABLE */}
@@ -205,8 +243,15 @@ export default function TransactionHistoryPage() {
                       Belum ada transaksi.
                     </td>
                   </tr>
+                ) : filteredData.length === 0 ? (
+                  <tr>
+                    <td colSpan={6} className="p-20 text-center text-slate-400">
+                      Tidak ada data yang cocok dengan pencarian "{searchQuery}
+                      ".
+                    </td>
+                  </tr>
                 ) : (
-                  data.map((item) => (
+                  filteredData.map((item) => (
                     <tr
                       key={item.id}
                       className="hover:bg-blue-50/30 transition"
