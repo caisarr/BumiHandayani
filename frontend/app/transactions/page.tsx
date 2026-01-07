@@ -10,7 +10,8 @@ import {
   Edit,
   Wallet,
   CheckCircle,
-  Loader2, // Icon Loading
+  Loader2,
+  Trash2, // <--- Pastikan ini ada
 } from "lucide-react";
 
 // Helper format Rupiah
@@ -97,6 +98,27 @@ export default function TransactionHistoryPage() {
       );
     } finally {
       setProcessingPay(false);
+    }
+  };
+  const handleDelete = async (id: number) => {
+    if (
+      !confirm(
+        "⚠️ PERINGATAN: Apakah Anda yakin ingin menghapus invoice ini secara permanen? Data yang dihapus tidak bisa dikembalikan."
+      )
+    ) {
+      return;
+    }
+
+    try {
+      setLoading(true); // Tampilkan loading sebentar
+      await api.delete(`/invoices/${id}`);
+      alert("✅ Invoice berhasil dihapus!");
+      fetchData(); // Refresh tabel
+    } catch (error: any) {
+      alert(
+        `❌ Gagal menghapus: ${error.response?.data?.detail || "Error sistem"}`
+      );
+      setLoading(false); // Kembalikan loading ke false jika gagal
     }
   };
 
@@ -251,6 +273,15 @@ export default function TransactionHistoryPage() {
                             >
                               <Eye size={18} />
                             </Link>
+
+                            {/* --- TOMBOL DELETE BARU --- */}
+                            <button
+                              onClick={() => handleDelete(item.id)}
+                              className="bg-rose-100 text-rose-600 p-2 rounded-lg hover:bg-rose-200 transition"
+                              title="Hapus Invoice"
+                            >
+                              <Trash2 size={18} />
+                            </button>
                           </>
                         )}
                       </td>

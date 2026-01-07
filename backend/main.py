@@ -425,6 +425,35 @@ def update_invoice(invoice_id: int, payload: InvoiceCreateSchema):
         logger.error(f"Update Error: {e}")
         raise HTTPException(500, str(e))
     
+@app.delete("/invoices/{invoice_id}")
+def delete_invoice(invoice_id: int):
+    try:
+        # 1. Cek apakah invoice ada
+        existing = supabase.table("invoices").select("id").eq("id", invoice_id).execute()
+        if not existing.data:
+            raise HTTPException(404, "Invoice tidak ditemukan")
+
+        # 2. Hapus Item Barang (invoice_items)
+        supabase.table("invoice_items").delete().eq("invoice_id", invoice_id).execute()
+
+        # 3. Hapus Jurnal Terkait (Misal jurnal pelunasan)
+        # Cari jurnal yang referensinya adalah ID invoice ini
+        journals = supabase.table("journal_entries").select("id").eq("reference_id", invoice_id).execute().data
+        for j in journals:
+            # Hapus baris jurnal (debit/kredit)
+            supabase.table("journal_lines").delete().eq("journal_id", j['id']).execute()
+            # Hapus header jurnal
+            supabase.table("journal_entries").delete().eq("id", j['id']).execute()
+
+        # 4. Hapus Header Invoice
+        res = supabase.table("invoices").delete().eq("id", invoice_id).execute()
+        
+        return {"status": "success", "message": "Invoice dan data terkait berhasil dihapus"}
+        
+    except Exception as e:
+        logger.error(f"Delete Invoice Error: {e}")
+        raise HTTPException(500, str(e))
+    
 @app.post("/invoices/{invoice_id}/pay")
 def pay_invoice(invoice_id: int, payload: PaymentSchema):
     try:
