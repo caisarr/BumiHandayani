@@ -57,6 +57,30 @@ export default function POSPage() {
 
   // Cart & Form
   const [cart, setCart] = useState<CartItem[]>([]);
+  // TAMBAHAN: State untuk menandai apakah load dari localstorage sudah selesai
+  const [isCartLoaded, setIsCartLoaded] = useState(false);
+
+  // TAMBAHAN 1: Load data dari LocalStorage saat pertama kali buka
+  useEffect(() => {
+    const savedCart = localStorage.getItem("pos_cart");
+    if (savedCart) {
+      try {
+        setCart(JSON.parse(savedCart));
+      } catch (err) {
+        console.error("Gagal load cart:", err);
+      }
+    }
+    setIsCartLoaded(true); // Tandai bahwa proses load selesai
+  }, []);
+
+  // TAMBAHAN 2: Simpan ke LocalStorage setiap kali keranjang berubah
+  useEffect(() => {
+    // Hanya simpan jika proses load awal sudah selesai (agar tidak menimpa data tersimpan dengan array kosong)
+    if (isCartLoaded) {
+      localStorage.setItem("pos_cart", JSON.stringify(cart));
+    }
+  }, [cart, isCartLoaded]);
+
   const [search, setSearch] = useState("");
   const [invDate, setInvDate] = useState(
     new Date().toISOString().split("T")[0]
@@ -166,6 +190,10 @@ export default function POSPage() {
     try {
       const res = await api.post("/invoices", payload);
       alert("✅ Transaksi Berhasil!");
+      // TAMBAHAN: Bersihkan LocalStorage setelah sukses
+      localStorage.removeItem("pos_cart");
+      setCart([]); // Kosongkan state keranjang
+
       router.push(`/invoices/view/${res.data.invoice_id}`);
     } catch (error: any) {
       alert(`Gagal: ${error.response?.data?.detail || "Error sistem"}`);
