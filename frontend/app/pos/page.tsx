@@ -114,8 +114,13 @@ export default function POSPage() {
     }
   };
 
+  // 1. Update fungsi updateQty (sekitar baris 118)
+  // Hapus validasi ketat yang memblokir angka 0, agar user bisa menghapus angka di input.
   const updateQty = (id: number, qty: number) => {
-    if (qty < 1) return;
+    // Kita izinkan 0 masuk ke state sementara untuk keperluan editing (agar input bisa kosong)
+    // Validasi negatif tetap ada
+    if (qty < 0) return;
+
     setCart(
       cart.map((c) =>
         c.id === id ? { ...c, qty, subtotal: qty * c.price } : c
@@ -429,21 +434,22 @@ export default function POSPage() {
                               -
                             </button>
 
-                            {/* PERUBAHAN DI SINI: Ganti span dengan input */}
                             <input
                               type="number"
-                              min="1"
-                              value={item.qty}
+                              min="0"
+                              step="any"
+                              // JURNAL STYLE: Jika 0, tampilkan string kosong agar placeholder terlihat bersih
+                              value={item.qty || ""}
+                              placeholder="0"
+                              // JURNAL STYLE: Auto-select saat diklik/fokus agar tidak perlu hapus manual
+                              onFocus={(e) => e.target.select()}
                               onChange={(e) => {
-                                const val = parseInt(e.target.value);
-                                // Hanya update jika angka valid dan > 0
-                                if (!isNaN(val) && val > 0) {
-                                  updateQty(item.id, val);
-                                }
+                                // JURNAL STYLE: Jika kosong/NaN, anggap 0.
+                                const val = parseFloat(e.target.value) || 0;
+                                updateQty(item.id, val);
                               }}
-                              className="w-12 text-center text-xs font-bold text-slate-800 outline-none bg-white h-full border-x border-slate-200 focus:bg-blue-50 focus:text-blue-700 transition-colors [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                              className="w-14 text-center text-xs font-bold text-slate-800 outline-none bg-white h-full border-x border-slate-200 focus:bg-blue-50 focus:text-blue-700 transition-colors [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none placeholder:text-slate-300"
                             />
-                            {/* AKHIR PERUBAHAN */}
 
                             <button
                               onClick={() => updateQty(item.id, item.qty + 1)}

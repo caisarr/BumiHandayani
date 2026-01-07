@@ -109,7 +109,7 @@ class ContactCreate(BaseModel):
 
 class InvoiceItem(BaseModel):
     product_id: int
-    qty: int
+    qty: float
     price: float
 
 class InvoicePayload(BaseModel):
@@ -355,79 +355,76 @@ def create_invoice(invoice: InvoiceCreateSchema):
 def get_invoice_detail(id: int):
     try:
         header = supabase.table("invoices").select("*, contacts(name, address, phone)").eq("id", id).single().execute()
-        items = supabase.table("invoice_items").select("*, products(name, unit)").eq("invoice_id", id).execute()
+        
+        # PERBAIKAN DI SINI:
+        # Tambahkan 'category' di dalam products(...) agar frontend bisa grouping
+        items = supabase.table("invoice_items").select("*, products(name, unit, category)").eq("invoice_id", id).execute()
+        
         return {"header": header.data, "items": items.data}
-    except: raise HTTPException(404, "Invoice tidak ditemukan")
+    except Exception as e: 
+        raise HTTPException(404, f"Invoice tidak ditemukan: {str(e)}")
 
 @app.put("/invoices/{invoice_id}")
 def update_invoice(invoice_id: int, payload: InvoiceCreateSchema):
     try:
-        # 1. Validasi
+        # 1. Validasi Invoice Ada
         old_items = supabase.table("invoice_items").select("*").eq("invoice_id", invoice_id).execute().data
         if not old_items: raise HTTPException(404, "Invoice tidak ditemukan")
 
-        # 2. Revert Stock Lama
-        for old in old_items:
-            curr = supabase.table("products").select("stock").eq("id", old['product_id']).single().execute()
-            if curr.data:
-                restored = float(Decimal(str(curr.data['stock'])) + Decimal(str(old['quantity'])))
-                supabase.table("products").update({"stock": restored}).eq("id", old['product_id']).execute()
+        # [DIHAPUS] Bagian Revert Stock Lama
+        # [DIHAPUS] Bagian Hapus Jurnal Lama
 
-        # 3. FULL RESET JURNAL & ITEM
-        all_journals = supabase.table("journal_entries").select("id").eq("reference_id", invoice_id).execute().data
-        for j in all_journals:
-            supabase.table("journal_lines").delete().eq("journal_id", j['id']).execute()
-            supabase.table("journal_entries").delete().eq("id", j['id']).execute()
+        # 2. Reset Items (Hanya hapus item agar bisa diganti yang baru)
         supabase.table("invoice_items").delete().eq("invoice_id", invoice_id).execute()
 
-        # 4. Insert Baru
-        total_cogs, total_sales, items_payload = 0, 0, []
+        # 3. Insert Item Baru (TANPA update stok & TANPA hitung COGS)
+        total_sales = 0
+        items_payload = []
+        
         for item in payload.items:
-            prod = supabase.table("products").select("*").eq("id", item.product_id).single().execute().data
+            # Ambil info produk untuk snapshot nama & unit
+            prod = supabase.table("products").select("name, unit").eq("id", item.product_id).single().execute().data
             if not prod: continue
             
             qty = item.quantity
-            current_stock = prod['stock']
-            if current_stock < qty: raise HTTPException(400, f"Stok {prod['name']} kurang.")
-            
-            new_stock = current_stock - qty
-            supabase.table("products").update({"stock": new_stock}).eq("id", item.product_id).execute()
-            
             subtotal = qty * item.price
             total_sales += subtotal
-            total_cogs += (qty * prod['cost_price'])
+            
+            # Siapkan data item
             items_payload.append({
-                "invoice_id": invoice_id, "product_id": item.product_id, "product_name_snapshot": prod['name'],
-                "product_unit_snapshot": prod['unit'], "price_snapshot": item.price, "quantity": qty, 
-                "price": item.price, "subtotal": subtotal
+                "invoice_id": invoice_id,
+                "product_id": item.product_id,
+                "product_name_snapshot": prod['name'],
+                "product_unit_snapshot": prod['unit'],
+                "quantity": qty,
+                "price": item.price,
+                "subtotal": subtotal
             })
-        if items_payload: supabase.table("invoice_items").insert(items_payload).execute()
 
-        # 5. Update Header & Reset Status
+        # Simpan item baru
+        if items_payload:
+            supabase.table("invoice_items").insert(items_payload).execute()
+
+        # 4. Update Header Invoice (Total & Info Kontak)
+        # Status dikembalikan ke Unpaid atau dibiarkan? 
+        # Biasanya jika direvisi nominalnya, status perlu dicek, tapi aman diset default Unpaid/sesuai input.
         supabase.table("invoices").update({
-            "contact_id": payload.contact_id, "transaction_date": payload.transaction_date, "total_amount": total_sales,
-            "status": "Unpaid", "issuer_name": payload.issuer_name, "issuer_address": payload.issuer_address, 
+            "contact_id": payload.contact_id,
+            "transaction_date": payload.transaction_date,
+            "total_amount": total_sales,
+            "issuer_name": payload.issuer_name,
+            "issuer_address": payload.issuer_address,
             "issuer_phone": payload.issuer_phone
         }).eq("id", invoice_id).execute()
 
-        # 6. Jurnal Baru
-        je = {"transaction_date": payload.transaction_date, "description": f"Revisi Inv #{payload.invoice_number}", "entry_type": "SALES", "reference_id": invoice_id}
-        res_j = supabase.table("journal_entries").insert(je).execute()
-        if res_j.data:
-            jid = res_j.data[0]['id']
-            lines = [
-                {"journal_id": jid, "account_code": ACC_AR, "debit_amount": total_sales, "credit_amount": 0},
-                {"journal_id": jid, "account_code": ACC_SALES, "debit_amount": 0, "credit_amount": total_sales},
-                {"journal_id": jid, "account_code": ACC_COGS, "debit_amount": total_cogs, "credit_amount": 0},
-                {"journal_id": jid, "account_code": ACC_INVENTORY, "debit_amount": 0, "credit_amount": total_cogs}
-            ]
-            supabase.table("journal_lines").insert(lines).execute()
+        # [DIHAPUS] Bagian Jurnal Baru (Journal Entries & Lines)
+
+        return {"status": "success", "message": "Revisi berhasil disimpan (Tanpa Jurnal)."}
         
-        return {"status": "success", "message": "Revisi berhasil. Status kembali ke Unpaid."}
     except Exception as e:
         logger.error(f"Update Error: {e}")
         raise HTTPException(500, str(e))
-
+    
 @app.post("/invoices/{invoice_id}/pay")
 def pay_invoice(invoice_id: int, payload: PaymentSchema):
     try:
