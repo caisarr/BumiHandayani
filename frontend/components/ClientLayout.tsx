@@ -37,7 +37,7 @@ export default function ClientLayout({ children }: { children: ReactNode }) {
               className={`flex flex-col min-h-screen md:ml-[var(--sidebar-width)] ml-0 transition-[margin] duration-300`}
             >
               {/* MOBILE HEADER: Hanya muncul di layar kecil (md:hidden) */}
-              <div className="md:hidden flex items-center justify-between p-4 bg-white border-b border-slate-200 sticky top-0 z-20 shadow-sm">
+              <div className="md:hidden print:hidden flex items-center justify-between p-4 bg-white border-b border-slate-200 sticky top-0 z-20 shadow-sm">
                 <div className="flex items-center gap-3">
                   <button
                     onClick={() => setMobileMenuOpen(true)}
@@ -45,7 +45,9 @@ export default function ClientLayout({ children }: { children: ReactNode }) {
                   >
                     <Menu size={24} />
                   </button>
-                  <span className="font-bold text-slate-800">Koperasi TB</span>
+                  <span className="font-bold text-slate-800">
+                    Koperasi Trisakti Bhakti
+                  </span>
                 </div>
               </div>
 
