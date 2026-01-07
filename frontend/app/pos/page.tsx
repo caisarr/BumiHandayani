@@ -428,9 +428,23 @@ export default function POSPage() {
                             >
                               -
                             </button>
-                            <span className="px-2 text-xs font-bold w-8 text-center bg-white h-full flex items-center justify-center border-x border-slate-200">
-                              {item.qty}
-                            </span>
+
+                            {/* PERUBAHAN DI SINI: Ganti span dengan input */}
+                            <input
+                              type="number"
+                              min="1"
+                              value={item.qty}
+                              onChange={(e) => {
+                                const val = parseInt(e.target.value);
+                                // Hanya update jika angka valid dan > 0
+                                if (!isNaN(val) && val > 0) {
+                                  updateQty(item.id, val);
+                                }
+                              }}
+                              className="w-12 text-center text-xs font-bold text-slate-800 outline-none bg-white h-full border-x border-slate-200 focus:bg-blue-50 focus:text-blue-700 transition-colors [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                            />
+                            {/* AKHIR PERUBAHAN */}
+
                             <button
                               onClick={() => updateQty(item.id, item.qty + 1)}
                               className="px-2 h-full text-slate-500 hover:text-blue-600 hover:bg-white rounded-r-lg transition"
