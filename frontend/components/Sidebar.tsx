@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation"; // Import useRouter
+import { usePathname, useRouter } from "next/navigation";
 import { useState, useEffect } from "react";
 import {
   LayoutDashboard,
@@ -14,12 +14,12 @@ import {
   LogOut,
   ChevronLeft,
   ChevronRight,
-  Settings,
   FileText,
   CreditCard,
   Book,
   Printer,
   Truck,
+  X, // Tambah icon X untuk close di mobile
 } from "lucide-react";
 
 const menuItems = [
@@ -57,9 +57,15 @@ const menuItems = [
   },
 ];
 
-export default function Sidebar() {
+// Definisikan tipe props
+interface SidebarProps {
+  mobileOpen: boolean;
+  setMobileOpen: (open: boolean) => void;
+}
+
+export default function Sidebar({ mobileOpen, setMobileOpen }: SidebarProps) {
   const pathname = usePathname();
-  const router = useRouter(); // Initialize Router
+  const router = useRouter();
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [isMounted, setIsMounted] = useState(false);
 
@@ -72,20 +78,21 @@ export default function Sidebar() {
     setIsMounted(true);
   }, []);
 
+  // Tutup sidebar mobile saat pindah halaman
+  useEffect(() => {
+    setMobileOpen(false);
+  }, [pathname, setMobileOpen]);
+
   const toggleSidebar = () => {
     const newState = !isCollapsed;
     setIsCollapsed(newState);
     localStorage.setItem("sidebarCollapsed", JSON.stringify(newState));
   };
 
-  // --- LOGOUT FUNCTION ---
   const handleLogout = () => {
     if (confirm("Apakah Anda yakin ingin keluar?")) {
-      // 1. Hapus Sesi
       localStorage.removeItem("token");
       localStorage.removeItem("user");
-
-      // 2. Redirect ke Login
       router.push("/login");
     }
   };
@@ -94,10 +101,28 @@ export default function Sidebar() {
 
   return (
     <>
+      {/* OVERLAY GELAP UNTUK MOBILE */}
+      {mobileOpen && (
+        <div
+          className="fixed inset-0 z-30 bg-black/50 md:hidden backdrop-blur-sm transition-opacity"
+          onClick={() => setMobileOpen(false)}
+        />
+      )}
+
       <aside
-        className={`fixed left-0 top-0 z-40 h-screen bg-[#0d1117] text-slate-300 border-r border-slate-800 transition-all duration-300 ease-in-out flex flex-col print:hidden ${
-          isCollapsed ? "w-[72px]" : "w-[240px]"
-        }`}
+        className={`fixed left-0 top-0 z-40 h-screen bg-[#0d1117] text-slate-300 border-r border-slate-800 flex flex-col print:hidden 
+        transition-transform duration-300 ease-in-out
+        ${
+          /* Logic Lebar Desktop */ isCollapsed ? "md:w-[72px]" : "md:w-[240px]"
+        }
+        ${
+          /* Logic Lebar Mobile (Selalu Full width sidebar di mobile) */ "w-[240px]"
+        }
+        ${
+          /* Logic Responsif: Sembunyi di mobile (-translate-x-full) kecuali dibuka, Selalu muncul di Desktop (md:translate-x-0) */
+          mobileOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0"
+        }
+        `}
       >
         {/* HEADER */}
         <div
@@ -105,7 +130,7 @@ export default function Sidebar() {
             isCollapsed ? "justify-center px-0" : "justify-between px-4"
           }`}
         >
-          {!isCollapsed && (
+          {(!isCollapsed || mobileOpen) && (
             <div className="flex items-center gap-3 overflow-hidden">
               <div className="w-8 h-8 bg-blue-600 rounded-full flex items-center justify-center text-white font-bold shadow-lg shadow-blue-900/20 shrink-0">
                 K
@@ -120,9 +145,11 @@ export default function Sidebar() {
               </div>
             </div>
           )}
+
+          {/* Tombol Collapse Desktop */}
           <button
             onClick={toggleSidebar}
-            className={`p-1.5 rounded-md hover:bg-slate-800 text-slate-400 hover:text-white transition flex items-center justify-center ${
+            className={`hidden md:flex p-1.5 rounded-md hover:bg-slate-800 text-slate-400 hover:text-white transition items-center justify-center ${
               isCollapsed ? "w-full h-full" : ""
             }`}
           >
@@ -132,13 +159,21 @@ export default function Sidebar() {
               <ChevronLeft size={20} />
             )}
           </button>
+
+          {/* Tombol Close Mobile */}
+          <button
+            onClick={() => setMobileOpen(false)}
+            className="md:hidden p-1.5 rounded-md hover:bg-slate-800 text-slate-400 hover:text-white transition"
+          >
+            <X size={20} />
+          </button>
         </div>
 
         {/* MENU */}
         <nav className="flex-1 overflow-y-auto py-4 space-y-6 custom-scrollbar">
           {menuItems.map((group, idx) => (
             <div key={idx} className="px-3">
-              {!isCollapsed ? (
+              {!isCollapsed || mobileOpen ? (
                 <p className="px-3 mb-2 text-[11px] font-bold text-slate-500 uppercase tracking-wider animate-in fade-in duration-300">
                   {group.category}
                 </p>
@@ -159,11 +194,15 @@ export default function Sidebar() {
                               ? "bg-[#1f6feb]/10 text-[#58a6ff] font-medium border-l-2 border-[#1f6feb]"
                               : "text-slate-400 hover:text-slate-100 hover:bg-slate-800"
                           } 
-                          ${isCollapsed ? "justify-center px-0 py-3" : ""}
+                          ${
+                            isCollapsed && !mobileOpen
+                              ? "justify-center px-0 py-3"
+                              : ""
+                          }
                         `}
                       >
                         <item.icon
-                          size={isCollapsed ? 20 : 18}
+                          size={isCollapsed && !mobileOpen ? 20 : 18}
                           className={`${
                             isActive
                               ? "text-[#58a6ff]"
@@ -171,12 +210,13 @@ export default function Sidebar() {
                           }`}
                         />
 
-                        {!isCollapsed && (
+                        {(!isCollapsed || mobileOpen) && (
                           <span className="truncate">{item.name}</span>
                         )}
 
-                        {isCollapsed && (
-                          <div className="absolute left-16 bg-slate-800 text-white text-xs px-2 py-1.5 rounded opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity z-50 whitespace-nowrap border border-slate-700 shadow-xl">
+                        {/* Tooltip hanya muncul di Desktop saat collapsed */}
+                        {isCollapsed && !mobileOpen && (
+                          <div className="hidden md:block absolute left-16 bg-slate-800 text-white text-xs px-2 py-1.5 rounded opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity z-50 whitespace-nowrap border border-slate-700 shadow-xl">
                             {item.name}
                           </div>
                         )}
@@ -191,10 +231,10 @@ export default function Sidebar() {
 
         {/* FOOTER (LOGOUT) */}
         <div className="p-3 border-t border-slate-800">
-          {!isCollapsed ? (
+          {!isCollapsed || mobileOpen ? (
             <div className="flex flex-col gap-1 animate-in fade-in">
               <button
-                onClick={handleLogout} // <-- Attach Logout Here
+                onClick={handleLogout}
                 className="flex items-center gap-3 w-full px-3 py-2 text-sm text-slate-400 hover:text-red-400 hover:bg-red-900/20 rounded-md transition"
               >
                 <LogOut size={16} />
@@ -204,7 +244,7 @@ export default function Sidebar() {
           ) : (
             <div className="flex justify-center">
               <button
-                onClick={handleLogout} // <-- Attach Logout Here
+                onClick={handleLogout}
                 title="Keluar"
                 className="p-2 text-slate-400 hover:text-red-400 hover:bg-red-900/20 rounded-md"
               >
@@ -217,6 +257,7 @@ export default function Sidebar() {
 
       <style jsx global>{`
         :root {
+          /* Variable lebar sidebar hanya berlaku di Desktop (md) */
           --sidebar-width: ${isCollapsed ? "72px" : "240px"};
         }
       `}</style>
