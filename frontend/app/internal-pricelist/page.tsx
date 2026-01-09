@@ -94,7 +94,7 @@ export default function InternalPricelistPage() {
             </span>
           </div>
           <h1 className="text-2xl font-black tracking-wider uppercase mb-1">
-            MASTER DATA HARGA & MODAL
+            Data Harga Beli dan Harga Jual Barang
           </h1>
           <p className="text-sm text-slate-500 mt-2 italic">
             Per Tanggal: {lastUpdated}
