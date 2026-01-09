@@ -40,7 +40,7 @@ const menuItems = [
       { name: "Stok Gudang", href: "/products", icon: Package },
       { name: "Daftar Harga", href: "/pricelist", icon: Printer },
       {
-        name: "Master Harga (Internal)",
+        name: "Harga dan Modal",
         href: "/internal-pricelist",
         icon: ShieldCheck,
       },
