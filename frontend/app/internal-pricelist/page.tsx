@@ -90,11 +90,11 @@ export default function InternalPricelistPage() {
         <div className="text-center border-b-4 border-double border-slate-800 pb-4 mb-8">
           <div className="flex items-center justify-center gap-2 mb-2 text-red-600 print:text-black">
             <span className="font-bold uppercase tracking-widest text-xs border border-red-600 px-2 py-0.5 rounded print:border-black">
-              Koperasi Trisakti Bhakti Nusantara
+              Koperasi Triakti Bhakti Nusantara
             </span>
           </div>
           <h1 className="text-2xl font-black tracking-wider uppercase mb-1">
-            DATA HARGA & MODAL
+            MASTER DATA HARGA & MODAL
           </h1>
           <p className="text-sm text-slate-500 mt-2 italic">
             Per Tanggal: {lastUpdated}
@@ -136,9 +136,7 @@ export default function InternalPricelistPage() {
                           <th className="py-1 px-1 font-bold text-center w-16">
                             Satuan
                           </th>
-                          <th className="py-1 px-1 font-bold text-center w-16">
-                            Stok
-                          </th>
+                          {/* KOLOM STOK DIHAPUS DARI SINI */}
                           <th className="py-1 px-1 font-bold text-right w-24 bg-red-50 print:bg-transparent">
                             HPP (Beli)
                           </th>
@@ -173,9 +171,7 @@ export default function InternalPricelistPage() {
                               <td className="py-1.5 px-1 text-center text-slate-600 uppercase">
                                 {item.unit}
                               </td>
-                              <td className="py-1.5 px-1 text-center font-mono">
-                                {item.stock}
-                              </td>
+                              {/* DATA STOK DIHAPUS DARI SINI */}
 
                               {/* KOLOM HARGA BELI */}
                               <td className="py-1.5 px-1 text-right font-mono text-red-700 bg-red-50/50 print:bg-transparent">
