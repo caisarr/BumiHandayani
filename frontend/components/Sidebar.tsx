@@ -19,6 +19,7 @@ import {
   Book,
   Printer,
   Truck,
+  ShieldCheck,
   X, // Tambah icon X untuk close di mobile
 } from "lucide-react";
 
@@ -38,6 +39,11 @@ const menuItems = [
       { name: "Pembelian", href: "/purchases", icon: CreditCard },
       { name: "Stok Gudang", href: "/products", icon: Package },
       { name: "Daftar Harga", href: "/pricelist", icon: Printer },
+      {
+        name: "Master Harga (Internal)",
+        href: "/internal-pricelist",
+        icon: ShieldCheck,
+      },
       { name: "Kontak", href: "/contacts", icon: Users },
     ],
   },
