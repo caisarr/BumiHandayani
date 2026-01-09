@@ -87,10 +87,11 @@ export default function InternalPricelistPage() {
       {/* --- KERTAS LAPORAN --- */}
       <div className="max-w-[210mm] mx-auto bg-white p-8 shadow-sm border border-slate-200 print:shadow-none print:border-none print:p-0 print:w-full">
         {/* HEADER KOP KHUSUS INTERNAL */}
+
         <div className="text-center border-b-4 border-double border-slate-800 pb-4 mb-8">
           <div className="flex items-center justify-center gap-2 mb-2 text-red-600 print:text-black">
             <span className="font-bold uppercase tracking-widest text-xs border border-red-600 px-2 py-0.5 rounded print:border-black">
-              Koperasi Triakti Bhakti Nusantara
+              Koperasi Trisakti Bhakti Nusantara
             </span>
           </div>
           <h1 className="text-2xl font-black tracking-wider uppercase mb-1">
