@@ -19,6 +19,7 @@ import {
   Book,
   Printer,
   Truck,
+  LayoutList, // Icon untuk Rekap Dapur
   ShieldCheck,
   X, // Tambah icon X untuk close di mobile
 } from "lucide-react";
@@ -35,6 +36,7 @@ const menuItems = [
     category: "Operasional",
     items: [
       { name: "Riwayat Transaksi", href: "/transactions", icon: ShoppingCart },
+      { name: "Rekap Per Dapur", href: "/invoices/grouped", icon: LayoutList }, // <--- MENU BARU
       { name: "Surat Jalan", href: "/delivery-notes", icon: Truck },
       { name: "Pembelian", href: "/purchases", icon: CreditCard },
       { name: "Stok Gudang", href: "/products", icon: Package },
