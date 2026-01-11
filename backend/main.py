@@ -776,9 +776,21 @@ def get_ledger(account_code: str, start_date: str, end_date: str):
     except Exception as e: raise HTTPException(500, str(e))
 
 @app.get("/journal")
-def get_journal_list(limit: int = 100):
-    try: return supabase.table("journal_entries").select("*, journal_lines(*)").order("transaction_date", desc=True).limit(limit).execute().data
-    except: return []
+def get_journal_list(start_date: str, end_date: str):
+    try:
+        # GANTI "desc=True" MENJADI "desc=False" agar urut dari tanggal awal
+        # Tambahkan .order("id", desc=False) agar transaksi di hari yg sama tetap urut sesuai input
+        res = supabase.table("journal_entries")\
+            .select("*, journal_lines(*)")\
+            .gte("transaction_date", start_date)\
+            .lte("transaction_date", end_date)\
+            .order("transaction_date", desc=False)\
+            .order("id", desc=False)\
+            .execute()
+        return res.data
+    except Exception as e:
+        logger.error(f"Journal Error: {e}")
+        return []
 
 @app.get("/trial-balance")
 def get_trial_balance(end_date: str):
