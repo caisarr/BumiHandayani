@@ -11,10 +11,11 @@ import {
   Plus,
   Minus,
   Store,
+  RefreshCcw, // Tambah icon refresh untuk reload data jika macet
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-// Pastikan SearchableSelect sudah ada
+// Pastikan komponen ini ada
 import SearchableSelect from "@/components/SearchableSelect";
 
 // --- TIPE DATA ---
@@ -92,34 +93,39 @@ export default function POSPage() {
   const [initialLoading, setInitialLoading] = useState(true);
 
   // 1. Fetch Data
-  useEffect(() => {
-    const fetchData = async () => {
-      setInitialLoading(true);
-      try {
-        const timestamp = new Date().getTime(); // Anti-cache
-        const [resProd, resCont, resIss] = await Promise.all([
-          api.get(`/products?limit=1000&_t=${timestamp}`),
-          api.get(`/contacts?_t=${timestamp}`),
-          api.get(`/issuers?_t=${timestamp}`),
-        ]);
-        setProducts(resProd.data);
-        setContacts(resCont.data);
-        setIssuers(resIss.data);
+  const fetchData = async () => {
+    // setInitialLoading(true); // Jangan set loading true jika refresh manual agar tidak kedip
+    try {
+      const timestamp = new Date().getTime(); // Anti-cache
+      const [resProd, resCont, resIss] = await Promise.all([
+        api.get(`/products?limit=1000&_t=${timestamp}`),
+        api.get(`/contacts?_t=${timestamp}`),
+        api.get(`/issuers?_t=${timestamp}`),
+      ]);
+      setProducts(resProd.data);
+      setContacts(resCont.data);
+      setIssuers(resIss.data);
 
-        if (resIss.data.length > 0) {
-          setSelectedIssuerId(resIss.data[0].id);
-        }
+      // Auto-select issuer pertama jika belum dipilih
+      if (!selectedIssuerId && resIss.data.length > 0) {
+        setSelectedIssuerId(resIss.data[0].id);
+      }
 
+      // Generate Nomor Invoice jika kosong
+      if (!invNumber) {
         const now = new Date();
         const ymd = now.toISOString().slice(2, 10).replace(/-/g, "");
         const hms = now.toTimeString().slice(0, 8).replace(/:/g, "");
         setInvNumber(`INV-${ymd}-${hms}`);
-      } catch (err) {
-        console.error("Gagal load data:", err);
-      } finally {
-        setInitialLoading(false);
       }
-    };
+    } catch (err) {
+      console.error("Gagal load data:", err);
+    } finally {
+      setInitialLoading(false);
+    }
+  };
+
+  useEffect(() => {
     fetchData();
   }, []);
 
@@ -200,7 +206,11 @@ export default function POSPage() {
       router.push(`/invoices/view/${res.data.invoice_id}`);
     } catch (error: any) {
       alert(`Gagal: ${error.response?.data?.detail || "Error sistem"}`);
-      if (error.response?.data?.detail?.includes("already exists")) {
+      // Jika error duplicate invoice number, regenerate
+      if (
+        error.response?.data?.detail?.includes("already exists") ||
+        error.message?.includes("duplicate")
+      ) {
         const now = new Date();
         const hms = now.toTimeString().slice(0, 8).replace(/:/g, "");
         setInvNumber(
@@ -249,17 +259,26 @@ export default function POSPage() {
               </div>
             </div>
 
-            <div className="relative group">
-              <div className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-indigo-500 transition-colors">
-                <Search size={18} />
+            <div className="flex items-center gap-3">
+              <button
+                onClick={() => fetchData()}
+                className="p-2 text-slate-400 hover:text-indigo-600 hover:bg-slate-100 rounded-full transition"
+                title="Refresh Data"
+              >
+                <RefreshCcw size={18} />
+              </button>
+              <div className="relative group">
+                <div className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-indigo-500 transition-colors">
+                  <Search size={18} />
+                </div>
+                <input
+                  type="text"
+                  placeholder="Cari nama barang..."
+                  className="bg-slate-50 border border-slate-200 rounded-xl pl-10 pr-4 py-2.5 w-72 text-sm font-medium focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none transition-all shadow-inner"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                />
               </div>
-              <input
-                type="text"
-                placeholder="Cari nama barang..."
-                className="bg-slate-50 border border-slate-200 rounded-xl pl-10 pr-4 py-2.5 w-72 text-sm font-medium focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none transition-all shadow-inner"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-              />
             </div>
           </div>
 
@@ -281,7 +300,7 @@ export default function POSPage() {
           </div>
         </div>
 
-        {/* Grid Produk */}
+        {/* Grid Produk (Tanpa Stok) */}
         <div className="flex-1 overflow-y-auto p-6 custom-scrollbar bg-slate-100/50">
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 pb-20">
             {products
@@ -307,7 +326,6 @@ export default function POSPage() {
                       <span className="text-[10px] font-bold text-slate-400 bg-slate-100 px-2 py-1 rounded-md uppercase">
                         {p.unit}
                       </span>
-                      {/* INFORMASI STOK DIHAPUS DARI SINI */}
                     </div>
                     <h3 className="font-bold text-slate-700 text-sm leading-snug mb-1 line-clamp-2 group-hover:text-indigo-700 transition-colors">
                       {p.name}
@@ -330,8 +348,8 @@ export default function POSPage() {
 
       {/* --- KOLOM KANAN: KERANJANG & CHECKOUT --- */}
       <div className="w-[420px] bg-white border-l border-slate-200 flex flex-col h-full shadow-2xl shadow-slate-300/50 z-20 relative">
-        {/* Config Transaksi */}
-        <div className="p-5 bg-slate-50/80 backdrop-blur-md border-b border-slate-200 space-y-4">
+        {/* Config Transaksi - PERBAIKAN Z-INDEX DI SINI */}
+        <div className="p-5 bg-white border-b border-slate-200 space-y-4 relative z-30">
           <div className="flex justify-between items-center">
             <h2 className="text-sm font-black text-slate-800 uppercase tracking-widest flex items-center gap-2">
               <ShoppingCart size={16} /> Keranjang
@@ -342,7 +360,8 @@ export default function POSPage() {
           </div>
 
           <div className="grid grid-cols-2 gap-3">
-            <div className="overflow-visible relative z-30">
+            {/* Issuer - Z-Index 40 (Lebih tinggi dari Customer) */}
+            <div className="relative z-40">
               <label className="text-[10px] font-bold text-slate-400 uppercase mb-1 block">
                 Penerbit
               </label>
@@ -366,7 +385,8 @@ export default function POSPage() {
             </div>
           </div>
 
-          <div className="overflow-visible relative z-20">
+          {/* Pelanggan - Z-Index 30 (Lebih rendah dari Issuer tapi tinggi dari konten bawah) */}
+          <div className="relative z-30">
             <label className="text-[10px] font-bold text-slate-400 uppercase mb-1 block">
               Pelanggan
             </label>
@@ -381,7 +401,7 @@ export default function POSPage() {
         </div>
 
         {/* List Cart Items */}
-        <div className="flex-1 overflow-y-auto p-4 space-y-4 bg-slate-50/30">
+        <div className="flex-1 overflow-y-auto p-4 space-y-4 bg-slate-50/30 relative z-0">
           {cart.length === 0 ? (
             <div className="h-full flex flex-col items-center justify-center text-slate-300 space-y-4 opacity-60">
               <div className="w-20 h-20 bg-slate-100 rounded-full flex items-center justify-center border-2 border-dashed border-slate-200">
@@ -475,7 +495,7 @@ export default function POSPage() {
         </div>
 
         {/* Footer Checkout */}
-        <div className="p-6 bg-white border-t border-slate-200 z-30">
+        <div className="p-6 bg-white border-t border-slate-200 z-30 shadow-[0_-4px_20px_rgba(0,0,0,0.05)]">
           <div className="flex justify-between items-end mb-4">
             <div>
               <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1">
