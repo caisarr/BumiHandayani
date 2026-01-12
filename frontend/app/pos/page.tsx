@@ -11,11 +11,10 @@ import {
   Plus,
   Minus,
   Store,
-  RefreshCcw, // Tambah icon refresh untuk reload data jika macet
+  RefreshCcw,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-// Pastikan komponen ini ada
 import SearchableSelect from "@/components/SearchableSelect";
 
 // --- TIPE DATA ---
@@ -94,9 +93,8 @@ export default function POSPage() {
 
   // 1. Fetch Data
   const fetchData = async () => {
-    // setInitialLoading(true); // Jangan set loading true jika refresh manual agar tidak kedip
     try {
-      const timestamp = new Date().getTime(); // Anti-cache
+      const timestamp = new Date().getTime();
       const [resProd, resCont, resIss] = await Promise.all([
         api.get(`/products?limit=1000&_t=${timestamp}`),
         api.get(`/contacts?_t=${timestamp}`),
@@ -106,12 +104,10 @@ export default function POSPage() {
       setContacts(resCont.data);
       setIssuers(resIss.data);
 
-      // Auto-select issuer pertama jika belum dipilih
       if (!selectedIssuerId && resIss.data.length > 0) {
         setSelectedIssuerId(resIss.data[0].id);
       }
 
-      // Generate Nomor Invoice jika kosong
       if (!invNumber) {
         const now = new Date();
         const ymd = now.toISOString().slice(2, 10).replace(/-/g, "");
@@ -206,7 +202,6 @@ export default function POSPage() {
       router.push(`/invoices/view/${res.data.invoice_id}`);
     } catch (error: any) {
       alert(`Gagal: ${error.response?.data?.detail || "Error sistem"}`);
-      // Jika error duplicate invoice number, regenerate
       if (
         error.response?.data?.detail?.includes("already exists") ||
         error.message?.includes("duplicate")
@@ -241,10 +236,13 @@ export default function POSPage() {
     <div className="flex h-screen bg-slate-100 font-sans text-slate-900 overflow-hidden">
       {/* --- KOLOM KIRI: KATALOG PRODUK --- */}
       <div className="flex-1 flex flex-col min-w-0">
-        {/* Header Katalog */}
+        {/* HEADER KATALOG (RESPONSIVE) */}
         <div className="px-6 py-5 border-b border-slate-200 bg-white shadow-sm z-10">
-          <div className="flex justify-between items-center w-full mb-4">
-            <div className="flex items-center gap-4">
+          {/* Baris Atas: Judul & Search */}
+          {/* Menggunakan flex-wrap agar responsif saat layar split/sempit */}
+          <div className="flex flex-col xl:flex-row justify-between items-start xl:items-center w-full mb-4 gap-4">
+            {/* Judul & Back Button */}
+            <div className="flex items-center gap-4 w-full xl:w-auto">
               <Link
                 href="/"
                 className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-500 hover:bg-indigo-50 hover:text-indigo-600 hover:border-indigo-100 transition-all shadow-sm"
@@ -259,22 +257,25 @@ export default function POSPage() {
               </div>
             </div>
 
-            <div className="flex items-center gap-3">
+            {/* Tombol Refresh & Search Bar */}
+            <div className="flex items-center gap-3 w-full xl:w-auto">
               <button
                 onClick={() => fetchData()}
-                className="p-2 text-slate-400 hover:text-indigo-600 hover:bg-slate-100 rounded-full transition"
+                className="p-2.5 text-slate-400 hover:text-indigo-600 hover:bg-slate-100 rounded-xl border border-transparent hover:border-slate-200 transition"
                 title="Refresh Data"
               >
                 <RefreshCcw size={18} />
               </button>
-              <div className="relative group">
+
+              {/* Search Container: Lebar full di mobile, fix di desktop */}
+              <div className="relative group w-full xl:w-auto">
                 <div className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-indigo-500 transition-colors">
                   <Search size={18} />
                 </div>
                 <input
                   type="text"
                   placeholder="Cari nama barang..."
-                  className="bg-slate-50 border border-slate-200 rounded-xl pl-10 pr-4 py-2.5 w-72 text-sm font-medium focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none transition-all shadow-inner"
+                  className="bg-slate-50 border border-slate-200 rounded-xl pl-10 pr-4 py-2.5 w-full xl:w-72 text-sm font-medium focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none transition-all shadow-inner"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                 />
@@ -300,9 +301,10 @@ export default function POSPage() {
           </div>
         </div>
 
-        {/* Grid Produk (Tanpa Stok) */}
+        {/* Grid Produk */}
         <div className="flex-1 overflow-y-auto p-6 custom-scrollbar bg-slate-100/50">
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 pb-20">
+          {/* Grid responsif: 2 kolom di mobile, naik bertahap */}
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4 pb-20">
             {products
               .filter((p) => {
                 const matchesSearch = p.name
@@ -347,8 +349,9 @@ export default function POSPage() {
       </div>
 
       {/* --- KOLOM KANAN: KERANJANG & CHECKOUT --- */}
-      <div className="w-[420px] bg-white border-l border-slate-200 flex flex-col h-full shadow-2xl shadow-slate-300/50 z-20 relative">
-        {/* Config Transaksi - PERBAIKAN Z-INDEX DI SINI */}
+      {/* Lebar fixed 420px di desktop, mungkin perlu disesuaikan jika layar sangat kecil, tapi oke untuk split 50% */}
+      <div className="w-[420px] bg-white border-l border-slate-200 flex flex-col h-full shadow-2xl shadow-slate-300/50 z-20 relative flex-shrink-0">
+        {/* Config Transaksi */}
         <div className="p-5 bg-white border-b border-slate-200 space-y-4 relative z-30">
           <div className="flex justify-between items-center">
             <h2 className="text-sm font-black text-slate-800 uppercase tracking-widest flex items-center gap-2">
@@ -360,7 +363,6 @@ export default function POSPage() {
           </div>
 
           <div className="grid grid-cols-2 gap-3">
-            {/* Issuer - Z-Index 40 (Lebih tinggi dari Customer) */}
             <div className="relative z-40">
               <label className="text-[10px] font-bold text-slate-400 uppercase mb-1 block">
                 Penerbit
@@ -385,7 +387,6 @@ export default function POSPage() {
             </div>
           </div>
 
-          {/* Pelanggan - Z-Index 30 (Lebih rendah dari Issuer tapi tinggi dari konten bawah) */}
           <div className="relative z-30">
             <label className="text-[10px] font-bold text-slate-400 uppercase mb-1 block">
               Pelanggan
