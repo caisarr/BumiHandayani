@@ -8,10 +8,11 @@ import {
   ArrowLeft,
   AlertCircle,
   CheckCircle,
-  BookOpen, // Ganti icon header agar lebih relevan
   Loader2,
 } from "lucide-react";
 import Link from "next/link";
+// IMPORT COMPONENT BARU
+import SearchableSelect from "@/components/SearchableSelect";
 
 type Account = { account_code: string; account_name: string };
 type JournalRow = { account_code: string; debit: number; credit: number };
@@ -111,6 +112,12 @@ export default function GeneralJournalPage() {
     }
   };
 
+  // SIAPKAN DATA UNTUK DROPDOWN
+  const accountOptions = accounts.map((acc) => ({
+    value: acc.account_code,
+    label: `${acc.account_code} - ${acc.account_name}`,
+  }));
+
   if (loadingAccounts) {
     return (
       <div className="flex h-screen items-center justify-center bg-slate-50 text-slate-400">
@@ -143,7 +150,8 @@ export default function GeneralJournalPage() {
           </div>
         </div>
 
-        <div className="bg-white shadow-sm rounded-2xl border border-slate-200 overflow-hidden">
+        {/* CONTAINER UTAMA: Ubah overflow-hidden menjadi overflow-visible */}
+        <div className="bg-white shadow-sm rounded-2xl border border-slate-200 overflow-visible">
           {/* Form Input Header */}
           <div className="p-6 md:p-8 border-b border-slate-100">
             <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
@@ -175,7 +183,8 @@ export default function GeneralJournalPage() {
 
           {/* Tabel Input Jurnal */}
           <div className="p-6 md:p-8 bg-slate-50/50">
-            <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm mb-6">
+            {/* CONTAINER TABEL: overflow-visible agar dropdown tidak terpotong */}
+            <div className="bg-white rounded-xl border border-slate-200 overflow-visible shadow-sm mb-6">
               <table className="w-full min-w-[600px]">
                 <thead>
                   <tr className="bg-slate-50 border-b border-slate-200 text-left text-xs font-bold text-slate-500 uppercase tracking-wider">
@@ -191,23 +200,18 @@ export default function GeneralJournalPage() {
                       key={idx}
                       className="group hover:bg-slate-50 transition-colors"
                     >
-                      <td className="p-3">
-                        <select
-                          className="w-full border border-slate-300 p-2.5 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none bg-white text-sm font-medium text-slate-700"
+                      <td className="p-3 align-top">
+                        {/* GUNAKAN SEARCHABLE SELECT DI SINI */}
+                        <SearchableSelect
+                          options={accountOptions}
                           value={row.account_code}
-                          onChange={(e) =>
-                            updateRow(idx, "account_code", e.target.value)
+                          onChange={(val) =>
+                            updateRow(idx, "account_code", val)
                           }
-                        >
-                          <option value="">-- Pilih Akun --</option>
-                          {accounts.map((a) => (
-                            <option key={a.account_code} value={a.account_code}>
-                              {a.account_code} - {a.account_name}
-                            </option>
-                          ))}
-                        </select>
+                          placeholder="-- Pilih Akun --"
+                        />
                       </td>
-                      <td className="p-3">
+                      <td className="p-3 align-top">
                         <input
                           type="number"
                           className="w-full border border-slate-300 p-2.5 rounded-lg text-right focus:ring-2 focus:ring-blue-500 outline-none font-mono text-sm font-bold text-slate-700 placeholder:font-normal"
@@ -223,7 +227,7 @@ export default function GeneralJournalPage() {
                           onFocus={(e) => e.target.select()}
                         />
                       </td>
-                      <td className="p-3">
+                      <td className="p-3 align-top">
                         <input
                           type="number"
                           className="w-full border border-slate-300 p-2.5 rounded-lg text-right focus:ring-2 focus:ring-blue-500 outline-none font-mono text-sm font-bold text-slate-700 placeholder:font-normal"
@@ -239,7 +243,7 @@ export default function GeneralJournalPage() {
                           onFocus={(e) => e.target.select()}
                         />
                       </td>
-                      <td className="p-3 text-center">
+                      <td className="p-3 text-center align-top pt-4">
                         <button
                           onClick={() => removeRow(idx)}
                           className="text-slate-300 hover:text-red-500 hover:bg-red-50 p-2 rounded-lg transition-colors"

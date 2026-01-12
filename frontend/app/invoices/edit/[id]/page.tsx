@@ -8,11 +8,17 @@ import {
   Save,
   ArrowLeft,
   User,
-  AlertCircle,
   Box,
+  Calendar,
+  FileText,
+  MapPin,
+  Phone,
+  FileEdit,
 } from "lucide-react";
+// Pastikan komponen ini sudah ada (dari langkah sebelumnya)
+import SearchableSelect from "@/components/SearchableSelect";
 
-// Tipe Data
+// --- TIPE DATA ---
 type Product = {
   id: number;
   name: string;
@@ -41,7 +47,7 @@ export default function EditInvoicePage() {
   const [contacts, setContacts] = useState<Contact[]>([]);
   const [issuers, setIssuers] = useState<Issuer[]>([]);
 
-  // State Form
+  // Form State
   const [invNumber, setInvNumber] = useState("");
   const [invDate, setInvDate] = useState("");
   const [selectedContactId, setSelectedContactId] = useState("");
@@ -88,9 +94,8 @@ export default function EditInvoicePage() {
           header.transaction_date || new Date().toISOString().split("T")[0]
         );
 
-        // Set Issuer (Fallback ke default jika kosong)
+        // Set Issuer
         if (header.issuer_name) {
-          // Cari di master issuers jika ada, atau buat dummy object agar tetap tampil
           const found = issRes.data.find(
             (i: Issuer) => i.name === header.issuer_name
           );
@@ -206,7 +211,6 @@ export default function EditInvoicePage() {
       contact_id: parseInt(selectedContactId),
       invoice_number: invNumber,
       transaction_date: invDate,
-      // Data Issuer
       issuer_name: selectedIssuer.name,
       issuer_address: selectedIssuer.address,
       issuer_phone: selectedIssuer.phone,
@@ -229,237 +233,307 @@ export default function EditInvoicePage() {
     }
   };
 
-  if (loading) return <div className="p-10 text-center">Memuat Editor...</div>;
+  // --- DATA OPTIONS FOR SELECT ---
+  const productOptions = products.map((p) => ({
+    value: p.id,
+    label: p.name,
+  }));
+
+  const contactOptions = contacts.map((c) => ({
+    value: c.id,
+    label: c.name,
+  }));
+
+  if (loading)
+    return (
+      <div className="flex h-screen items-center justify-center bg-slate-50 text-slate-400 gap-2">
+        <div className="w-6 h-6 border-2 border-slate-300 border-t-amber-500 rounded-full animate-spin"></div>
+        <span>Memuat Data Revisi...</span>
+      </div>
+    );
+
   if (errorMsg)
-    return <div className="p-10 text-center text-red-500">{errorMsg}</div>;
+    return (
+      <div className="p-10 text-center text-red-500 bg-red-50 m-4 rounded-xl border border-red-200">
+        <p className="font-bold">Terjadi Kesalahan</p>
+        <p>{errorMsg}</p>
+        <button
+          onClick={() => router.back()}
+          className="mt-4 text-sm underline"
+        >
+          Kembali
+        </button>
+      </div>
+    );
 
   return (
     <div className="min-h-screen bg-slate-100 font-sans text-slate-800 pb-20">
-      {/* NAVBAR */}
-      <nav className="sticky top-0 z-50 bg-amber-500 text-white shadow-md border-b border-amber-600">
+      {/* --- NAVBAR --- */}
+      <nav className="sticky top-0 z-40 bg-white/80 backdrop-blur-md border-b border-slate-200 shadow-sm">
         <div className="max-w-7xl mx-auto px-4 h-16 flex justify-between items-center">
           <div className="flex items-center gap-4">
             <button
               onClick={() => router.back()}
-              className="p-2 bg-white/20 rounded-full hover:bg-white/30 transition"
+              className="p-2 text-slate-500 hover:bg-slate-100 rounded-full transition"
             >
               <ArrowLeft size={20} />
             </button>
             <div>
-              <h1 className="text-lg font-bold leading-none">
-                MODE EDIT INVOICE
-              </h1>
-              <p className="text-xs opacity-90 mt-0.5">
-                Sedang merevisi: {invNumber}
+              <div className="flex items-center gap-2">
+                <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
+                <h1 className="text-sm font-bold text-slate-800 uppercase tracking-wide">
+                  Mode Revisi Invoice
+                </h1>
+              </div>
+              <p className="text-xs text-slate-500 font-mono mt-0.5">
+                Ref: {invNumber}
               </p>
             </div>
           </div>
+
+          <button
+            onClick={handleUpdate}
+            disabled={saving}
+            className="flex items-center gap-2 bg-slate-900 hover:bg-slate-800 disabled:bg-slate-300 text-white px-6 py-2.5 rounded-lg text-sm font-bold shadow-lg shadow-slate-200 transition-all active:scale-95"
+          >
+            {saving ? (
+              <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+            ) : (
+              <Save size={18} />
+            )}
+            {saving ? "Menyimpan..." : "Simpan Perubahan"}
+          </button>
         </div>
       </nav>
 
-      <main className="py-8 px-4">
-        <div className="mx-auto bg-white shadow-xl rounded-xl overflow-hidden max-w-[210mm]">
-          {/* Toolbar */}
-          <div className="bg-slate-50 border-b border-slate-200 px-6 py-4 flex justify-between items-center">
-            <span className="text-xs font-bold text-amber-600 uppercase tracking-wider bg-amber-100 px-2 py-1 rounded">
-              REVISI TRANSAKSI
-            </span>
-            <button
-              onClick={handleUpdate}
-              disabled={saving}
-              className="flex items-center gap-2 bg-amber-600 hover:bg-amber-700 text-white px-5 py-2 rounded-lg text-sm font-bold shadow transition disabled:opacity-50"
-            >
-              <Save size={18} /> {saving ? "Menyimpan..." : "Simpan Perubahan"}
-            </button>
+      {/* --- MAIN CONTENT --- */}
+      <main className="py-8 px-4 flex justify-center">
+        {/* KERTAS INVOICE (A4 Style) */}
+        <div className="bg-white shadow-2xl shadow-slate-200/50 rounded-xl overflow-hidden w-full max-w-[210mm] border border-slate-200">
+          {/* HEADER WARNA */}
+          <div className="bg-gradient-to-r from-slate-50 to-white border-b border-slate-100 p-8">
+            <div className="flex justify-between items-start">
+              {/* Kiri: Judul */}
+              <div>
+                <h1 className="text-3xl font-black text-slate-800 tracking-tight mb-2">
+                  INVOICE <span className="text-amber-500">REVISI</span>
+                </h1>
+                <div className="flex items-center gap-2 text-slate-500 text-sm">
+                  <FileText size={16} />
+                  <span className="font-mono">{invNumber}</span>
+                </div>
+              </div>
+
+              {/* Kanan: Tanggal */}
+              <div className="bg-white border border-slate-200 rounded-lg p-3 shadow-sm">
+                <label className="text-[10px] font-bold text-slate-400 uppercase mb-1 flex items-center gap-1">
+                  <Calendar size={12} /> Tanggal Transaksi
+                </label>
+                <input
+                  type="date"
+                  value={invDate}
+                  onChange={(e) => setInvDate(e.target.value)}
+                  className="text-right font-bold text-slate-700 outline-none bg-transparent w-full text-sm cursor-pointer hover:text-amber-600 transition"
+                />
+              </div>
+            </div>
           </div>
 
-          <div className="p-10">
-            {/* HEADER KOP (EDITABLE ISSUER) */}
-            <div className="flex justify-between items-start border-b-2 border-slate-800 pb-6 mb-6">
-              <div className="w-[55%]">
-                <label className="text-[10px] font-bold text-slate-400 uppercase mb-1 flex items-center gap-1">
-                  <Box size={10} /> Penerbit Invoice
+          <div className="p-8">
+            {/* GRID INFORMASI (FROM & TO) */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mb-10">
+              {/* FROM (ISSUER) */}
+              <div className="p-5 rounded-xl border border-slate-100 bg-slate-50/50 hover:bg-slate-50 transition-colors">
+                <label className="text-xs font-bold text-amber-600 uppercase mb-3 flex items-center gap-2">
+                  <Box size={14} /> Penerbit (From)
                 </label>
-                <select
-                  className="text-2xl font-bold text-slate-900 bg-transparent border-b border-dashed border-slate-300 hover:border-amber-500 outline-none w-full cursor-pointer py-1 appearance-none"
-                  value={
-                    issuers.find((i) => i.name === selectedIssuer?.name)?.id ||
-                    ""
-                  }
-                  onChange={(e) => {
-                    const iss = issuers.find(
-                      (i) => i.id.toString() === e.target.value
-                    );
-                    if (iss) setSelectedIssuer(iss);
-                  }}
-                >
-                  {issuers.map((i) => (
-                    <option key={i.id} value={i.id}>
-                      {i.name}
-                    </option>
-                  ))}
-                </select>
-                <p className="text-sm text-slate-600 whitespace-pre-line mt-2">
-                  {selectedIssuer?.address}
-                  {selectedIssuer?.phone && `\nTelp: ${selectedIssuer.phone}`}
-                </p>
+
+                {/* Select Issuer */}
+                <div className="relative mb-2">
+                  <select
+                    className="w-full appearance-none bg-transparent text-lg font-bold text-slate-800 border-b border-dashed border-slate-300 pb-1 hover:border-amber-500 focus:border-amber-500 outline-none cursor-pointer transition-colors"
+                    value={
+                      issuers.find((i) => i.name === selectedIssuer?.name)
+                        ?.id || ""
+                    }
+                    onChange={(e) => {
+                      const iss = issuers.find(
+                        (i) => i.id.toString() === e.target.value
+                      );
+                      if (iss) setSelectedIssuer(iss);
+                    }}
+                  >
+                    {issuers.map((i) => (
+                      <option key={i.id} value={i.id}>
+                        {i.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="space-y-1 text-sm text-slate-500 pl-1">
+                  <div className="flex items-start gap-2">
+                    <MapPin
+                      size={14}
+                      className="mt-0.5 shrink-0 text-slate-400"
+                    />
+                    <span>{selectedIssuer?.address || "-"}</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Phone size={14} className="shrink-0 text-slate-400" />
+                    <span>{selectedIssuer?.phone || "-"}</span>
+                  </div>
+                </div>
               </div>
 
-              <div className="w-[40%] text-right">
-                <h1 className="text-4xl font-black text-slate-200 tracking-[0.2em] mb-4">
-                  REVISI
-                </h1>
-                <div className="flex justify-end items-center gap-3">
-                  <span className="text-xs font-bold text-slate-500 uppercase">
-                    Tanggal
-                  </span>
-                  <input
-                    type="date"
-                    value={invDate}
-                    onChange={(e) => setInvDate(e.target.value)}
-                    className="text-right font-medium border-b border-slate-300 w-36 text-sm"
+              {/* TO (CUSTOMER) */}
+              <div className="p-5 rounded-xl border border-amber-100 bg-amber-50/30 overflow-visible relative group">
+                <div className="absolute top-0 right-0 w-16 h-16 bg-gradient-to-bl from-amber-100 to-transparent rounded-bl-full -mr-4 -mt-4 opacity-50"></div>
+
+                <label className="text-xs font-bold text-slate-600 uppercase mb-3 flex items-center gap-2 relative z-10">
+                  <User size={14} /> Tagihan Kepada (Bill To)
+                </label>
+
+                {/* SEARCHABLE SELECT CUSTOMER */}
+                <div className="mb-3 relative z-20">
+                  <SearchableSelect
+                    options={contactOptions}
+                    value={selectedContactId}
+                    onChange={(val) => handleContactChange(String(val))}
+                    placeholder="Cari Pelanggan..."
+                    className="bg-white shadow-sm"
                   />
                 </div>
-              </div>
-            </div>
 
-            {/* INFO PELANGGAN */}
-            <div className="flex gap-8 mb-8">
-              <div className="flex-1 bg-amber-50 rounded-lg p-4 border border-amber-100">
-                <label className="text-xs font-bold text-amber-700 uppercase mb-2 block flex items-center gap-2">
-                  <User size={12} /> Customer
-                </label>
-                <select
-                  className="w-full mb-2 p-2 text-sm border border-amber-200 rounded bg-white"
-                  value={selectedContactId}
-                  onChange={(e) => handleContactChange(e.target.value)}
-                >
-                  <option value="">-- Pilih Pelanggan --</option>
-                  {contacts.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name}
-                    </option>
-                  ))}
-                </select>
-                <div className="pl-1">
-                  <p className="font-bold text-lg text-slate-800">{custName}</p>
-                  <p className="text-sm text-slate-500">{custAddress}</p>
+                <div className="pl-1 relative z-10">
+                  <p className="font-bold text-slate-800 text-base">
+                    {custName || "Nama Pelanggan"}
+                  </p>
+                  <p className="text-sm text-slate-500 mt-1 leading-relaxed">
+                    {custAddress || "Alamat belum diisi"}
+                  </p>
                 </div>
               </div>
             </div>
 
-            {/* TABEL INPUT */}
-            <div className="mb-8">
-              <table className="w-full text-left border-collapse">
-                <thead>
-                  <tr className="border-b-2 border-slate-800">
-                    <th className="py-2 text-xs font-bold text-slate-700 w-[40%]">
-                      Deskripsi Barang
-                    </th>
-                    <th className="py-2 text-center text-xs font-bold text-slate-700 w-[10%]">
-                      Qty
-                    </th>
-                    <th className="py-2 text-right text-xs font-bold text-slate-700 w-[20%]">
-                      Harga (@)
-                    </th>
-                    <th className="py-2 text-right text-xs font-bold text-slate-700 w-[25%]">
-                      Total
-                    </th>
-                    <th className="w-[5%]"></th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {rows.map((row, idx) => (
-                    <tr
-                      key={idx}
-                      className="border-b border-slate-100 hover:bg-slate-50"
-                    >
-                      <td className="py-2">
-                        <select
-                          className="w-full text-sm p-1.5 border border-slate-200 rounded"
-                          value={row.product_id}
-                          onChange={(e) =>
-                            updateRow(idx, "product_id", e.target.value)
-                          }
-                        >
-                          <option value="">Cari Produk...</option>
-                          {products.map((p) => (
-                            <option key={p.id} value={p.id}>
-                              {p.name}
-                            </option>
-                          ))}
-                        </select>
-                      </td>
-                      <td className="py-2 text-center">
-                        <input
-                          type="number"
-                          step="any" // PENTING: Agar bisa input koma (desimal)
-                          min="0"
-                          placeholder="0"
-                          className="w-16 text-center text-sm font-bold border border-slate-200 rounded focus:ring-2 focus:ring-amber-500 outline-none"
-                          // UX JURNAL: Jika 0, tampilkan kosong agar bersih & mudah diketik ulang
-                          value={row.qty || ""}
-                          // UX JURNAL: Auto-select angka saat diklik agar tidak perlu hapus manual
-                          onFocus={(e) => e.target.select()}
-                          onChange={(e) =>
-                            updateRow(
-                              idx,
-                              "qty",
-                              parseFloat(e.target.value) || 0 // Jika kosong dianggap 0
-                            )
-                          }
-                        />
-                      </td>
-                      <td className="py-2 text-right text-sm">
-                        {row.price.toLocaleString("id-ID")}
-                      </td>
-                      <td className="py-2 text-right text-sm font-bold">
-                        {row.subtotal.toLocaleString("id-ID")}
-                      </td>
-                      <td className="text-center">
-                        <button
-                          onClick={() => removeRow(idx)}
-                          className="text-slate-300 hover:text-red-500"
-                        >
-                          <Trash2 size={16} />
-                        </button>
-                      </td>
+            {/* TABEL ITEM */}
+            <div className="mb-10">
+              <div className="overflow-visible rounded-lg border border-slate-200">
+                <table className="w-full text-left border-collapse overflow-visible">
+                  <thead>
+                    <tr className="bg-slate-50 border-b border-slate-200 text-xs font-bold text-slate-500 uppercase tracking-wider">
+                      <th className="py-3 px-4 w-[40%]">Deskripsi Barang</th>
+                      <th className="py-3 px-4 text-center w-[15%]">Qty</th>
+                      <th className="py-3 px-4 text-right w-[20%]">
+                        Harga (@)
+                      </th>
+                      <th className="py-3 px-4 text-right w-[20%]">Subtotal</th>
+                      <th className="py-3 px-2 w-[5%]"></th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {rows.map((row, idx) => (
+                      <tr
+                        key={idx}
+                        className="group hover:bg-amber-50/40 transition-colors"
+                      >
+                        {/* PRODUCT SELECT */}
+                        <td className="py-3 px-4 align-top">
+                          <SearchableSelect
+                            options={productOptions}
+                            value={row.product_id}
+                            onChange={(val) =>
+                              updateRow(idx, "product_id", val)
+                            }
+                            placeholder="Pilih Produk..."
+                          />
+                        </td>
+
+                        {/* QTY INPUT */}
+                        <td className="py-3 px-4 align-top">
+                          <input
+                            type="number"
+                            step="any"
+                            min="0"
+                            className="w-full text-center py-2 px-1 text-sm font-bold text-slate-700 bg-white border border-slate-200 rounded-md focus:border-amber-500 focus:ring-2 focus:ring-amber-200 outline-none transition-all"
+                            value={row.qty || ""}
+                            onFocus={(e) => e.target.select()}
+                            onChange={(e) =>
+                              updateRow(
+                                idx,
+                                "qty",
+                                parseFloat(e.target.value) || 0
+                              )
+                            }
+                            placeholder="0"
+                          />
+                        </td>
+
+                        {/* PRICE (READONLY / EDITABLE if needed, here read-only style but calculated) */}
+                        <td className="py-3 px-4 text-right align-middle font-mono text-sm text-slate-600">
+                          {row.price.toLocaleString("id-ID")}
+                        </td>
+
+                        {/* SUBTOTAL */}
+                        <td className="py-3 px-4 text-right align-middle font-mono font-bold text-slate-800 text-sm">
+                          {row.subtotal.toLocaleString("id-ID")}
+                        </td>
+
+                        {/* DELETE BTN */}
+                        <td className="py-3 px-2 text-center align-middle">
+                          <button
+                            onClick={() => removeRow(idx)}
+                            className="text-slate-300 hover:text-red-500 hover:bg-red-50 p-2 rounded-lg transition-all opacity-0 group-hover:opacity-100"
+                            title="Hapus Baris"
+                          >
+                            <Trash2 size={16} />
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              {/* TOMBOL TAMBAH BARIS */}
               <button
                 onClick={addRow}
-                className="mt-4 flex items-center gap-2 text-amber-600 text-xs font-bold hover:bg-amber-50 px-3 py-2 rounded border border-dashed border-amber-300 w-full justify-center"
+                className="mt-4 w-full py-3 flex items-center justify-center gap-2 text-slate-500 hover:text-amber-600 text-xs font-bold uppercase tracking-wider border border-dashed border-slate-300 hover:border-amber-300 hover:bg-amber-50 rounded-lg transition-all"
               >
-                <Plus size={14} /> TAMBAH BARIS
+                <Plus size={16} /> Tambah Barang Lain
               </button>
             </div>
 
-            {/* TOTAL */}
-            <div className="flex justify-end">
-              <div className="w-1/2 border-t-2 border-slate-800 pt-4">
-                <div className="flex justify-between items-center pt-2">
-                  <span className="text-lg font-bold text-slate-900 uppercase">
-                    Total Revisi
+            {/* FOOTER TOTAL */}
+            <div className="flex flex-col md:flex-row justify-between gap-8 pt-4 border-t-2 border-slate-100">
+              {/* CATATAN */}
+              <div className="w-full md:w-1/2">
+                <label className="text-xs font-bold text-slate-400 uppercase mb-2 block flex items-center gap-2">
+                  <FileEdit size={12} /> Catatan / Keterangan
+                </label>
+                <textarea
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
+                  className="w-full bg-slate-50 border border-slate-200 rounded-lg p-3 text-sm text-slate-600 focus:border-amber-500 focus:bg-white outline-none transition h-24 resize-none"
+                  placeholder="Tambahkan catatan untuk pelanggan..."
+                />
+              </div>
+
+              {/* GRAND TOTAL */}
+              <div className="w-full md:w-1/3 flex flex-col items-end justify-center">
+                <span className="text-sm font-bold text-slate-500 uppercase tracking-wider mb-1">
+                  Total Tagihan
+                </span>
+                <div className="text-4xl font-black text-slate-800 flex items-center gap-1">
+                  <span className="text-xl text-slate-400 font-medium mt-1">
+                    Rp
                   </span>
-                  <span className="text-xl font-black text-slate-900">
-                    Rp {grandTotal.toLocaleString("id-ID")}
-                  </span>
+                  {grandTotal.toLocaleString("id-ID")}
+                </div>
+                <div className="mt-2 text-xs text-slate-400 italic">
+                  * Harga sudah termasuk pajak (jika ada)
                 </div>
               </div>
-            </div>
-
-            {/* NOTES */}
-            <div className="mt-8">
-              <label className="text-xs font-bold text-slate-400 uppercase mb-2 block">
-                Catatan:
-              </label>
-              <textarea
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-                className="w-full bg-slate-50 border border-slate-200 rounded p-3 text-sm h-16 resize-none"
-              />
             </div>
           </div>
         </div>

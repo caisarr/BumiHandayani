@@ -5,18 +5,19 @@ import {
   ShoppingCart,
   Trash2,
   Save,
-  User,
-  Box,
   Search,
   Loader2,
   ArrowLeft,
-  Calendar,
-  FileText,
+  Plus,
+  Minus,
+  Store,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+// Pastikan SearchableSelect sudah ada
+import SearchableSelect from "@/components/SearchableSelect";
 
-// Tipe Data
+// --- TIPE DATA ---
 type Product = {
   id: number;
   name: string;
@@ -45,22 +46,23 @@ const CATEGORIES = [
 export default function POSPage() {
   const router = useRouter();
 
-  // Master Data
+  // --- MASTER DATA ---
   const [products, setProducts] = useState<Product[]>([]);
   const [contacts, setContacts] = useState<Contact[]>([]);
   const [issuers, setIssuers] = useState<Issuer[]>([]);
 
-  // Selection State
-  const [selectedContact, setSelectedContact] = useState<Contact | null>(null);
-  const [selectedIssuer, setSelectedIssuer] = useState<Issuer | null>(null);
+  // --- SELECTION STATE ---
+  const [selectedContactId, setSelectedContactId] = useState<string | number>(
+    ""
+  );
+  const [selectedIssuerId, setSelectedIssuerId] = useState<string | number>("");
   const [selectedCategory, setSelectedCategory] = useState("SEMUA");
 
-  // Cart & Form
+  // --- CART & FORM ---
   const [cart, setCart] = useState<CartItem[]>([]);
-  // TAMBAHAN: State untuk menandai apakah load dari localstorage sudah selesai
   const [isCartLoaded, setIsCartLoaded] = useState(false);
 
-  // TAMBAHAN 1: Load data dari LocalStorage saat pertama kali buka
+  // Load Cart dari LocalStorage
   useEffect(() => {
     const savedCart = localStorage.getItem("pos_cart");
     if (savedCart) {
@@ -70,12 +72,11 @@ export default function POSPage() {
         console.error("Gagal load cart:", err);
       }
     }
-    setIsCartLoaded(true); // Tandai bahwa proses load selesai
+    setIsCartLoaded(true);
   }, []);
 
-  // TAMBAHAN 2: Simpan ke LocalStorage setiap kali keranjang berubah
+  // Simpan Cart ke LocalStorage
   useEffect(() => {
-    // Hanya simpan jika proses load awal sudah selesai (agar tidak menimpa data tersimpan dengan array kosong)
     if (isCartLoaded) {
       localStorage.setItem("pos_cart", JSON.stringify(cart));
     }
@@ -106,7 +107,7 @@ export default function POSPage() {
         setIssuers(resIss.data);
 
         if (resIss.data.length > 0) {
-          setSelectedIssuer(resIss.data[0]);
+          setSelectedIssuerId(resIss.data[0].id);
         }
 
         const now = new Date();
@@ -138,13 +139,8 @@ export default function POSPage() {
     }
   };
 
-  // 1. Update fungsi updateQty (sekitar baris 118)
-  // Hapus validasi ketat yang memblokir angka 0, agar user bisa menghapus angka di input.
   const updateQty = (id: number, qty: number) => {
-    // Kita izinkan 0 masuk ke state sementara untuk keperluan editing (agar input bisa kosong)
-    // Validasi negatif tetap ada
     if (qty < 0) return;
-
     setCart(
       cart.map((c) =>
         c.id === id ? { ...c, qty, subtotal: qty * c.price } : c
@@ -158,7 +154,6 @@ export default function POSPage() {
 
   const grandTotal = cart.reduce((sum, item) => sum + item.subtotal, 0);
 
-  // --- GROUP CART BY CATEGORY ---
   const groupedCart = cart.reduce((acc, item) => {
     const category = item.category || "LAINNYA";
     if (!acc[category]) acc[category] = [];
@@ -168,9 +163,19 @@ export default function POSPage() {
 
   // 3. Checkout
   const handleCheckout = async () => {
-    if (!selectedContact) return alert("⚠️ Pilih Pelanggan dulu!");
-    if (!selectedIssuer) return alert("⚠️ Pilih Penerbit Invoice!");
+    if (!selectedContactId) return alert("⚠️ Pilih Pelanggan dulu!");
+    if (!selectedIssuerId) return alert("⚠️ Pilih Penerbit Invoice!");
     if (cart.length === 0) return alert("⚠️ Keranjang masih kosong!");
+
+    const selectedContact = contacts.find(
+      (c) => c.id.toString() === selectedContactId.toString()
+    );
+    const selectedIssuer = issuers.find(
+      (i) => i.id.toString() === selectedIssuerId.toString()
+    );
+
+    if (!selectedContact || !selectedIssuer)
+      return alert("Data kontak/issuer tidak valid");
 
     setLoading(true);
     const payload = {
@@ -190,10 +195,8 @@ export default function POSPage() {
     try {
       const res = await api.post("/invoices", payload);
       alert("✅ Transaksi Berhasil!");
-      // TAMBAHAN: Bersihkan LocalStorage setelah sukses
       localStorage.removeItem("pos_cart");
-      setCart([]); // Kosongkan state keranjang
-
+      setCart([]);
       router.push(`/invoices/view/${res.data.invoice_id}`);
     } catch (error: any) {
       alert(`Gagal: ${error.response?.data?.detail || "Error sistem"}`);
@@ -210,11 +213,14 @@ export default function POSPage() {
     }
   };
 
+  const contactOptions = contacts.map((c) => ({ value: c.id, label: c.name }));
+  const issuerOptions = issuers.map((i) => ({ value: i.id, label: i.name }));
+
   if (initialLoading) {
     return (
       <div className="flex h-screen items-center justify-center bg-slate-50 text-slate-400">
         <div className="flex flex-col items-center gap-3">
-          <Loader2 size={40} className="animate-spin text-blue-600" />
+          <Loader2 size={40} className="animate-spin text-indigo-600" />
           <p className="font-medium text-sm">Menyiapkan Kasir...</p>
         </div>
       </div>
@@ -222,38 +228,35 @@ export default function POSPage() {
   }
 
   return (
-    <div className="flex h-screen bg-slate-50 font-sans text-slate-900 overflow-hidden">
+    <div className="flex h-screen bg-slate-100 font-sans text-slate-900 overflow-hidden">
       {/* --- KOLOM KIRI: KATALOG PRODUK --- */}
       <div className="flex-1 flex flex-col min-w-0">
         {/* Header Katalog */}
-        <div className="px-6 py-4 border-b border-slate-200 bg-white/90 backdrop-blur-sm sticky top-0 z-10 flex flex-col gap-4">
-          <div className="flex justify-between items-center w-full">
-            <div className="flex items-center gap-3">
+        <div className="px-6 py-5 border-b border-slate-200 bg-white shadow-sm z-10">
+          <div className="flex justify-between items-center w-full mb-4">
+            <div className="flex items-center gap-4">
               <Link
                 href="/"
-                className="p-2 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-700 transition"
+                className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-500 hover:bg-indigo-50 hover:text-indigo-600 hover:border-indigo-100 transition-all shadow-sm"
               >
                 <ArrowLeft size={20} />
               </Link>
               <div>
-                <h1 className="text-xl font-bold text-slate-900">
-                  Kasir / POS
+                <h1 className="text-xl font-black text-slate-800 flex items-center gap-2">
+                  <Store className="text-indigo-600" size={24} />
+                  POS <span className="text-slate-400 font-medium">System</span>
                 </h1>
-                <p className="text-xs text-slate-500">
-                  Pilih produk untuk ditambahkan
-                </p>
               </div>
             </div>
 
-            <div className="relative">
-              <Search
-                className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
-                size={18}
-              />
+            <div className="relative group">
+              <div className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-indigo-500 transition-colors">
+                <Search size={18} />
+              </div>
               <input
                 type="text"
                 placeholder="Cari nama barang..."
-                className="bg-white border border-slate-300 rounded-full pl-10 pr-4 py-2 w-64 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition shadow-sm"
+                className="bg-slate-50 border border-slate-200 rounded-xl pl-10 pr-4 py-2.5 w-72 text-sm font-medium focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none transition-all shadow-inner"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
               />
@@ -261,28 +264,26 @@ export default function POSPage() {
           </div>
 
           {/* Category Tabs */}
-          <div className="overflow-x-auto pb-1 -mx-2 px-2 scrollbar-hide">
-            <div className="flex space-x-2">
-              {CATEGORIES.map((cat) => (
-                <button
-                  key={cat}
-                  onClick={() => setSelectedCategory(cat)}
-                  className={`px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition-all ${
-                    selectedCategory === cat
-                      ? "bg-slate-800 text-white shadow-md"
-                      : "bg-white text-slate-600 border border-slate-200 hover:bg-slate-100"
-                  }`}
-                >
-                  {cat}
-                </button>
-              ))}
-            </div>
+          <div className="flex space-x-2 overflow-x-auto pb-1 scrollbar-hide">
+            {CATEGORIES.map((cat) => (
+              <button
+                key={cat}
+                onClick={() => setSelectedCategory(cat)}
+                className={`px-4 py-2 rounded-lg text-xs font-bold whitespace-nowrap transition-all border ${
+                  selectedCategory === cat
+                    ? "bg-slate-800 text-white border-slate-800 shadow-lg shadow-slate-800/20"
+                    : "bg-white text-slate-500 border-slate-200 hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-600"
+                }`}
+              >
+                {cat}
+              </button>
+            ))}
           </div>
         </div>
 
         {/* Grid Produk */}
-        <div className="flex-1 overflow-y-auto p-6 custom-scrollbar">
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 pb-20">
+        <div className="flex-1 overflow-y-auto p-6 custom-scrollbar bg-slate-100/50">
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 pb-20">
             {products
               .filter((p) => {
                 const matchesSearch = p.name
@@ -297,133 +298,96 @@ export default function POSPage() {
                 <div
                   key={p.id}
                   onClick={() => addToCart(p)}
-                  className="group bg-white p-4 rounded-xl border border-slate-200 shadow-sm hover:shadow-md hover:border-blue-300 cursor-pointer transition-all active:scale-[0.98] flex flex-col justify-between h-full"
+                  className="group bg-white p-4 rounded-2xl border border-slate-200 hover:border-indigo-400 shadow-sm hover:shadow-xl hover:shadow-indigo-500/10 cursor-pointer transition-all duration-300 relative overflow-hidden flex flex-col justify-between h-full"
                 >
-                  <div>
-                    <div className="flex justify-between items-start mb-3">
-                      <span className="bg-slate-100 text-slate-600 text-[10px] font-bold px-2 py-1 rounded-md uppercase tracking-wide border border-slate-200 group-hover:bg-blue-50 group-hover:text-blue-600 group-hover:border-blue-100 transition-colors">
+                  <div className="absolute inset-0 bg-indigo-50/0 group-hover:bg-indigo-50/30 transition-colors duration-300" />
+
+                  <div className="relative z-10">
+                    <div className="flex justify-start items-start mb-3">
+                      <span className="text-[10px] font-bold text-slate-400 bg-slate-100 px-2 py-1 rounded-md uppercase">
                         {p.unit}
                       </span>
-                      <span
-                        className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${
-                          p.stock > 10
-                            ? "text-emerald-600 bg-emerald-50"
-                            : "text-rose-600 bg-rose-50"
-                        }`}
-                      >
-                        Stok: {p.stock}
-                      </span>
+                      {/* INFORMASI STOK DIHAPUS DARI SINI */}
                     </div>
-                    <h3 className="font-bold text-slate-800 leading-snug mb-1 line-clamp-2 group-hover:text-blue-700 transition-colors">
+                    <h3 className="font-bold text-slate-700 text-sm leading-snug mb-1 line-clamp-2 group-hover:text-indigo-700 transition-colors">
                       {p.name}
                     </h3>
                   </div>
-                  <div className="mt-3 pt-3 border-t border-slate-50">
-                    <p className="text-blue-600 font-bold text-lg">
+
+                  <div className="relative z-10 mt-3 pt-3 border-t border-slate-100 flex items-center justify-between">
+                    <p className="text-slate-800 font-black text-sm">
                       Rp {p.price.toLocaleString()}
                     </p>
+                    <div className="w-6 h-6 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center group-hover:bg-indigo-600 group-hover:text-white transition-all">
+                      <Plus size={14} strokeWidth={3} />
+                    </div>
                   </div>
                 </div>
               ))}
-
-            {products.length === 0 && (
-              <div className="col-span-full flex flex-col items-center justify-center text-slate-400 py-10">
-                <Box size={40} className="mb-2 opacity-50" />
-                <p>Produk tidak ditemukan</p>
-              </div>
-            )}
           </div>
         </div>
       </div>
 
       {/* --- KOLOM KANAN: KERANJANG & CHECKOUT --- */}
-      <div className="w-[400px] bg-white border-l border-slate-200 flex flex-col h-full shadow-2xl shadow-slate-200/50 z-20">
-        {/* Config Transaksi (Sticky Top) */}
-        <div className="p-5 bg-slate-50 border-b border-slate-200 space-y-3">
-          {/* Baris 1: Issuer & Tanggal */}
+      <div className="w-[420px] bg-white border-l border-slate-200 flex flex-col h-full shadow-2xl shadow-slate-300/50 z-20 relative">
+        {/* Config Transaksi */}
+        <div className="p-5 bg-slate-50/80 backdrop-blur-md border-b border-slate-200 space-y-4">
+          <div className="flex justify-between items-center">
+            <h2 className="text-sm font-black text-slate-800 uppercase tracking-widest flex items-center gap-2">
+              <ShoppingCart size={16} /> Keranjang
+            </h2>
+            <div className="text-xs font-mono text-slate-400 bg-slate-100 px-2 py-1 rounded">
+              {invNumber}
+            </div>
+          </div>
+
           <div className="grid grid-cols-2 gap-3">
-            <div className="relative group">
-              <label className="text-[10px] font-bold text-slate-400 uppercase mb-1 flex items-center gap-1">
-                <Box size={10} /> Penerbit
+            <div className="overflow-visible relative z-30">
+              <label className="text-[10px] font-bold text-slate-400 uppercase mb-1 block">
+                Penerbit
               </label>
-              <select
-                className="w-full bg-white border border-slate-300 text-slate-700 py-2 px-2 rounded-lg text-xs font-bold outline-none focus:border-blue-500 cursor-pointer"
-                onChange={(e) => {
-                  const iss = issuers.find(
-                    (i) => i.id.toString() === e.target.value
-                  );
-                  setSelectedIssuer(iss || null);
-                }}
-                value={selectedIssuer?.id || ""}
-              >
-                {issuers.map((i) => (
-                  <option key={i.id} value={i.id}>
-                    {i.name}
-                  </option>
-                ))}
-              </select>
+              <SearchableSelect
+                options={issuerOptions}
+                value={selectedIssuerId}
+                onChange={(val) => setSelectedIssuerId(val)}
+                placeholder="Pilih..."
+              />
             </div>
             <div>
-              <label className="text-[10px] font-bold text-slate-400 uppercase mb-1 flex items-center gap-1">
-                <Calendar size={10} /> Tanggal
+              <label className="text-[10px] font-bold text-slate-400 uppercase mb-1 block">
+                Tanggal
               </label>
               <input
                 type="date"
-                className="w-full bg-white border border-slate-300 rounded-lg p-2 text-xs font-bold text-slate-700 outline-none focus:border-blue-500"
+                className="w-full bg-white border border-slate-300 rounded-lg px-2 py-2 text-xs font-bold text-slate-700 outline-none focus:border-indigo-500 h-[42px]"
                 value={invDate}
                 onChange={(e) => setInvDate(e.target.value)}
               />
             </div>
           </div>
 
-          {/* Baris 2: Invoice No */}
-          <div>
-            <label className="text-[10px] font-bold text-slate-400 uppercase mb-1 flex items-center gap-1">
-              <FileText size={10} /> No. Invoice
+          <div className="overflow-visible relative z-20">
+            <label className="text-[10px] font-bold text-slate-400 uppercase mb-1 block">
+              Pelanggan
             </label>
-            <input
-              type="text"
-              className="w-full bg-slate-100 border border-slate-300 rounded-lg p-2 text-xs font-mono font-bold text-slate-600 outline-none"
-              value={invNumber}
-              onChange={(e) => setInvNumber(e.target.value)}
+            <SearchableSelect
+              options={contactOptions}
+              value={selectedContactId}
+              onChange={(val) => setSelectedContactId(val)}
+              placeholder="-- Cari Pelanggan --"
+              className="shadow-sm"
             />
-          </div>
-
-          {/* Baris 3: Pelanggan */}
-          <div>
-            <label className="text-[10px] font-bold text-slate-400 uppercase mb-1 flex items-center gap-1">
-              <User size={10} /> Pelanggan
-            </label>
-            <div className="relative">
-              <select
-                className="w-full appearance-none bg-blue-50 border border-blue-200 text-blue-900 py-2.5 px-3 rounded-lg text-sm font-bold outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer"
-                onChange={(e) => {
-                  const c = contacts.find(
-                    (contact) => contact.id.toString() === e.target.value
-                  );
-                  setSelectedContact(c || null);
-                }}
-                value={selectedContact?.id || ""}
-              >
-                <option value="">-- Pilih Pelanggan --</option>
-                {contacts.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
-            </div>
           </div>
         </div>
 
-        {/* List Cart Items (Scrollable) */}
-        <div className="flex-1 overflow-y-auto p-4 space-y-3 bg-white">
+        {/* List Cart Items */}
+        <div className="flex-1 overflow-y-auto p-4 space-y-4 bg-slate-50/30">
           {cart.length === 0 ? (
-            <div className="h-full flex flex-col items-center justify-center text-slate-300 space-y-3">
-              <div className="w-16 h-16 bg-slate-50 rounded-full flex items-center justify-center">
-                <ShoppingCart size={32} />
+            <div className="h-full flex flex-col items-center justify-center text-slate-300 space-y-4 opacity-60">
+              <div className="w-20 h-20 bg-slate-100 rounded-full flex items-center justify-center border-2 border-dashed border-slate-200">
+                <ShoppingCart size={36} />
               </div>
-              <p className="text-sm font-medium">Keranjang Kosong</p>
+              <p className="text-sm font-medium">Belum ada barang</p>
             </div>
           ) : (
             Object.entries(groupedCart)
@@ -433,73 +397,74 @@ export default function POSPage() {
                 return (idxA === -1 ? 999 : idxA) - (idxB === -1 ? 999 : idxB);
               })
               .map(([category, items]) => (
-                <div key={category} className="mb-2">
-                  <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2 sticky top-0 bg-white/95 backdrop-blur-sm py-2 z-10 border-b border-slate-100">
-                    {category}
+                <div
+                  key={category}
+                  className="mb-2 animate-in slide-in-from-right-4 duration-300"
+                >
+                  <div className="flex items-center gap-2 mb-2 px-1">
+                    <span className="w-1.5 h-1.5 rounded-full bg-indigo-500"></span>
+                    <span className="text-[10px] font-bold text-indigo-600 uppercase tracking-wider">
+                      {category}
+                    </span>
                   </div>
-                  <div className="space-y-3">
+
+                  <div className="space-y-2">
                     {items.map((item) => (
                       <div
                         key={item.id}
-                        className="group flex justify-between items-center bg-white border border-slate-100 hover:border-blue-200 p-3 rounded-xl shadow-sm hover:shadow-md transition-all"
+                        className="group flex flex-col gap-2 bg-white border border-slate-200 p-3 rounded-xl shadow-sm hover:shadow-md hover:border-indigo-200 transition-all"
                       >
-                        <div className="flex-1">
-                          <h4 className="font-bold text-sm text-slate-800 line-clamp-1">
-                            {item.name}
-                          </h4>
-                          <p className="text-xs text-slate-500 mt-0.5">
-                            @ Rp {item.price.toLocaleString()}
-                          </p>
+                        <div className="flex justify-between items-start">
+                          <div>
+                            <h4 className="font-bold text-sm text-slate-800 line-clamp-1">
+                              {item.name}
+                            </h4>
+                            <p className="text-[11px] text-slate-400">
+                              @ Rp {item.price.toLocaleString()}
+                            </p>
+                          </div>
+                          <button
+                            onClick={() => removeFromCart(item.id)}
+                            className="text-slate-300 hover:text-rose-500 transition-colors"
+                          >
+                            <Trash2 size={14} />
+                          </button>
                         </div>
 
-                        <div className="flex items-center gap-3">
-                          {/* Qty Control */}
-                          <div className="flex items-center border border-slate-200 rounded-lg bg-slate-50 h-8">
+                        <div className="flex items-center justify-between pt-2 border-t border-slate-50 mt-1">
+                          <div className="flex items-center bg-slate-100 rounded-lg p-0.5 shadow-inner">
                             <button
                               onClick={() => updateQty(item.id, item.qty - 1)}
-                              className="px-2 h-full text-slate-500 hover:text-blue-600 hover:bg-white rounded-l-lg transition"
+                              className="w-7 h-7 flex items-center justify-center bg-white rounded-md text-slate-500 shadow-sm hover:text-indigo-600 active:scale-95 transition-all"
                             >
-                              -
+                              <Minus size={12} strokeWidth={3} />
                             </button>
 
                             <input
                               type="number"
                               min="0"
                               step="any"
-                              // JURNAL STYLE: Jika 0, tampilkan string kosong agar placeholder terlihat bersih
                               value={item.qty || ""}
                               placeholder="0"
-                              // JURNAL STYLE: Auto-select saat diklik/fokus agar tidak perlu hapus manual
                               onFocus={(e) => e.target.select()}
                               onChange={(e) => {
-                                // JURNAL STYLE: Jika kosong/NaN, anggap 0.
                                 const val = parseFloat(e.target.value) || 0;
                                 updateQty(item.id, val);
                               }}
-                              className="w-14 text-center text-xs font-bold text-slate-800 outline-none bg-white h-full border-x border-slate-200 focus:bg-blue-50 focus:text-blue-700 transition-colors [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none placeholder:text-slate-300"
+                              className="w-12 text-center text-xs font-bold text-slate-700 bg-transparent outline-none appearance-none"
                             />
 
                             <button
                               onClick={() => updateQty(item.id, item.qty + 1)}
-                              className="px-2 h-full text-slate-500 hover:text-blue-600 hover:bg-white rounded-r-lg transition"
+                              className="w-7 h-7 flex items-center justify-center bg-white rounded-md text-slate-500 shadow-sm hover:text-indigo-600 active:scale-95 transition-all"
                             >
-                              +
+                              <Plus size={12} strokeWidth={3} />
                             </button>
                           </div>
 
-                          {/* Subtotal */}
-                          <div className="text-right w-20">
-                            <p className="font-bold text-sm text-slate-800">
-                              Rp {item.subtotal.toLocaleString()}
-                            </p>
+                          <div className="font-mono font-bold text-sm text-slate-800">
+                            Rp {item.subtotal.toLocaleString()}
                           </div>
-
-                          <button
-                            onClick={() => removeFromCart(item.id)}
-                            className="text-slate-300 hover:text-rose-500 p-1 rounded-md hover:bg-rose-50 transition"
-                          >
-                            <Trash2 size={16} />
-                          </button>
                         </div>
                       </div>
                     ))}
@@ -510,27 +475,35 @@ export default function POSPage() {
         </div>
 
         {/* Footer Checkout */}
-        <div className="p-6 bg-white border-t border-slate-200 shadow-[0_-4px_20px_rgba(0,0,0,0.05)] z-30">
+        <div className="p-6 bg-white border-t border-slate-200 z-30">
           <div className="flex justify-between items-end mb-4">
-            <span className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">
-              Total Tagihan
-            </span>
-            <span className="text-3xl font-black text-slate-900 tracking-tight">
-              Rp {grandTotal.toLocaleString()}
-            </span>
+            <div>
+              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1">
+                Total Tagihan
+              </span>
+              <span className="text-xs text-slate-400">
+                {cart.length} Item di keranjang
+              </span>
+            </div>
+            <div className="text-3xl font-black text-slate-900 tracking-tight flex items-start">
+              <span className="text-sm font-medium text-slate-400 mt-1 mr-1">
+                Rp
+              </span>
+              {grandTotal.toLocaleString()}
+            </div>
           </div>
 
           <button
             onClick={handleCheckout}
             disabled={loading || cart.length === 0}
-            className="w-full bg-slate-900 hover:bg-blue-600 text-white font-bold py-4 rounded-xl shadow-lg shadow-slate-300 hover:shadow-blue-200 transition-all active:scale-[0.98] disabled:bg-slate-200 disabled:text-slate-400 disabled:shadow-none disabled:cursor-not-allowed flex justify-center items-center gap-2"
+            className="w-full bg-slate-900 hover:bg-indigo-600 text-white font-bold py-4 rounded-xl shadow-xl shadow-slate-200 hover:shadow-indigo-200 transition-all active:scale-[0.98] disabled:bg-slate-200 disabled:text-slate-400 disabled:shadow-none disabled:cursor-not-allowed flex justify-center items-center gap-3"
           >
             {loading ? (
               <Loader2 className="animate-spin" size={20} />
             ) : (
               <Save size={20} />
             )}
-            {loading ? "Memproses Transaksi..." : "Simpan & Cetak Invoice"}
+            {loading ? "Memproses Transaksi..." : "BAYAR & SIMPAN"}
           </button>
         </div>
       </div>
