@@ -14,8 +14,9 @@ import {
   MapPin,
   Phone,
   FileEdit,
+  Loader2,
 } from "lucide-react";
-// Pastikan komponen ini sudah ada (dari langkah sebelumnya)
+// Pastikan komponen ini sudah ada
 import SearchableSelect from "@/components/SearchableSelect";
 
 // --- TIPE DATA ---
@@ -30,7 +31,7 @@ type Product = {
 type Contact = { id: number; name: string; address?: string };
 type Issuer = { id: number; name: string; address: string; phone: string };
 type Row = {
-  product_id: string;
+  product_id: string | number; // Izinkan string atau number agar fleksibel
   qty: number;
   price: number;
   cost: number;
@@ -50,7 +51,9 @@ export default function EditInvoicePage() {
   // Form State
   const [invNumber, setInvNumber] = useState("");
   const [invDate, setInvDate] = useState("");
-  const [selectedContactId, setSelectedContactId] = useState("");
+  const [selectedContactId, setSelectedContactId] = useState<string | number>(
+    ""
+  );
   const [selectedIssuer, setSelectedIssuer] = useState<Issuer | null>(null);
   const [custName, setCustName] = useState("");
   const [custAddress, setCustAddress] = useState("");
@@ -73,7 +76,7 @@ export default function EditInvoicePage() {
 
       try {
         const [pRes, cRes, invRes, issRes] = await Promise.all([
-          api.get("/products?limit=1000"),
+          api.get("/products?limit=2000"), // Naikkan limit jaga-jaga produk banyak
           api.get("/contacts"),
           api.get(`/invoices/${invoiceId}/detail`),
           api.get("/issuers"),
@@ -84,7 +87,7 @@ export default function EditInvoicePage() {
         setIssuers(issRes.data);
 
         if (!invRes.data || !invRes.data.header)
-          throw new Error("Data invoice rusak.");
+          throw new Error("Data invoice rusak atau tidak ditemukan.");
 
         const header = invRes.data.header;
         const items = invRes.data.items || [];
@@ -112,10 +115,12 @@ export default function EditInvoicePage() {
         }
 
         // Set Contact
-        const cId = header.contact_id ? header.contact_id.toString() : "";
+        const cId = header.contact_id ? header.contact_id : "";
         setSelectedContactId(cId);
 
-        const currentContact = cRes.data.find((c: any) => c.id == cId);
+        const currentContact = cRes.data.find(
+          (c: any) => String(c.id) === String(cId)
+        );
         if (currentContact) {
           setCustName(currentContact.name);
           setCustAddress(currentContact.address || "");
@@ -126,10 +131,10 @@ export default function EditInvoicePage() {
 
         // Mapping Item Lama
         const formattedRows = items.map((item: any) => ({
-          product_id: item.product_id ? item.product_id.toString() : "",
+          product_id: item.product_id,
           qty: parseFloat(item.quantity) || 0,
           price: parseFloat(item.price) || 0,
-          cost: 0,
+          cost: 0, // Cost biasanya tidak ditarik dari detail invoice lama, tapi bisa dari master jika perlu
           subtotal:
             (parseFloat(item.quantity) || 0) * (parseFloat(item.price) || 0),
         }));
@@ -158,9 +163,9 @@ export default function EditInvoicePage() {
   }, [invoiceId]);
 
   // --- HANDLERS ---
-  const handleContactChange = (id: string) => {
-    setSelectedContactId(id);
-    const contact = contacts.find((c) => c.id.toString() === id);
+  const handleContactChange = (val: string | number) => {
+    setSelectedContactId(val);
+    const contact = contacts.find((c) => String(c.id) === String(val));
     if (contact) {
       setCustName(contact.name);
       setCustAddress(contact.address || "");
@@ -171,20 +176,33 @@ export default function EditInvoicePage() {
   };
 
   const updateRow = (index: number, field: keyof Row, value: any) => {
-    const newRows = [...rows];
-    (newRows[index] as any)[field] = value;
+    // 1. Buat salinan dalam (Deep Copy) dari array baris agar React sadar ada perubahan
+    const newRows = rows.map((r, i) => (i === index ? { ...r } : r));
 
+    // 2. Update field yang berubah
+    // @ts-ignore
+    newRows[index][field] = value;
+
+    // 3. LOGIKA KHUSUS JIKA PRODUK DIGANTI
     if (field === "product_id") {
-      const prod = products.find((p) => p.id.toString() === value);
+      // Cari produk dengan membandingkan ID sebagai String agar aman (1 vs "1")
+      const prod = products.find((p) => String(p.id) === String(value));
+
       if (prod) {
-        newRows[index].price = prod.price;
-        newRows[index].cost = prod.cost_price;
+        // Jika produk ketemu, isi harga otomatis
+        newRows[index].price = Number(prod.price) || 0;
+        newRows[index].cost = Number(prod.cost_price) || 0;
+      } else {
+        // Jika tidak ketemu (misal dihapus), reset atau biarkan
+        console.warn("Produk tidak ditemukan di master data:", value);
       }
     }
 
-    const qty = parseFloat(newRows[index].qty.toString()) || 0;
-    const price = parseFloat(newRows[index].price.toString()) || 0;
+    // 4. Hitung ulang Subtotal (selalu jalankan ini setiap ada perubahan apapun)
+    const qty = Number(newRows[index].qty) || 0;
+    const price = Number(newRows[index].price) || 0;
     newRows[index].subtotal = qty * price;
+
     setRows(newRows);
   };
 
@@ -208,17 +226,17 @@ export default function EditInvoicePage() {
 
     setSaving(true);
     const payload = {
-      contact_id: parseInt(selectedContactId),
+      contact_id: Number(selectedContactId),
       invoice_number: invNumber,
       transaction_date: invDate,
       issuer_name: selectedIssuer.name,
       issuer_address: selectedIssuer.address,
       issuer_phone: selectedIssuer.phone,
       items: rows.map((r) => ({
-        product_id: parseInt(r.product_id),
-        quantity: r.qty,
-        price: r.price,
-        cost: r.cost,
+        product_id: Number(r.product_id),
+        quantity: Number(r.qty),
+        price: Number(r.price),
+        cost: Number(r.cost),
       })),
     };
 
@@ -247,19 +265,19 @@ export default function EditInvoicePage() {
   if (loading)
     return (
       <div className="flex h-screen items-center justify-center bg-slate-50 text-slate-400 gap-2">
-        <div className="w-6 h-6 border-2 border-slate-300 border-t-amber-500 rounded-full animate-spin"></div>
-        <span>Memuat Data Revisi...</span>
+        <Loader2 className="animate-spin text-amber-500" size={32} />
+        <span className="font-medium">Memuat Data Revisi...</span>
       </div>
     );
 
   if (errorMsg)
     return (
       <div className="p-10 text-center text-red-500 bg-red-50 m-4 rounded-xl border border-red-200">
-        <p className="font-bold">Terjadi Kesalahan</p>
+        <p className="font-bold text-lg mb-2">Terjadi Kesalahan</p>
         <p>{errorMsg}</p>
         <button
           onClick={() => router.back()}
-          className="mt-4 text-sm underline"
+          className="mt-4 px-4 py-2 bg-white border border-red-200 rounded shadow-sm hover:bg-red-50"
         >
           Kembali
         </button>
@@ -297,7 +315,7 @@ export default function EditInvoicePage() {
             className="flex items-center gap-2 bg-slate-900 hover:bg-slate-800 disabled:bg-slate-300 text-white px-6 py-2.5 rounded-lg text-sm font-bold shadow-lg shadow-slate-200 transition-all active:scale-95"
           >
             {saving ? (
-              <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+              <Loader2 size={18} className="animate-spin" />
             ) : (
               <Save size={18} />
             )}
@@ -358,7 +376,7 @@ export default function EditInvoicePage() {
                     }
                     onChange={(e) => {
                       const iss = issuers.find(
-                        (i) => i.id.toString() === e.target.value
+                        (i) => String(i.id) === String(e.target.value)
                       );
                       if (iss) setSelectedIssuer(iss);
                     }}
@@ -399,7 +417,7 @@ export default function EditInvoicePage() {
                   <SearchableSelect
                     options={contactOptions}
                     value={selectedContactId}
-                    onChange={(val) => handleContactChange(String(val))}
+                    onChange={(val) => handleContactChange(val)}
                     placeholder="Cari Pelanggan..."
                     className="bg-white shadow-sm"
                   />
@@ -469,14 +487,14 @@ export default function EditInvoicePage() {
                           />
                         </td>
 
-                        {/* PRICE (READONLY / EDITABLE if needed, here read-only style but calculated) */}
+                        {/* PRICE (DISPLAY ONLY) */}
                         <td className="py-3 px-4 text-right align-middle font-mono text-sm text-slate-600">
-                          {row.price.toLocaleString("id-ID")}
+                          {Number(row.price).toLocaleString("id-ID")}
                         </td>
 
-                        {/* SUBTOTAL */}
+                        {/* SUBTOTAL (DISPLAY ONLY) */}
                         <td className="py-3 px-4 text-right align-middle font-mono font-bold text-slate-800 text-sm">
-                          {row.subtotal.toLocaleString("id-ID")}
+                          {Number(row.subtotal).toLocaleString("id-ID")}
                         </td>
 
                         {/* DELETE BTN */}
