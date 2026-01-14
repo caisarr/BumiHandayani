@@ -1,39 +1,42 @@
 "use client";
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { api } from "@/lib/axios";
-import { Download, Search, FileText, RefreshCw, BookOpen } from "lucide-react";
+import {
+  Download,
+  Search,
+  FileText,
+  RefreshCw,
+  BookOpen,
+  Calculator,
+} from "lucide-react";
 
-// --- TIPE DATA ---
 interface ReportRow {
   Deskripsi: string;
   Jumlah: number | null;
+  Level?: number;
+  Type?: string;
+  Bold?: boolean;
 }
 
-interface JournalLine {
-  id: number;
+interface JournalRow {
+  journal_id: number; // ID Unik untuk Grouping
+  transaction_date: string;
+  invoice_number: string;
+  description_entry: string;
   account_code: string;
+  account_name: string;
   debit_amount: number;
   credit_amount: number;
-}
-
-interface JournalEntry {
-  id: number;
-  transaction_date: string;
-  description: string;
-  reference_id: string;
-  journal_lines: JournalLine[];
 }
 
 interface ReportData {
   IS: ReportRow[];
   BS: ReportRow[];
-  Journal: JournalEntry[]; // <--- Tambahan Data Jurnal
+  Journal: JournalRow[];
 }
 
 export default function ReportsPage() {
   const [loading, setLoading] = useState(false);
-
-  // Setup Tanggal
   const today = new Date();
   const firstDay = new Date(today.getFullYear(), today.getMonth(), 1);
 
@@ -47,33 +50,23 @@ export default function ReportsPage() {
     BS: [],
     Journal: [],
   });
-
-  // Tambah Tab 'JOURNAL'
   const [activeTab, setActiveTab] = useState<"IS" | "BS" | "JOURNAL">("IS");
 
   const fetchReports = async () => {
     setLoading(true);
     try {
-      // Panggil 2 API secara paralel (Laporan Keuangan & Jurnal)
-      const [resReports, resJournal] = await Promise.all([
-        api.get("/reports/view", {
-          params: { start_date: startDate, end_date: endDate },
-        }),
-        api.get("/journal", {
-          params: { start_date: startDate, end_date: endDate },
-        }),
-      ]);
-
-      const data = resReports.data || { IS: [], BS: [] };
-
+      const res = await api.get("/reports/view", {
+        params: { start_date: startDate, end_date: endDate },
+      });
+      const data = res.data || { IS: [], BS: [], Journal: [] };
       setReportData({
         IS: Array.isArray(data.IS) ? data.IS : [],
         BS: Array.isArray(data.BS) ? data.BS : [],
-        Journal: Array.isArray(resJournal.data) ? resJournal.data : [],
+        Journal: Array.isArray(data.Journal) ? data.Journal : [],
       });
     } catch (error) {
-      console.error("Gagal load laporan:", error);
-      alert("Gagal memuat data. Pastikan backend berjalan.");
+      console.error(error);
+      alert("Gagal memuat data.");
     } finally {
       setLoading(false);
     }
@@ -85,7 +78,6 @@ export default function ReportsPage() {
         params: { start_date: startDate, end_date: endDate },
         responseType: "blob",
       });
-
       const url = window.URL.createObjectURL(new Blob([response.data]));
       const link = document.createElement("a");
       link.href = url;
@@ -94,12 +86,10 @@ export default function ReportsPage() {
       link.click();
       link.remove();
     } catch (error) {
-      console.error(error);
       alert("Gagal download Excel.");
     }
   };
 
-  // Helper Format Uang
   const formatMoney = (val: number | null | undefined) => {
     if (val === null || val === undefined) return "";
     return new Intl.NumberFormat("id-ID", {
@@ -109,24 +99,12 @@ export default function ReportsPage() {
     }).format(val);
   };
 
-  // --- RENDER TABLE LOGIC ---
-
-  // 1. Render Tabel Laba Rugi / Neraca (Sama seperti sebelumnya)
+  // --- RENDER TABLE LAPORAN ---
   const renderFinancialTable = (rows: ReportRow[]) => {
-    const isHeader = (row: ReportRow) =>
-      row.Jumlah === null && (row.Deskripsi || "") !== "";
-    const isTotal = (row: ReportRow) => {
-      const desc = (row.Deskripsi || "").toUpperCase();
-      return desc.includes("TOTAL") || desc.includes("LABA BERSIH");
-    };
-    const isSpacer = (row: ReportRow) =>
-      (row.Deskripsi === "" || !row.Deskripsi) && row.Jumlah === null;
-
     if (!rows || rows.length === 0) return <EmptyState />;
-
     return (
       <table className="w-full text-left border-collapse">
-        <thead className="bg-slate-50 border-b border-slate-200 text-xs font-bold text-slate-500 uppercase">
+        <thead className="bg-slate-50 border-b border-slate-200 text-xs font-bold text-slate-500 uppercase sticky top-0">
           <tr>
             <th className="p-4 w-[70%]">Keterangan Akun</th>
             <th className="p-4 w-[30%] text-right">Jumlah (IDR)</th>
@@ -134,26 +112,33 @@ export default function ReportsPage() {
         </thead>
         <tbody className="text-sm">
           {rows.map((row, idx) => {
-            const headerStyle = isHeader(row)
-              ? "font-bold text-slate-900 bg-slate-50 mt-4"
-              : "";
-            const totalStyle = isTotal(row)
-              ? "font-bold text-slate-900 bg-amber-50 border-t border-amber-100"
-              : "";
-            const spacerStyle = isSpacer(row) ? "h-6" : "";
-            const indentStyle =
-              !isHeader(row) && !isTotal(row) && !isSpacer(row)
-                ? "pl-8 text-slate-600"
-                : "pl-4";
+            if (row.Type === "spacer")
+              return <tr key={idx} className="h-4"></tr>;
+            const paddingLeft =
+              row.Level === 0 ? "pl-4" : row.Level === 1 ? "pl-8" : "pl-12";
+            let textStyle = "text-slate-600";
+            let bgStyle = "hover:bg-slate-50";
+            let borderStyle = "";
+
+            if (row.Type === "header") {
+              textStyle = "font-bold text-slate-900 uppercase";
+              bgStyle = "bg-slate-100";
+            } else if (row.Type === "total") {
+              textStyle = "font-bold text-slate-900";
+              borderStyle = "border-t border-slate-300";
+            } else if (row.Type === "grand_total") {
+              textStyle = "font-extrabold text-blue-700";
+              bgStyle = "bg-blue-50";
+              borderStyle = "border-t-2 border-blue-200 border-b-2";
+            }
 
             return (
-              <tr
-                key={idx}
-                className={`hover:bg-slate-50 transition ${headerStyle} ${totalStyle} ${spacerStyle}`}
-              >
-                <td className={`p-3 ${indentStyle}`}>{row.Deskripsi}</td>
-                <td className="p-3 text-right font-medium">
-                  {formatMoney(row.Jumlah)}
+              <tr key={idx} className={`transition ${bgStyle} ${borderStyle}`}>
+                <td className={`p-3 ${paddingLeft} ${textStyle}`}>
+                  {row.Deskripsi}
+                </td>
+                <td className={`p-3 text-right ${textStyle}`}>
+                  {row.Jumlah !== null ? formatMoney(row.Jumlah) : ""}
                 </td>
               </tr>
             );
@@ -163,61 +148,116 @@ export default function ReportsPage() {
     );
   };
 
-  // 2. Render Tabel Jurnal (Baru)
-  const renderJournalTable = (entries: JournalEntry[]) => {
-    if (!entries || entries.length === 0) return <EmptyState />;
+  // --- RENDER TABLE JURNAL (PERBAIKAN GROUPING) ---
+  const renderJournalTable = (rows: JournalRow[]) => {
+    if (!rows || rows.length === 0) return <EmptyState />;
+
+    const totalDebit = rows.reduce((sum, r) => sum + (r.debit_amount || 0), 0);
+    const totalCredit = rows.reduce(
+      (sum, r) => sum + (r.credit_amount || 0),
+      0
+    );
+    const isBalanced = Math.abs(totalDebit - totalCredit) < 1;
 
     return (
-      <table className="w-full text-left border-collapse text-sm">
-        <thead className="bg-slate-100 text-slate-500 font-bold uppercase text-xs border-b border-slate-200">
-          <tr>
-            <th className="p-3 w-[15%]">Tanggal</th>
-            <th className="p-3 w-[35%]">Keterangan / No. Bukti</th>
-            <th className="p-3 w-[20%]">Akun</th>
-            <th className="p-3 w-[15%] text-right">Debit</th>
-            <th className="p-3 w-[15%] text-right">Kredit</th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-slate-100">
-          {entries.map((entry) =>
-            // Kita render multiple row untuk 1 transaksi (Header + Lines)
-            entry.journal_lines.map((line, lineIdx) => (
-              <tr
-                key={`${entry.id}-${line.id}`}
-                className="hover:bg-slate-50 group"
-              >
-                {/* Kolom Tanggal & Desc hanya muncul di baris pertama tiap transaksi */}
-                <td className="p-3 align-top text-slate-500 font-medium">
-                  {lineIdx === 0 ? entry.transaction_date : ""}
-                </td>
-                <td className="p-3 align-top">
-                  {lineIdx === 0 && (
-                    <div>
-                      <p className="font-bold text-slate-800">
-                        {entry.description}
-                      </p>
-                      <p className="text-xs text-slate-400 mt-1 bg-slate-100 inline-block px-1.5 py-0.5 rounded">
-                        #{entry.reference_id || "-"}
-                      </p>
-                    </div>
-                  )}
-                </td>
-                <td className="p-3 align-top font-mono text-slate-600">
-                  {line.account_code}
-                </td>
-                <td className="p-3 align-top text-right font-mono text-slate-700">
-                  {line.debit_amount > 0 ? formatMoney(line.debit_amount) : "-"}
-                </td>
-                <td className="p-3 align-top text-right font-mono text-slate-700">
-                  {line.credit_amount > 0
-                    ? formatMoney(line.credit_amount)
-                    : "-"}
-                </td>
+      <>
+        <div className="overflow-x-auto">
+          <table className="w-full text-left border-collapse text-sm">
+            <thead className="bg-slate-100 text-slate-500 font-bold uppercase text-xs border-b border-slate-200 sticky top-0 z-10">
+              <tr>
+                <th className="p-3 w-[12%]">Tanggal</th>
+                <th className="p-3 w-[30%]">Keterangan Transaksi</th>
+                <th className="p-3 w-[10%]">Ref</th>
+                <th className="p-3 w-[25%]">Nama Akun</th>
+                <th className="p-3 w-[12%] text-right">Debit</th>
+                <th className="p-3 w-[12%] text-right">Kredit</th>
               </tr>
-            ))
-          )}
-        </tbody>
-      </table>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {rows.map((row, idx) => {
+                const prevRow = idx > 0 ? rows[idx - 1] : null;
+                // Grouping berdasarkan JOURNAL_ID (ID unik transaksi), bukan Invoice Number
+                const isNewTransaction =
+                  !prevRow || row.journal_id !== prevRow.journal_id;
+
+                return (
+                  <tr
+                    key={idx}
+                    className={`hover:bg-slate-50 group ${
+                      isNewTransaction ? "border-t-2 border-slate-200" : ""
+                    }`}
+                  >
+                    <td className="p-3 align-top text-slate-500 font-medium">
+                      {isNewTransaction ? row.transaction_date : ""}
+                    </td>
+                    <td className="p-3 align-top">
+                      {isNewTransaction && (
+                        <div>
+                          <p className="font-bold text-slate-800">
+                            {row.description_entry}
+                          </p>
+                          {row.invoice_number !== "-" && (
+                            <span className="text-[10px] bg-blue-100 text-blue-700 px-1.5 py-0.5 rounded mt-1 inline-block">
+                              #{row.invoice_number}
+                            </span>
+                          )}
+                        </div>
+                      )}
+                    </td>
+                    <td className="p-3 align-top font-mono text-slate-400 text-xs">
+                      {row.account_code}
+                    </td>
+                    <td className="p-3 align-top text-slate-700">
+                      <span
+                        className={row.credit_amount > 0 ? "pl-8 block" : ""}
+                      >
+                        {row.account_name}
+                      </span>
+                    </td>
+                    <td className="p-3 align-top text-right font-mono text-slate-700">
+                      {row.debit_amount > 0
+                        ? formatMoney(row.debit_amount)
+                        : "-"}
+                    </td>
+                    <td className="p-3 align-top text-right font-mono text-slate-700">
+                      {row.credit_amount > 0
+                        ? formatMoney(row.credit_amount)
+                        : "-"}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+        <div className="bg-slate-50 p-4 border-t border-slate-200 flex justify-end gap-8 items-center mt-2">
+          <div className="text-right">
+            <span className="block text-[10px] font-bold text-slate-400 uppercase">
+              Total Debit
+            </span>
+            <span className="font-mono font-bold text-lg text-slate-800">
+              {formatMoney(totalDebit)}
+            </span>
+          </div>
+          <div className="text-right">
+            <span className="block text-[10px] font-bold text-slate-400 uppercase">
+              Total Kredit
+            </span>
+            <span className="font-mono font-bold text-lg text-slate-800">
+              {formatMoney(totalCredit)}
+            </span>
+          </div>
+          <div
+            className={`px-4 py-2 rounded-lg font-bold text-xs flex items-center gap-2 ${
+              isBalanced
+                ? "bg-emerald-100 text-emerald-700"
+                : "bg-rose-100 text-rose-700"
+            }`}
+          >
+            <Calculator size={16} /> {isBalanced ? "BALANCE" : "TIDAK BALANCE"}
+          </div>
+        </div>
+      </>
     );
   };
 
@@ -231,10 +271,7 @@ export default function ReportsPage() {
 
   return (
     <div className="min-h-screen bg-slate-50 p-6 md:p-8 font-sans text-slate-800">
-      <div className="max-w-6xl mx-auto">
-        {" "}
-        {/* Lebarkan container sedikit agar tabel jurnal muat */}
-        {/* HEADER */}
+      <div className="max-w-7xl mx-auto">
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
           <div>
             <h1 className="text-3xl font-bold text-slate-900 flex items-center gap-2">
@@ -251,7 +288,7 @@ export default function ReportsPage() {
             <Download size={18} /> Download Excel
           </button>
         </div>
-        {/* FILTER BAR */}
+
         <div className="bg-white p-4 rounded-xl shadow-sm border border-slate-200 mb-6 flex flex-col md:flex-row gap-4 items-end md:items-center">
           <div className="flex items-center gap-2 flex-1 w-full">
             <div className="flex-1">
@@ -287,11 +324,11 @@ export default function ReportsPage() {
               <RefreshCw className="animate-spin" size={18} />
             ) : (
               <Search size={18} />
-            )}
+            )}{" "}
             Tampilkan
           </button>
         </div>
-        {/* TABS NAVIGATION */}
+
         <div className="flex gap-2 mb-4 border-b border-slate-200 overflow-x-auto">
           <button
             onClick={() => setActiveTab("IS")}
@@ -301,7 +338,7 @@ export default function ReportsPage() {
                 : "border-transparent text-slate-500 hover:text-slate-700"
             }`}
           >
-            Laba Rugi (Income Statement)
+            Laba Rugi
           </button>
           <button
             onClick={() => setActiveTab("BS")}
@@ -311,7 +348,7 @@ export default function ReportsPage() {
                 : "border-transparent text-slate-500 hover:text-slate-700"
             }`}
           >
-            Neraca (Balance Sheet)
+            Neraca
           </button>
           <button
             onClick={() => setActiveTab("JOURNAL")}
@@ -324,7 +361,7 @@ export default function ReportsPage() {
             <FileText size={16} /> Jurnal Umum
           </button>
         </div>
-        {/* MAIN CONTENT AREA */}
+
         <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden min-h-[400px]">
           {loading ? (
             <div className="flex flex-col items-center justify-center h-64 text-slate-400">
@@ -340,15 +377,6 @@ export default function ReportsPage() {
             </>
           )}
         </div>
-        {/* Helper Footer */}
-        {!loading &&
-          activeTab === "JOURNAL" &&
-          reportData.Journal.length > 0 && (
-            <p className="text-center text-xs text-slate-400 mt-4">
-              Menampilkan total {reportData.Journal.length} transaksi jurnal
-              dalam periode ini.
-            </p>
-          )}
       </div>
     </div>
   );
