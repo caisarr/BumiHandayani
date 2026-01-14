@@ -4,18 +4,20 @@ import { api } from "@/lib/axios";
 import Link from "next/link";
 import {
   ArrowLeft,
-  FileText,
-  ShoppingCart,
-  Eye,
-  Edit,
-  Wallet,
-  CheckCircle,
-  Loader2,
-  Trash2, // <--- Pastikan ini ada
+  History,
   Search,
+  Filter,
+  Calendar,
+  ChevronLeft,
+  ChevronRight,
+  FileText,
+  Loader2,
+  CalendarDays,
+  Pencil,
+  Trash2, // <--- Icon Sampah
 } from "lucide-react";
 
-// Helper format Rupiah
+// Helper Format Rupiah
 const formatRupiah = (value: number) => {
   return new Intl.NumberFormat("id-ID", {
     style: "currency",
@@ -24,387 +26,421 @@ const formatRupiah = (value: number) => {
   }).format(value);
 };
 
-export default function TransactionHistoryPage() {
-  const [activeTab, setActiveTab] = useState<"invoices" | "purchases">(
-    "invoices"
-  );
-  const [data, setData] = useState<any[]>([]);
-  const [accounts, setAccounts] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true); // Default true
+interface Invoice {
+  id: number;
+  invoice_number: string;
+  transaction_date: string;
+  total_amount: number;
+  total_profit?: number;
+  status: string;
+  contacts?: {
+    name: string;
+  };
+}
+
+export default function TransactionsPage() {
+  const [invoices, setInvoices] = useState<Invoice[]>([]);
+  const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
+  const [isDeleting, setIsDeleting] = useState(false); // State loading saat hapus
 
-  // Modal Payment States
-  const [isPayModalOpen, setIsPayModalOpen] = useState(false);
-  const [payData, setPayData] = useState({
-    invoice_id: 0,
-    invoice_number: "",
-    amount: 0,
-    date: new Date().toISOString().split("T")[0],
-    account: "1-1100",
-  });
-  const [processingPay, setProcessingPay] = useState(false);
+  // --- STATE TANGGAL ---
+  const [filterMode, setFilterMode] = useState<"daily" | "range">("daily");
 
-  // --- 1. FETCH DATA (ANTI-CACHE) ---
+  // Default Hari Ini
+  const [currentDate, setCurrentDate] = useState(
+    new Date().toISOString().split("T")[0]
+  );
+
+  // Default Rentang (Awal Bulan - Hari Ini)
+  const today = new Date();
+  const firstDay = new Date(today.getFullYear(), today.getMonth(), 1);
+  const [startDate, setStartDate] = useState(
+    firstDay.toISOString().split("T")[0]
+  );
+  const [endDate, setEndDate] = useState(today.toISOString().split("T")[0]);
+
+  useEffect(() => {
+    fetchData();
+  }, [currentDate, filterMode]);
+
   const fetchData = async () => {
     setLoading(true);
     try {
-      const timestamp = new Date().getTime(); // Anti-cache
-      const endpoint = activeTab === "invoices" ? "/invoices" : "/purchases";
+      const timestamp = new Date().getTime();
+      let finalStart = startDate;
+      let finalEnd = endDate;
 
-      const [resData, resAcc] = await Promise.all([
-        api.get(`${endpoint}?limit=100&_t=${timestamp}`),
-        api.get(`/accounts?_t=${timestamp}`),
-      ]);
-      setData(resData.data);
-      setAccounts(
-        resAcc.data.filter((a: any) => a.account_code.startsWith("1-1"))
-      );
+      if (filterMode === "daily") {
+        finalStart = currentDate;
+        finalEnd = currentDate;
+      }
+
+      const res = await api.get(`/invoices`, {
+        params: {
+          limit: 1000,
+          start_date: finalStart,
+          end_date: finalEnd,
+          _t: timestamp,
+        },
+      });
+      setInvoices(res.data);
     } catch (error) {
-      console.error("Gagal memuat data:", error);
+      console.error("Gagal mengambil data transaksi:", error);
     } finally {
       setLoading(false);
     }
   };
 
-  useEffect(() => {
-    setSearchQuery(""); // Reset pencarian saat ganti tab
-    fetchData();
-  }, [activeTab]);
-
-  // --- 2. HANDLERS ---
-  const openPayModal = (item: any) => {
-    setPayData({
-      invoice_id: item.id,
-      invoice_number: item.invoice_number,
-      amount: item.total_amount,
-      date: new Date().toISOString().split("T")[0],
-      account: "1-1100",
-    });
-    setIsPayModalOpen(true);
+  const changeDay = (days: number) => {
+    const d = new Date(currentDate);
+    d.setDate(d.getDate() + days);
+    setCurrentDate(d.toISOString().split("T")[0]);
   };
 
-  const handleSubmitPayment = async () => {
-    setProcessingPay(true);
-    try {
-      await api.post(`/invoices/${payData.invoice_id}/pay`, {
-        payment_date: payData.date,
-        payment_account: payData.account,
-      });
-      alert("✅ Pembayaran Berhasil!");
-      setIsPayModalOpen(false);
-      fetchData(); // Refresh data
-    } catch (error: any) {
-      alert(
-        `❌ Error: ${
-          error.response?.data?.detail || "Gagal memproses pembayaran"
-        }`
-      );
-    } finally {
-      setProcessingPay(false);
-    }
-  };
-  const handleDelete = async (id: number) => {
+  // --- FUNGSI HAPUS INVOICE ---
+  const handleDelete = async (id: number, invoiceNumber: string) => {
     if (
       !confirm(
-        "⚠️ PERINGATAN: Apakah Anda yakin ingin menghapus invoice ini secara permanen? Data yang dihapus tidak bisa dikembalikan."
+        `Apakah Anda yakin ingin menghapus Invoice ${invoiceNumber}? Data yang dihapus tidak bisa dikembalikan.`
       )
     ) {
       return;
     }
 
+    setIsDeleting(true);
     try {
-      setLoading(true); // Tampilkan loading sebentar
       await api.delete(`/invoices/${id}`);
-      alert("✅ Invoice berhasil dihapus!");
-      fetchData(); // Refresh tabel
-    } catch (error: any) {
-      alert(
-        `❌ Gagal menghapus: ${error.response?.data?.detail || "Error sistem"}`
-      );
-      setLoading(false); // Kembalikan loading ke false jika gagal
+      // Refresh data setelah hapus berhasil
+      await fetchData();
+      alert("Invoice berhasil dihapus.");
+    } catch (error) {
+      console.error("Gagal menghapus:", error);
+      alert("Gagal menghapus invoice. Silakan coba lagi.");
+    } finally {
+      setIsDeleting(false);
     }
   };
 
-  // Filter Data berdasarkan Search Query
-  const filteredData = data.filter((item) => {
+  // Filter Search
+  const filteredInvoices = invoices.filter((inv) => {
     const query = searchQuery.toLowerCase();
-    const docNumber = (
-      item.invoice_number ||
-      item.purchase_number ||
-      ""
-    ).toLowerCase();
-    const contactName = (item.contacts?.name || "").toLowerCase();
-    const date = (item.transaction_date || "").toLowerCase();
-
-    return (
-      docNumber.includes(query) ||
-      contactName.includes(query) ||
-      date.includes(query)
-    );
+    const invNo = inv.invoice_number.toLowerCase();
+    const contactName = inv.contacts?.name?.toLowerCase() || "";
+    return invNo.includes(query) || contactName.includes(query);
   });
 
+  // Hitung Summary
+  const summary = filteredInvoices.reduce(
+    (acc, curr) => ({
+      omzet: acc.omzet + curr.total_amount,
+      profit: acc.profit + (curr.total_profit || 0),
+      count: acc.count + 1,
+    }),
+    { omzet: 0, profit: 0, count: 0 }
+  );
+
   return (
-    <div className="min-h-screen bg-slate-50 p-6 md:p-12 font-sans text-slate-800">
+    <div className="min-h-screen bg-slate-50 p-4 md:p-8 font-sans text-slate-900">
       <div className="max-w-6xl mx-auto">
         {/* HEADER */}
-        <div className="flex flex-col md:flex-row md:items-center gap-6 mb-10">
+        <div className="flex flex-col md:flex-row items-start md:items-center gap-4 mb-6">
           <Link
             href="/"
-            className="self-start bg-white p-3 rounded-xl shadow-sm border border-slate-200 hover:bg-slate-50 transition text-slate-600"
+            className="bg-white p-2 rounded-lg border border-slate-200 hover:bg-slate-100 transition text-slate-500"
           >
             <ArrowLeft size={20} />
           </Link>
           <div>
-            <h1 className="text-3xl font-bold text-slate-900">
-              Riwayat Transaksi
+            <h1 className="text-xl md:text-2xl font-bold text-slate-800 flex items-center gap-2">
+              <History className="text-blue-600" /> Riwayat Transaksi
             </h1>
+            <p className="text-slate-500 text-xs md:text-sm">
+              Daftar seluruh invoice yang telah dibuat.
+            </p>
           </div>
         </div>
 
-        {/* CONTROLS: TABS & SEARCH */}
-        <div className="flex flex-col md:flex-row justify-between items-center gap-4 mb-8">
-          {/* TABS SWITCHER */}
-          <div className="bg-white p-1.5 rounded-xl border border-slate-200 shadow-sm inline-flex">
-            <button
-              onClick={() => setActiveTab("invoices")}
-              className={`flex items-center gap-2 px-6 py-2.5 rounded-lg text-sm font-bold transition-all ${
-                activeTab === "invoices"
-                  ? "bg-blue-600 text-white shadow-md"
-                  : "text-slate-500 hover:bg-slate-50"
-              }`}
-            >
-              <FileText size={16} /> Penjualan
-            </button>
-            <button
-              onClick={() => setActiveTab("purchases")}
-              className={`flex items-center gap-2 px-6 py-2.5 rounded-lg text-sm font-bold transition-all ${
-                activeTab === "purchases"
-                  ? "bg-emerald-600 text-white shadow-md"
-                  : "text-slate-500 hover:bg-slate-50"
-              }`}
-            >
-              <ShoppingCart size={16} /> Pembelian
-            </button>
-          </div>
-
-          {/* SEARCH INPUT */}
-          <div className="relative w-full md:w-72">
-            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-              <Search className="text-slate-400" size={18} />
+        {/* --- FILTER SECTION --- */}
+        <div className="bg-white p-4 rounded-xl shadow-sm border border-slate-200 mb-6 space-y-4">
+          {/* Search & Toggle Mode */}
+          <div className="flex flex-col md:flex-row gap-4">
+            <div className="relative flex-1">
+              <input
+                type="text"
+                placeholder="Cari No. Invoice atau Nama Pelanggan..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="w-full pl-10 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 outline-none"
+              />
+              <Search
+                size={18}
+                className="absolute left-3 top-2.5 text-slate-400"
+              />
             </div>
-            <input
-              type="text"
-              placeholder="Cari No. Bukti, Nama..."
-              className="pl-10 pr-4 py-2.5 w-full rounded-xl border border-slate-200 focus:ring-2 focus:ring-blue-500 outline-none transition bg-white shadow-sm"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-            />
+
+            <div className="bg-slate-100 p-1 rounded-lg flex shrink-0">
+              <button
+                onClick={() => setFilterMode("daily")}
+                className={`px-4 py-1.5 rounded-md text-xs font-bold transition ${
+                  filterMode === "daily"
+                    ? "bg-white text-blue-600 shadow-sm"
+                    : "text-slate-500 hover:text-slate-700"
+                }`}
+              >
+                Harian
+              </button>
+              <button
+                onClick={() => setFilterMode("range")}
+                className={`px-4 py-1.5 rounded-md text-xs font-bold transition ${
+                  filterMode === "range"
+                    ? "bg-white text-blue-600 shadow-sm"
+                    : "text-slate-500 hover:text-slate-700"
+                }`}
+              >
+                Rentang
+              </button>
+            </div>
+          </div>
+
+          {/* Date Controls */}
+          <div>
+            {filterMode === "daily" ? (
+              <div className="flex items-center gap-2 w-full md:w-auto">
+                <button
+                  onClick={() => changeDay(-1)}
+                  className="p-2 hover:bg-slate-100 rounded-lg border border-slate-200 text-slate-600"
+                >
+                  <ChevronLeft size={20} />
+                </button>
+
+                <div className="relative flex-1 md:flex-none">
+                  <input
+                    type="date"
+                    value={currentDate}
+                    onChange={(e) => setCurrentDate(e.target.value)}
+                    className="w-full md:w-48 pl-10 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 font-bold outline-none focus:ring-2 focus:ring-blue-500 text-sm"
+                  />
+                  <Calendar
+                    size={16}
+                    className="absolute left-3 top-2.5 text-slate-400"
+                  />
+                </div>
+
+                <button
+                  onClick={() => changeDay(1)}
+                  className="p-2 hover:bg-slate-100 rounded-lg border border-slate-200 text-slate-600"
+                >
+                  <ChevronRight size={20} />
+                </button>
+              </div>
+            ) : (
+              <div className="flex flex-col sm:flex-row items-center gap-2 w-full md:w-auto">
+                <div className="flex items-center gap-2 w-full sm:w-auto">
+                  <input
+                    type="date"
+                    value={startDate}
+                    onChange={(e) => setStartDate(e.target.value)}
+                    className="w-full sm:w-auto px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 font-medium text-sm outline-none"
+                  />
+                  <span className="text-slate-300">-</span>
+                  <input
+                    type="date"
+                    value={endDate}
+                    onChange={(e) => setEndDate(e.target.value)}
+                    className="w-full sm:w-auto px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 font-medium text-sm outline-none"
+                  />
+                </div>
+                <button
+                  onClick={fetchData}
+                  className="w-full sm:w-auto bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg font-bold text-sm flex items-center justify-center gap-2"
+                >
+                  <Filter size={16} /> Terapkan
+                </button>
+              </div>
+            )}
           </div>
         </div>
 
-        {/* DATA TABLE */}
-        <div className="bg-white rounded-2xl shadow-xl shadow-slate-200/50 border border-slate-200 overflow-hidden min-h-[300px]">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="bg-slate-50 border-b border-slate-200">
-                <tr>
-                  <th className="p-5 font-bold text-slate-600">No. Bukti</th>
-                  <th className="p-5 font-bold text-slate-600">Tanggal</th>
-                  <th className="p-5 font-bold text-slate-600">
-                    Pihak Terkait
-                  </th>
-                  <th className="p-5 font-bold text-slate-600 text-right">
-                    Total
-                  </th>
-                  <th className="p-5 font-bold text-slate-600 text-center">
-                    Status
-                  </th>
-                  <th className="p-5 font-bold text-slate-600 text-center">
-                    Aksi
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-50">
-                {loading ? (
+        {/* SUMMARY CARD */}
+        {!loading && (
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
+            <div className="bg-blue-50 p-3 rounded-xl border border-blue-100">
+              <p className="text-[10px] uppercase font-bold text-blue-400">
+                Total Transaksi
+              </p>
+              <p className="text-lg font-black text-blue-700">
+                {summary.count}
+              </p>
+            </div>
+            <div className="bg-emerald-50 p-3 rounded-xl border border-emerald-100 col-span-2 md:col-span-1">
+              <p className="text-[10px] uppercase font-bold text-emerald-400">
+                Total Omzet
+              </p>
+              <p className="text-lg font-black text-emerald-700">
+                {formatRupiah(summary.omzet)}
+              </p>
+            </div>
+            <div className="bg-amber-50 p-3 rounded-xl border border-amber-100 col-span-2 md:col-span-1">
+              <p className="text-[10px] uppercase font-bold text-amber-400">
+                Estimasi Profit
+              </p>
+              <p className="text-lg font-black text-amber-700">
+                {formatRupiah(summary.profit)}
+              </p>
+            </div>
+          </div>
+        )}
+
+        {/* CONTENT */}
+        {loading || isDeleting ? (
+          <div className="flex flex-col items-center justify-center py-20 text-slate-400">
+            <Loader2 className="animate-spin mb-2" size={40} />
+            <p>{isDeleting ? "Menghapus invoice..." : "Memuat transaksi..."}</p>
+          </div>
+        ) : filteredInvoices.length === 0 ? (
+          <div className="text-center py-20 bg-white rounded-xl border border-slate-200 text-slate-400">
+            <CalendarDays className="mx-auto mb-3 opacity-20" size={48} />
+            <p>Tidak ada transaksi ditemukan.</p>
+          </div>
+        ) : (
+          <div className="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm">
+            {/* --- DESKTOP TABLE VIEW --- */}
+            <div className="hidden md:block overflow-x-auto">
+              <table className="w-full text-sm text-left">
+                <thead className="bg-slate-50 text-slate-500 font-semibold border-b border-slate-200 text-xs uppercase">
                   <tr>
-                    <td colSpan={6} className="p-20 text-center text-slate-400">
-                      <div className="flex flex-col items-center justify-center animate-pulse">
-                        <Loader2
-                          size={40}
-                          className="animate-spin mb-4 text-blue-500"
-                        />
-                        <p>Memuat riwayat transaksi...</p>
-                      </div>
-                    </td>
+                    <th className="p-4">Invoice</th>
+                    <th className="p-4">Tanggal</th>
+                    <th className="p-4">Pelanggan</th>
+                    <th className="p-4 text-right">Total</th>
+                    <th className="p-4 text-right text-emerald-600">Profit</th>
+                    <th className="p-4 text-center">Aksi</th>
                   </tr>
-                ) : data.length === 0 ? (
-                  <tr>
-                    <td colSpan={6} className="p-20 text-center text-slate-400">
-                      Belum ada transaksi.
-                    </td>
-                  </tr>
-                ) : filteredData.length === 0 ? (
-                  <tr>
-                    <td colSpan={6} className="p-20 text-center text-slate-400">
-                      Tidak ada data yang cocok dengan pencarian "{searchQuery}
-                      ".
-                    </td>
-                  </tr>
-                ) : (
-                  filteredData.map((item) => (
-                    <tr
-                      key={item.id}
-                      className="hover:bg-blue-50/30 transition"
-                    >
-                      <td className="p-5 font-bold text-slate-700">
-                        {item.invoice_number || item.purchase_number}
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {filteredInvoices.map((inv) => (
+                    <tr key={inv.id} className="hover:bg-slate-50 transition">
+                      <td className="p-4 font-medium text-blue-600">
+                        {inv.invoice_number}
                       </td>
-                      <td className="p-5 text-slate-500">
-                        {item.transaction_date}
+                      <td className="p-4 text-slate-600">
+                        {inv.transaction_date}
                       </td>
-                      <td className="p-5 font-medium text-slate-700">
-                        {item.contacts?.name ||
-                          (activeTab === "purchases"
-                            ? "Tanpa Supplier"
-                            : "Umum")}
+                      <td className="p-4 text-slate-700 font-medium">
+                        {inv.contacts?.name || "-"}
                       </td>
-                      <td className="p-5 text-right font-mono font-bold text-slate-800">
-                        {formatRupiah(item.total_amount)}
+                      <td className="p-4 text-right font-mono text-slate-700">
+                        {formatRupiah(inv.total_amount)}
                       </td>
-                      <td className="p-5 text-center">
-                        {activeTab === "invoices" ? (
-                          item.status === "Paid" ? (
-                            <span className="bg-emerald-100 text-emerald-700 px-3 py-1 rounded-full text-xs font-bold inline-flex items-center gap-1">
-                              <CheckCircle size={12} /> Lunas
-                            </span>
-                          ) : (
-                            <span className="bg-rose-100 text-rose-700 px-3 py-1 rounded-full text-xs font-bold">
-                              Belum Bayar
-                            </span>
-                          )
-                        ) : (
-                          <span className="bg-slate-100 text-slate-600 px-3 py-1 rounded-full text-xs font-bold">
-                            Selesai
-                          </span>
-                        )}
+                      <td className="p-4 text-right font-mono font-bold text-emerald-600 bg-emerald-50/30">
+                        {inv.total_profit
+                          ? formatRupiah(inv.total_profit)
+                          : "-"}
                       </td>
 
-                      {/* --- KOLOM AKSI --- */}
-                      <td className="p-5 text-center flex justify-center gap-2">
-                        {activeTab === "invoices" && (
-                          <>
-                            {item.status === "Unpaid" && (
-                              <button
-                                onClick={() => openPayModal(item)}
-                                className="bg-emerald-100 text-emerald-600 p-2 rounded-lg hover:bg-emerald-200 transition shadow-sm"
-                                title="Terima Pembayaran"
-                              >
-                                <Wallet size={18} />
-                              </button>
-                            )}
-
-                            <Link
-                              href={`/invoices/edit/${item.id}`}
-                              className="bg-amber-100 text-amber-600 p-2 rounded-lg hover:bg-amber-200 transition"
-                              title="Edit Invoice"
-                            >
-                              <Edit size={18} />
-                            </Link>
-
-                            <Link
-                              href={`/invoices/view/${item.id}`}
-                              className="bg-blue-100 text-blue-600 p-2 rounded-lg hover:bg-blue-200 transition"
-                              title="Lihat & Cetak Invoice"
-                            >
-                              <Eye size={18} />
-                            </Link>
-
-                            {/* --- TOMBOL DELETE BARU --- */}
-                            <button
-                              onClick={() => handleDelete(item.id)}
-                              className="bg-rose-100 text-rose-600 p-2 rounded-lg hover:bg-rose-200 transition"
-                              title="Hapus Invoice"
-                            >
-                              <Trash2 size={18} />
-                            </button>
-                          </>
-                        )}
+                      <td className="p-4 text-center">
+                        <div className="flex items-center justify-center gap-2">
+                          <Link
+                            href={`/invoices/view/${inv.id}`}
+                            className="text-slate-400 hover:text-blue-600 bg-slate-100 hover:bg-blue-50 p-2 rounded-lg transition"
+                            title="Lihat Detail"
+                          >
+                            <FileText size={18} />
+                          </Link>
+                          <Link
+                            href={`/invoices/edit/${inv.id}`}
+                            className="text-slate-400 hover:text-amber-600 bg-slate-100 hover:bg-amber-50 p-2 rounded-lg transition"
+                            title="Revisi Invoice"
+                          >
+                            <Pencil size={18} />
+                          </Link>
+                          <button
+                            onClick={() =>
+                              handleDelete(inv.id, inv.invoice_number)
+                            }
+                            className="text-slate-400 hover:text-rose-600 bg-slate-100 hover:bg-rose-50 p-2 rounded-lg transition"
+                            title="Hapus Invoice"
+                          >
+                            <Trash2 size={18} />
+                          </button>
+                        </div>
                       </td>
                     </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-
-      {/* PAYMENT MODAL (SAMA SEPERTI SEBELUMNYA) */}
-      {isPayModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
-          <div className="bg-white w-full max-w-md rounded-2xl shadow-2xl p-6">
-            <h3 className="text-xl font-bold text-slate-800 mb-6">
-              Terima Pembayaran
-            </h3>
-            <div className="bg-emerald-50 border border-emerald-100 rounded-xl p-4 text-center mb-6">
-              <p className="text-sm text-emerald-600 font-bold mb-1">
-                Total Tagihan
-              </p>
-              <p className="text-3xl font-black text-emerald-700">
-                {formatRupiah(payData.amount)}
-              </p>
-            </div>
-            <div className="space-y-4 mb-8">
-              <div>
-                <label className="text-xs font-bold text-slate-500 uppercase mb-1 block">
-                  Tanggal Bayar
-                </label>
-                <input
-                  type="date"
-                  className="w-full border border-slate-300 rounded-lg p-2.5 focus:ring-2 focus:ring-emerald-500 outline-none"
-                  value={payData.date}
-                  onChange={(e) =>
-                    setPayData({ ...payData, date: e.target.value })
-                  }
-                />
-              </div>
-              <div>
-                <label className="text-xs font-bold text-slate-500 uppercase mb-1 block">
-                  Masuk ke Akun
-                </label>
-                <select
-                  className="w-full border border-slate-300 rounded-lg p-2.5 focus:ring-2 focus:ring-emerald-500 outline-none"
-                  value={payData.account}
-                  onChange={(e) =>
-                    setPayData({ ...payData, account: e.target.value })
-                  }
-                >
-                  {accounts.map((acc) => (
-                    <option key={acc.account_code} value={acc.account_code}>
-                      {acc.account_code} - {acc.account_name}
-                    </option>
                   ))}
-                </select>
-              </div>
+                </tbody>
+              </table>
             </div>
-            <div className="flex flex-col gap-3">
-              <button
-                onClick={handleSubmitPayment}
-                disabled={processingPay}
-                className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3.5 rounded-xl transition-all shadow-lg shadow-emerald-200 disabled:opacity-50"
-              >
-                {processingPay ? "Memproses..." : "Konfirmasi Lunas"}
-              </button>
-              <button
-                onClick={() => setIsPayModalOpen(false)}
-                className="w-full text-slate-500 font-bold py-3 hover:bg-slate-100 rounded-xl transition"
-              >
-                Batal
-              </button>
+
+            {/* --- MOBILE CARD VIEW --- */}
+            <div className="md:hidden divide-y divide-slate-200">
+              {filteredInvoices.map((inv) => (
+                <div key={inv.id} className="block p-4 active:bg-slate-50">
+                  <div className="flex justify-between items-start mb-2">
+                    <div>
+                      <span className="font-bold text-blue-600 text-sm block">
+                        {inv.invoice_number}
+                      </span>
+                      <span className="text-xs text-slate-500">
+                        {inv.transaction_date}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="mb-3">
+                    <p className="text-sm font-medium text-slate-800">
+                      {inv.contacts?.name || "Tanpa Nama"}
+                    </p>
+                  </div>
+
+                  <div className="flex justify-between items-end border-t border-slate-100 pt-2 mb-3">
+                    <div>
+                      <p className="text-[10px] text-slate-400 uppercase font-bold">
+                        Total
+                      </p>
+                      <p className="font-bold text-slate-800">
+                        {formatRupiah(inv.total_amount)}
+                      </p>
+                    </div>
+                    <div className="text-right">
+                      <p className="text-[10px] text-emerald-500 uppercase font-bold">
+                        Profit
+                      </p>
+                      <p className="font-bold text-emerald-600">
+                        {inv.total_profit
+                          ? formatRupiah(inv.total_profit)
+                          : "-"}
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* TOMBOL AKSI MOBILE */}
+                  <div className="flex gap-2">
+                    <Link
+                      href={`/invoices/view/${inv.id}`}
+                      className="flex-1 bg-slate-100 hover:bg-blue-50 text-slate-600 hover:text-blue-600 py-2.5 rounded-lg text-xs font-bold flex items-center justify-center gap-2 transition"
+                    >
+                      <FileText size={16} /> Detail
+                    </Link>
+                    <Link
+                      href={`/invoices/edit/${inv.id}`}
+                      className="flex-1 bg-slate-100 hover:bg-amber-50 text-slate-600 hover:text-amber-600 py-2.5 rounded-lg text-xs font-bold flex items-center justify-center gap-2 transition"
+                    >
+                      <Pencil size={16} /> Revisi
+                    </Link>
+                    <button
+                      onClick={() => handleDelete(inv.id, inv.invoice_number)}
+                      className="flex-1 bg-slate-100 hover:bg-rose-50 text-slate-600 hover:text-rose-600 py-2.5 rounded-lg text-xs font-bold flex items-center justify-center gap-2 transition"
+                    >
+                      <Trash2 size={16} /> Hapus
+                    </button>
+                  </div>
+                </div>
+              ))}
             </div>
           </div>
-        </div>
-      )}
+        )}
+      </div>
     </div>
   );
 }

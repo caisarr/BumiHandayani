@@ -1,14 +1,13 @@
-"use client"; // Wajib di baris paling atas
+"use client";
 
 import { usePathname } from "next/navigation";
 import { useState, ReactNode } from "react";
 import Sidebar from "./Sidebar";
 import AuthGuard from "./AuthGuard";
-import { Menu } from "lucide-react"; // Import icon menu
+import { Menu } from "lucide-react";
 
 export default function ClientLayout({ children }: { children: ReactNode }) {
   const pathname = usePathname();
-  // State untuk mengontrol sidebar di mode mobile/split screen
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const isLoginPage = pathname === "/login";
@@ -18,25 +17,26 @@ export default function ClientLayout({ children }: { children: ReactNode }) {
       {isLoginPage ? (
         <main className="w-full min-h-screen bg-slate-50">{children}</main>
       ) : (
-        <div className="flex min-h-screen bg-slate-50 relative">
-          {/* Kirim props state ke Sidebar */}
+        <div className="flex min-h-screen bg-slate-50 relative overflow-x-hidden">
+          {/* Sidebar */}
           <Sidebar
             mobileOpen={mobileMenuOpen}
             setMobileOpen={setMobileMenuOpen}
           />
 
-          {/* Main Content */}
-          <main
-            className="flex-1 transition-[margin] duration-300 ease-in-out p-0 print:!ml-0 print:!p-0 w-full"
-            // Hapus style margin hardcode. Ganti dengan class Tailwind responsif.
-            // md:ml-[var(--sidebar-width)] -> Margin hanya aktif di layar medium ke atas (Desktop)
-            // ml-0 -> Margin 0 di layar kecil (Mobile/Split Screen)
-            style={{}} // Kosongkan inline style, kita pakai class di bawah
-          >
+          {/* Main Content Wrapper */}
+          <main className="flex-1 w-full transition-all duration-300 ease-in-out">
             <div
-              className={`flex flex-col min-h-screen md:ml-[var(--sidebar-width)] ml-0 transition-[margin] duration-300`}
+              className={`flex flex-col min-h-screen transition-all duration-300
+              ${
+                /* LOGIK MARGIN:
+                   - md:ml-[var(--sidebar-width)] -> Di layar > 768px (Desktop/Tablet Landscape), geser konten ke kanan.
+                   - ml-0 -> Di layar kecil (Mobile/Split Screen sempit), konten full width (Sidebar jadi overlay).
+                */
+                "md:ml-[var(--sidebar-width)] ml-0"
+              }`}
             >
-              {/* MOBILE HEADER: Hanya muncul di layar kecil (md:hidden) */}
+              {/* MOBILE HEADER: Muncul di layar kecil / Split screen sempit (< 768px) */}
               <div className="md:hidden print:hidden flex items-center justify-between p-4 bg-white border-b border-slate-200 sticky top-0 z-20 shadow-sm">
                 <div className="flex items-center gap-3">
                   <button
@@ -45,14 +45,14 @@ export default function ClientLayout({ children }: { children: ReactNode }) {
                   >
                     <Menu size={24} />
                   </button>
-                  <span className="font-bold text-slate-800">
+                  <span className="font-bold text-slate-800 text-sm truncate">
                     Koperasi Trisakti Bhakti
                   </span>
                 </div>
               </div>
 
-              {/* Konten Halaman */}
-              {children}
+              {/* Konten Halaman: Padding diatur di dalam masing-masing page agar lebih fleksibel */}
+              <div className="flex-1">{children}</div>
             </div>
           </main>
         </div>

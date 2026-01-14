@@ -7,13 +7,14 @@ import {
   LayoutList,
   ChevronDown,
   ChevronRight,
-  ChevronLeft, // Icon Baru
+  ChevronLeft,
   FileText,
   Loader2,
   TrendingUp,
   Search,
   Calendar,
-  CalendarDays, // Icon Baru
+  CalendarDays,
+  DollarSign,
 } from "lucide-react";
 
 // Helper format Rupiah
@@ -51,12 +52,12 @@ export default function GroupedInvoicesPage() {
   // --- STATE TANGGAL ---
   const [filterMode, setFilterMode] = useState<"daily" | "range">("daily");
 
-  // State untuk Mode Harian (Default Hari Ini)
+  // Default Hari Ini
   const [currentDate, setCurrentDate] = useState(
     new Date().toISOString().split("T")[0]
   );
 
-  // State untuk Mode Rentang
+  // Default Rentang (Awal Bulan - Hari Ini)
   const today = new Date();
   const firstDay = new Date(today.getFullYear(), today.getMonth(), 1);
   const [startDate, setStartDate] = useState(
@@ -64,8 +65,6 @@ export default function GroupedInvoicesPage() {
   );
   const [endDate, setEndDate] = useState(today.toISOString().split("T")[0]);
 
-  // --- EFFECT ---
-  // Otomatis fetch data saat Mode berubah atau Tanggal Harian berubah
   useEffect(() => {
     if (filterMode === "daily") {
       fetchData();
@@ -76,8 +75,6 @@ export default function GroupedInvoicesPage() {
     setLoading(true);
     try {
       const timestamp = new Date().getTime();
-
-      // Tentukan Start & End berdasarkan Mode
       let finalStart = startDate;
       let finalEnd = endDate;
 
@@ -97,7 +94,6 @@ export default function GroupedInvoicesPage() {
 
       const data: Invoice[] = res.data;
 
-      // Logic Pengelompokan
       const groupedMap: { [key: string]: Invoice[] } = {};
 
       data.forEach((inv) => {
@@ -145,7 +141,6 @@ export default function GroupedInvoicesPage() {
     );
   };
 
-  // Helper Ganti Hari (Prev/Next)
   const changeDay = (days: number) => {
     const d = new Date(currentDate);
     d.setDate(d.getDate() + days);
@@ -153,10 +148,10 @@ export default function GroupedInvoicesPage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 p-6 md:p-12 font-sans text-slate-900">
+    <div className="min-h-screen bg-slate-50 p-4 md:p-8 font-sans text-slate-900">
       <div className="max-w-6xl mx-auto">
-        {/* Header Page */}
-        <div className="flex items-center gap-4 mb-6">
+        {/* HEADER PAGE */}
+        <div className="flex flex-col md:flex-row items-start md:items-center gap-4 mb-6">
           <Link
             href="/transactions"
             className="bg-white p-2 rounded-lg border border-slate-200 hover:bg-slate-100 transition text-slate-500"
@@ -164,22 +159,22 @@ export default function GroupedInvoicesPage() {
             <ArrowLeft size={20} />
           </Link>
           <div>
-            <h1 className="text-2xl font-bold text-slate-800 flex items-center gap-2">
+            <h1 className="text-xl md:text-2xl font-bold text-slate-800 flex items-center gap-2">
               <LayoutList className="text-blue-600" /> Rekap Harian
             </h1>
-            <p className="text-slate-500 text-sm">
-              Pantau omzet & profit per dapur per hari.
+            <p className="text-slate-500 text-xs md:text-sm">
+              Pantau omzet & profit per dapur.
             </p>
           </div>
         </div>
 
-        {/* FILTER BAR SIMPLE */}
-        <div className="bg-white p-1 rounded-xl shadow-sm border border-slate-200 mb-8 inline-flex flex-col md:flex-row gap-2">
-          {/* Toggle Mode */}
-          <div className="flex bg-slate-100 p-1 rounded-lg">
+        {/* --- FILTER BAR (RESPONSIVE) --- */}
+        <div className="bg-white p-2 rounded-xl shadow-sm border border-slate-200 mb-6 flex flex-col md:flex-row gap-3 items-start md:items-center">
+          {/* Toggle Mode (Full Width di Mobile) */}
+          <div className="bg-slate-100 p-1 rounded-lg flex w-full md:w-auto">
             <button
               onClick={() => setFilterMode("daily")}
-              className={`px-4 py-2 rounded-md text-sm font-bold transition ${
+              className={`flex-1 md:flex-none px-4 py-2 rounded-md text-sm font-bold transition text-center ${
                 filterMode === "daily"
                   ? "bg-white text-blue-600 shadow-sm"
                   : "text-slate-500 hover:text-slate-700"
@@ -189,7 +184,7 @@ export default function GroupedInvoicesPage() {
             </button>
             <button
               onClick={() => setFilterMode("range")}
-              className={`px-4 py-2 rounded-md text-sm font-bold transition ${
+              className={`flex-1 md:flex-none px-4 py-2 rounded-md text-sm font-bold transition text-center ${
                 filterMode === "range"
                   ? "bg-white text-blue-600 shadow-sm"
                   : "text-slate-500 hover:text-slate-700"
@@ -199,57 +194,57 @@ export default function GroupedInvoicesPage() {
             </button>
           </div>
 
-          {/* Input Area */}
-          <div className="flex items-center gap-2 px-2 py-1">
+          {/* Input Controls (Responsive) */}
+          <div className="flex-1 w-full md:w-auto">
             {filterMode === "daily" ? (
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 w-full">
                 <button
                   onClick={() => changeDay(-1)}
-                  className="p-2 hover:bg-slate-100 rounded-full text-slate-500"
-                  title="Hari Sebelumnya"
+                  className="p-2 hover:bg-slate-100 rounded-lg border border-slate-200 text-slate-600"
                 >
                   <ChevronLeft size={20} />
                 </button>
 
-                <div className="relative">
+                <div className="relative flex-1">
                   <input
                     type="date"
                     value={currentDate}
                     onChange={(e) => setCurrentDate(e.target.value)}
-                    className="pl-10 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 font-bold outline-none focus:ring-2 focus:ring-blue-500"
+                    className="w-full pl-10 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 font-bold outline-none focus:ring-2 focus:ring-blue-500 text-sm"
                   />
                   <Calendar
                     size={16}
-                    className="absolute left-3 top-3 text-slate-400"
+                    className="absolute left-3 top-2.5 text-slate-400"
                   />
                 </div>
 
                 <button
                   onClick={() => changeDay(1)}
-                  className="p-2 hover:bg-slate-100 rounded-full text-slate-500"
-                  title="Hari Berikutnya"
+                  className="p-2 hover:bg-slate-100 rounded-lg border border-slate-200 text-slate-600"
                 >
                   <ChevronRight size={20} />
                 </button>
               </div>
             ) : (
-              <div className="flex items-center gap-2">
-                <input
-                  type="date"
-                  value={startDate}
-                  onChange={(e) => setStartDate(e.target.value)}
-                  className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 font-medium text-sm outline-none"
-                />
-                <span className="text-slate-300">-</span>
-                <input
-                  type="date"
-                  value={endDate}
-                  onChange={(e) => setEndDate(e.target.value)}
-                  className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 font-medium text-sm outline-none"
-                />
+              <div className="flex flex-col sm:flex-row items-center gap-2 w-full">
+                <div className="flex items-center gap-2 w-full sm:w-auto">
+                  <input
+                    type="date"
+                    value={startDate}
+                    onChange={(e) => setStartDate(e.target.value)}
+                    className="w-full sm:w-auto px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 font-medium text-sm outline-none"
+                  />
+                  <span className="text-slate-300">-</span>
+                  <input
+                    type="date"
+                    value={endDate}
+                    onChange={(e) => setEndDate(e.target.value)}
+                    className="w-full sm:w-auto px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 font-medium text-sm outline-none"
+                  />
+                </div>
                 <button
                   onClick={fetchData}
-                  className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg font-bold text-sm flex items-center gap-2"
+                  className="w-full sm:w-auto bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg font-bold text-sm flex items-center justify-center gap-2"
                 >
                   <Search size={16} /> Cari
                 </button>
@@ -268,9 +263,9 @@ export default function GroupedInvoicesPage() {
           /* LIST GROUPS */
           <div className="space-y-4">
             {groups.length === 0 ? (
-              <div className="text-center py-20 bg-white rounded-xl border border-slate-200 text-slate-400">
+              <div className="text-center py-16 bg-white rounded-xl border border-slate-200 text-slate-400">
                 <CalendarDays className="mx-auto mb-3 opacity-20" size={48} />
-                <p>Tidak ada transaksi pada tanggal ini.</p>
+                <p className="text-sm">Tidak ada transaksi pada periode ini.</p>
               </div>
             ) : (
               groups.map((group, index) => (
@@ -278,13 +273,14 @@ export default function GroupedInvoicesPage() {
                   key={group.contactName}
                   className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden transition-all duration-300"
                 >
-                  {/* Header Card */}
+                  {/* Header Card (Responsive) */}
                   <div
                     onClick={() => toggleGroup(index)}
-                    className="p-5 cursor-pointer hover:bg-slate-50 flex flex-col md:flex-row md:items-center justify-between gap-4"
+                    className="p-4 cursor-pointer hover:bg-slate-50 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
                   >
-                    <div className="flex items-center gap-3 flex-1">
-                      <button className="text-slate-400">
+                    {/* Kiri: Nama & Jumlah Invoice */}
+                    <div className="flex items-start gap-3 flex-1">
+                      <button className="text-slate-400 mt-1 sm:mt-0">
                         {group.isExpanded ? (
                           <ChevronDown size={20} />
                         ) : (
@@ -292,85 +288,131 @@ export default function GroupedInvoicesPage() {
                         )}
                       </button>
                       <div>
-                        <h3 className="font-bold text-lg text-slate-800">
+                        <h3 className="font-bold text-base md:text-lg text-slate-800 leading-tight">
                           {group.contactName}
                         </h3>
-                        <p className="text-xs text-slate-500">
+                        <p className="text-xs text-slate-500 mt-1">
                           {group.invoices.length} Invoice
                         </p>
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-8 text-right">
-                      <div className="hidden md:block">
-                        <p className="text-[10px] uppercase font-bold text-emerald-500 flex items-center justify-end gap-1">
+                    {/* Kanan: Stats (Stack di Mobile) */}
+                    <div className="flex flex-row sm:flex-col md:flex-row items-center sm:items-end md:items-center justify-between sm:justify-end gap-2 md:gap-8 border-t sm:border-t-0 border-slate-100 pt-3 sm:pt-0 mt-2 sm:mt-0">
+                      {/* Profit */}
+                      <div className="text-left sm:text-right">
+                        <p className="text-[10px] uppercase font-bold text-emerald-500 flex items-center justify-start sm:justify-end gap-1">
                           <TrendingUp size={12} /> Profit
                         </p>
-                        <p className="font-bold text-lg text-emerald-600">
+                        <p className="font-bold text-sm md:text-lg text-emerald-600">
                           {formatRupiah(group.totalProfit)}
                         </p>
                       </div>
-                      <div>
+
+                      {/* Penjualan */}
+                      <div className="text-right">
                         <p className="text-[10px] uppercase font-bold text-slate-400">
-                          Total Penjualan
+                          Penjualan
                         </p>
-                        <p className="font-black text-xl text-blue-600">
+                        <p className="font-black text-sm md:text-xl text-blue-600">
                           {formatRupiah(group.totalAmount)}
                         </p>
                       </div>
                     </div>
                   </div>
 
-                  {/* Body */}
+                  {/* Body (Expanded) */}
                   {group.isExpanded && (
-                    <div className="border-t border-slate-100 bg-slate-50/50 p-4">
-                      <table className="w-full text-sm text-left bg-white rounded-lg border border-slate-200 overflow-hidden">
-                        <thead className="bg-slate-50 text-slate-500 font-semibold border-b border-slate-200 text-xs uppercase">
-                          <tr>
-                            <th className="p-3 pl-4">No. Invoice</th>
-                            <th className="p-3">Tanggal</th>
-                            <th className="p-3 text-right">Total Jual</th>
-                            <th className="p-3 text-right text-emerald-600">
-                              Profit
-                            </th>
-                            <th className="p-3 text-center">Aksi</th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-slate-100">
-                          {group.invoices.map((inv) => (
-                            <tr
-                              key={inv.id}
-                              className="hover:bg-slate-50 transition"
-                            >
-                              <td className="p-3 pl-4 font-medium text-blue-600">
-                                <Link href={`/invoices/view/${inv.id}`}>
-                                  {inv.invoice_number}
-                                </Link>
-                              </td>
-                              <td className="p-3 text-slate-600">
-                                {inv.transaction_date}
-                              </td>
-                              <td className="p-3 text-right font-mono text-slate-700">
-                                {formatRupiah(inv.total_amount)}
-                              </td>
-                              <td className="p-3 text-right font-mono font-bold text-emerald-600 bg-emerald-50/30">
-                                {inv.total_profit
-                                  ? formatRupiah(inv.total_profit)
-                                  : "-"}
-                              </td>
-                              <td className="p-3 text-center">
-                                <Link
-                                  href={`/invoices/view/${inv.id}`}
-                                  className="text-slate-400 hover:text-blue-600 inline-block p-1"
-                                  title="Lihat Detail"
-                                >
-                                  <FileText size={16} />
-                                </Link>
-                              </td>
+                    <div className="border-t border-slate-100 bg-slate-50/50 p-0 md:p-4">
+                      {/* TAMPILAN DESKTOP (TABLE) - Hidden on Mobile */}
+                      <div className="hidden md:block bg-white rounded-lg border border-slate-200 overflow-hidden">
+                        <table className="w-full text-sm text-left">
+                          <thead className="bg-slate-50 text-slate-500 font-semibold border-b border-slate-200 text-xs uppercase">
+                            <tr>
+                              <th className="p-3 pl-4">No. Invoice</th>
+                              <th className="p-3">Tanggal</th>
+                              <th className="p-3 text-right">Total Jual</th>
+                              <th className="p-3 text-right text-emerald-600">
+                                Profit
+                              </th>
+                              <th className="p-3 text-center">Aksi</th>
                             </tr>
-                          ))}
-                        </tbody>
-                      </table>
+                          </thead>
+                          <tbody className="divide-y divide-slate-100">
+                            {group.invoices.map((inv) => (
+                              <tr
+                                key={inv.id}
+                                className="hover:bg-slate-50 transition"
+                              >
+                                <td className="p-3 pl-4 font-medium text-blue-600">
+                                  <Link href={`/invoices/view/${inv.id}`}>
+                                    {inv.invoice_number}
+                                  </Link>
+                                </td>
+                                <td className="p-3 text-slate-600">
+                                  {inv.transaction_date}
+                                </td>
+                                <td className="p-3 text-right font-mono text-slate-700">
+                                  {formatRupiah(inv.total_amount)}
+                                </td>
+                                <td className="p-3 text-right font-mono font-bold text-emerald-600 bg-emerald-50/30">
+                                  {inv.total_profit
+                                    ? formatRupiah(inv.total_profit)
+                                    : "-"}
+                                </td>
+                                <td className="p-3 text-center">
+                                  <Link
+                                    href={`/invoices/view/${inv.id}`}
+                                    className="text-slate-400 hover:text-blue-600 inline-block p-1"
+                                  >
+                                    <FileText size={16} />
+                                  </Link>
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+
+                      {/* TAMPILAN MOBILE (CARD LIST) - Visible on Mobile */}
+                      <div className="md:hidden divide-y divide-slate-200 border-t border-b border-slate-200 bg-white">
+                        {group.invoices.map((inv) => (
+                          <Link
+                            key={inv.id}
+                            href={`/invoices/view/${inv.id}`}
+                            className="block p-4 active:bg-slate-50"
+                          >
+                            <div className="flex justify-between items-start mb-2">
+                              <span className="font-bold text-blue-600 text-sm">
+                                {inv.invoice_number}
+                              </span>
+                              <span className="text-xs text-slate-500">
+                                {inv.transaction_date}
+                              </span>
+                            </div>
+                            <div className="flex justify-between items-center">
+                              <div>
+                                <p className="text-[10px] text-slate-400 uppercase font-bold">
+                                  Total
+                                </p>
+                                <p className="font-bold text-slate-800">
+                                  {formatRupiah(inv.total_amount)}
+                                </p>
+                              </div>
+                              <div className="text-right">
+                                <p className="text-[10px] text-emerald-500 uppercase font-bold">
+                                  Profit
+                                </p>
+                                <p className="font-bold text-emerald-600">
+                                  {inv.total_profit
+                                    ? formatRupiah(inv.total_profit)
+                                    : "-"}
+                                </p>
+                              </div>
+                            </div>
+                          </Link>
+                        ))}
+                      </div>
                     </div>
                   )}
                 </div>
