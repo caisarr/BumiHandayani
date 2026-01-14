@@ -15,6 +15,7 @@ import {
   Calendar,
   CalendarDays,
   DollarSign,
+  Wallet, // Icon Baru
 } from "lucide-react";
 
 // Helper format Rupiah
@@ -49,15 +50,16 @@ export default function GroupedInvoicesPage() {
   const [groups, setGroups] = useState<GroupedData[]>([]);
   const [loading, setLoading] = useState(false);
 
+  // State untuk Grand Total (Semua Dapur)
+  const [grandTotal, setGrandTotal] = useState({ amount: 0, profit: 0 });
+
   // --- STATE TANGGAL ---
   const [filterMode, setFilterMode] = useState<"daily" | "range">("daily");
 
-  // Default Hari Ini
   const [currentDate, setCurrentDate] = useState(
     new Date().toISOString().split("T")[0]
   );
 
-  // Default Rentang (Awal Bulan - Hari Ini)
   const today = new Date();
   const firstDay = new Date(today.getFullYear(), today.getMonth(), 1);
   const [startDate, setStartDate] = useState(
@@ -85,7 +87,7 @@ export default function GroupedInvoicesPage() {
 
       const res = await api.get(`/invoices`, {
         params: {
-          limit: 2000,
+          limit: 5000, // Limit besar agar semua data terambil
           start_date: finalStart,
           end_date: finalEnd,
           _t: timestamp,
@@ -94,6 +96,15 @@ export default function GroupedInvoicesPage() {
 
       const data: Invoice[] = res.data;
 
+      // 1. Hitung Grand Total (Semua Data)
+      const allAmount = data.reduce((sum, inv) => sum + inv.total_amount, 0);
+      const allProfit = data.reduce(
+        (sum, inv) => sum + (inv.total_profit || 0),
+        0
+      );
+      setGrandTotal({ amount: allAmount, profit: allProfit });
+
+      // 2. Logic Pengelompokan
       const groupedMap: { [key: string]: Invoice[] } = {};
 
       data.forEach((inv) => {
@@ -168,9 +179,43 @@ export default function GroupedInvoicesPage() {
           </div>
         </div>
 
-        {/* --- FILTER BAR (RESPONSIVE) --- */}
+        {/* --- GRAND SUMMARY CARD (NEW) --- */}
+        {!loading && (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+            {/* Total Penjualan */}
+            <div className="bg-gradient-to-br from-blue-600 to-blue-700 rounded-xl p-5 text-white shadow-lg shadow-blue-200 flex items-center justify-between">
+              <div>
+                <p className="text-blue-100 text-xs font-bold uppercase mb-1 flex items-center gap-1">
+                  <Wallet size={14} /> Total Penjualan (Semua Dapur)
+                </p>
+                <h2 className="text-2xl md:text-3xl font-black">
+                  {formatRupiah(grandTotal.amount)}
+                </h2>
+              </div>
+              <div className="bg-white/20 p-3 rounded-lg">
+                <DollarSign size={24} className="text-white" />
+              </div>
+            </div>
+
+            {/* Total Profit */}
+            <div className="bg-gradient-to-br from-emerald-500 to-emerald-700 rounded-xl p-5 text-white shadow-lg shadow-emerald-200 flex items-center justify-between">
+              <div>
+                <p className="text-emerald-100 text-xs font-bold uppercase mb-1 flex items-center gap-1">
+                  <TrendingUp size={14} /> Total Keuntungan (Semua Dapur)
+                </p>
+                <h2 className="text-2xl md:text-3xl font-black">
+                  {formatRupiah(grandTotal.profit)}
+                </h2>
+              </div>
+              <div className="bg-white/20 p-3 rounded-lg">
+                <TrendingUp size={24} className="text-white" />
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* --- FILTER BAR --- */}
         <div className="bg-white p-2 rounded-xl shadow-sm border border-slate-200 mb-6 flex flex-col md:flex-row gap-3 items-start md:items-center">
-          {/* Toggle Mode (Full Width di Mobile) */}
           <div className="bg-slate-100 p-1 rounded-lg flex w-full md:w-auto">
             <button
               onClick={() => setFilterMode("daily")}
@@ -194,7 +239,6 @@ export default function GroupedInvoicesPage() {
             </button>
           </div>
 
-          {/* Input Controls (Responsive) */}
           <div className="flex-1 w-full md:w-auto">
             {filterMode === "daily" ? (
               <div className="flex items-center gap-2 w-full">
@@ -204,7 +248,6 @@ export default function GroupedInvoicesPage() {
                 >
                   <ChevronLeft size={20} />
                 </button>
-
                 <div className="relative flex-1">
                   <input
                     type="date"
@@ -217,7 +260,6 @@ export default function GroupedInvoicesPage() {
                     className="absolute left-3 top-2.5 text-slate-400"
                   />
                 </div>
-
                 <button
                   onClick={() => changeDay(1)}
                   className="p-2 hover:bg-slate-100 rounded-lg border border-slate-200 text-slate-600"
@@ -278,7 +320,6 @@ export default function GroupedInvoicesPage() {
                     onClick={() => toggleGroup(index)}
                     className="p-4 cursor-pointer hover:bg-slate-50 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
                   >
-                    {/* Kiri: Nama & Jumlah Invoice */}
                     <div className="flex items-start gap-3 flex-1">
                       <button className="text-slate-400 mt-1 sm:mt-0">
                         {group.isExpanded ? (
@@ -297,9 +338,7 @@ export default function GroupedInvoicesPage() {
                       </div>
                     </div>
 
-                    {/* Kanan: Stats (Stack di Mobile) */}
                     <div className="flex flex-row sm:flex-col md:flex-row items-center sm:items-end md:items-center justify-between sm:justify-end gap-2 md:gap-8 border-t sm:border-t-0 border-slate-100 pt-3 sm:pt-0 mt-2 sm:mt-0">
-                      {/* Profit */}
                       <div className="text-left sm:text-right">
                         <p className="text-[10px] uppercase font-bold text-emerald-500 flex items-center justify-start sm:justify-end gap-1">
                           <TrendingUp size={12} /> Profit
@@ -308,8 +347,6 @@ export default function GroupedInvoicesPage() {
                           {formatRupiah(group.totalProfit)}
                         </p>
                       </div>
-
-                      {/* Penjualan */}
                       <div className="text-right">
                         <p className="text-[10px] uppercase font-bold text-slate-400">
                           Penjualan
@@ -324,7 +361,7 @@ export default function GroupedInvoicesPage() {
                   {/* Body (Expanded) */}
                   {group.isExpanded && (
                     <div className="border-t border-slate-100 bg-slate-50/50 p-0 md:p-4">
-                      {/* TAMPILAN DESKTOP (TABLE) - Hidden on Mobile */}
+                      {/* DESKTOP TABLE */}
                       <div className="hidden md:block bg-white rounded-lg border border-slate-200 overflow-hidden">
                         <table className="w-full text-sm text-left">
                           <thead className="bg-slate-50 text-slate-500 font-semibold border-b border-slate-200 text-xs uppercase">
@@ -374,7 +411,7 @@ export default function GroupedInvoicesPage() {
                         </table>
                       </div>
 
-                      {/* TAMPILAN MOBILE (CARD LIST) - Visible on Mobile */}
+                      {/* MOBILE CARD LIST */}
                       <div className="md:hidden divide-y divide-slate-200 border-t border-b border-slate-200 bg-white">
                         {group.invoices.map((inv) => (
                           <Link

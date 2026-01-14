@@ -8,22 +8,21 @@ import {
   Package,
   Users,
   PieChart,
-  BookOpen,
-  ClipboardList,
+  Book,
   Store,
   LogOut,
   ChevronLeft,
   ChevronRight,
   FileText,
-  CreditCard,
-  Book,
   Printer,
   Truck,
-  LayoutList, // Icon untuk Rekap Dapur
+  LayoutList,
   ShieldCheck,
-  X, // Tambah icon X untuk close di mobile
+  X,
+  BookOpen, // Pastikan icon ini ada jika digunakan
 } from "lucide-react";
 
+// --- MENU ITEM ---
 const menuItems = [
   {
     category: "Utama",
@@ -36,9 +35,9 @@ const menuItems = [
     category: "Operasional",
     items: [
       { name: "Riwayat Transaksi", href: "/transactions", icon: ShoppingCart },
-      { name: "Rekap Per Dapur", href: "/invoices/grouped", icon: LayoutList }, // <--- MENU BARU
+      { name: "Rekap Per Dapur", href: "/invoices/grouped", icon: LayoutList },
       { name: "Surat Jalan", href: "/delivery-notes", icon: Truck },
-      { name: "Pembelian", href: "/purchases", icon: CreditCard },
+      // { name: "Pembelian", href: "/purchases", icon: CreditCard }, <--- DIHAPUS
       { name: "Stok Gudang", href: "/products", icon: Package },
       { name: "Daftar Harga", href: "/pricelist", icon: Printer },
       {
@@ -53,7 +52,7 @@ const menuItems = [
     category: "Laporan",
     items: [
       { name: "Laporan Keuangan", href: "/reports", icon: PieChart },
-      { name: "Kartu Stok", href: "/reports/stock-card", icon: ClipboardList },
+      // { name: "Kartu Stok", href: "/reports/stock-card", icon: ClipboardList }, <--- DIHAPUS
     ],
   },
   {
@@ -65,7 +64,6 @@ const menuItems = [
   },
 ];
 
-// Definisikan tipe props
 interface SidebarProps {
   mobileOpen: boolean;
   setMobileOpen: (open: boolean) => void;
@@ -77,7 +75,6 @@ export default function Sidebar({ mobileOpen, setMobileOpen }: SidebarProps) {
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [isMounted, setIsMounted] = useState(false);
 
-  // Hide Sidebar on Login Page
   if (pathname === "/login") return null;
 
   useEffect(() => {
@@ -86,7 +83,6 @@ export default function Sidebar({ mobileOpen, setMobileOpen }: SidebarProps) {
     setIsMounted(true);
   }, []);
 
-  // Tutup sidebar mobile saat pindah halaman
   useEffect(() => {
     setMobileOpen(false);
   }, [pathname, setMobileOpen]);
@@ -120,16 +116,9 @@ export default function Sidebar({ mobileOpen, setMobileOpen }: SidebarProps) {
       <aside
         className={`fixed left-0 top-0 z-40 h-screen bg-[#0d1117] text-slate-300 border-r border-slate-800 flex flex-col print:hidden 
         transition-transform duration-300 ease-in-out
-        ${
-          /* Logic Lebar Desktop */ isCollapsed ? "md:w-[72px]" : "md:w-[240px]"
-        }
-        ${
-          /* Logic Lebar Mobile (Selalu Full width sidebar di mobile) */ "w-[240px]"
-        }
-        ${
-          /* Logic Responsif: Sembunyi di mobile (-translate-x-full) kecuali dibuka, Selalu muncul di Desktop (md:translate-x-0) */
-          mobileOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0"
-        }
+        ${isCollapsed ? "md:w-[72px]" : "md:w-[240px]"}
+        w-[240px]
+        ${mobileOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0"}
         `}
       >
         {/* HEADER */}
@@ -154,7 +143,6 @@ export default function Sidebar({ mobileOpen, setMobileOpen }: SidebarProps) {
             </div>
           )}
 
-          {/* Tombol Collapse Desktop */}
           <button
             onClick={toggleSidebar}
             className={`hidden md:flex p-1.5 rounded-md hover:bg-slate-800 text-slate-400 hover:text-white transition items-center justify-center ${
@@ -168,7 +156,6 @@ export default function Sidebar({ mobileOpen, setMobileOpen }: SidebarProps) {
             )}
           </button>
 
-          {/* Tombol Close Mobile */}
           <button
             onClick={() => setMobileOpen(false)}
             className="md:hidden p-1.5 rounded-md hover:bg-slate-800 text-slate-400 hover:text-white transition"
@@ -222,7 +209,6 @@ export default function Sidebar({ mobileOpen, setMobileOpen }: SidebarProps) {
                           <span className="truncate">{item.name}</span>
                         )}
 
-                        {/* Tooltip hanya muncul di Desktop saat collapsed */}
                         {isCollapsed && !mobileOpen && (
                           <div className="hidden md:block absolute left-16 bg-slate-800 text-white text-xs px-2 py-1.5 rounded opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity z-50 whitespace-nowrap border border-slate-700 shadow-xl">
                             {item.name}
@@ -265,7 +251,6 @@ export default function Sidebar({ mobileOpen, setMobileOpen }: SidebarProps) {
 
       <style jsx global>{`
         :root {
-          /* Variable lebar sidebar hanya berlaku di Desktop (md) */
           --sidebar-width: ${isCollapsed ? "72px" : "240px"};
         }
       `}</style>

@@ -9,19 +9,19 @@ import {
   FileText,
   History,
   TrendingUp,
-  Wallet,
   ArrowRight,
   BookOpen,
   Book,
-  CreditCard,
   Calendar,
   Loader2,
+  LayoutList, // Icon untuk Rekap
+  DollarSign, // Icon untuk Total Penjualan
 } from "lucide-react";
 
 export default function DashboardPage() {
   const [loading, setLoading] = useState(true);
   const [omzetToday, setOmzetToday] = useState(0);
-  const [unpaidTotal, setUnpaidTotal] = useState(0);
+  const [profitToday, setProfitToday] = useState(0); // Ganti Unpaid jadi Profit
   const [isError, setIsError] = useState(false);
 
   // Helper Format Rupiah
@@ -39,14 +39,34 @@ export default function DashboardPage() {
         setIsError(false);
         setLoading(true);
 
-        // Anti-cache timestamp
         const timestamp = new Date().getTime();
-        const res = await api.get(`/dashboard/stats?_t=${timestamp}`);
-        const data = res.data;
+        const todayStr = new Date().toISOString().split("T")[0]; // YYYY-MM-DD Hari ini
 
-        // Kita hanya mengambil data keuangan, data stok diabaikan
-        setOmzetToday(data.omzet_today);
-        setUnpaidTotal(data.unpaid_total);
+        // UBAH LOGIC: Ambil data invoice hari ini langsung (seperti page Rekap)
+        // Agar sinkron real-time saat ada transaksi baru
+        const res = await api.get(`/invoices`, {
+          params: {
+            start_date: todayStr,
+            end_date: todayStr,
+            limit: 2000, // Pastikan terambil semua
+            _t: timestamp,
+          },
+        });
+
+        const invoices = res.data;
+
+        // Hitung manual di frontend agar sama persis dengan halaman Rekap
+        const totalOmzet = invoices.reduce(
+          (sum: number, inv: any) => sum + (inv.total_amount || 0),
+          0
+        );
+        const totalProfit = invoices.reduce(
+          (sum: number, inv: any) => sum + (inv.total_profit || 0),
+          0
+        );
+
+        setOmzetToday(totalOmzet);
+        setProfitToday(totalProfit);
       } catch (error) {
         console.error("Dashboard Error:", error);
         setIsError(true);
@@ -57,7 +77,7 @@ export default function DashboardPage() {
     fetchDashboardData();
   }, []);
 
-  // Komponen Card Menu untuk mempersingkat kode
+  // Komponen Card Menu
   const MenuCard = ({
     href,
     icon: Icon,
@@ -68,7 +88,7 @@ export default function DashboardPage() {
   }: any) => (
     <Link
       href={href}
-      className={`group relative bg-white p-6 rounded-xl border border-slate-200 shadow-sm transition-all duration-200 hover:-translate-y-1 hover:shadow-md ${hoverClass}`}
+      className={`group relative bg-white p-6 rounded-xl border border-slate-200 shadow-sm transition-all duration-200 hover:-translate-y-1 hover:shadow-md ${hoverClass} flex flex-col`}
     >
       <div
         className={`w-12 h-12 rounded-lg flex items-center justify-center mb-4 transition-colors ${colorClass}`}
@@ -78,7 +98,7 @@ export default function DashboardPage() {
       <h3 className="font-bold text-slate-800 text-lg mb-1 group-hover:text-blue-600 transition-colors">
         {title}
       </h3>
-      <p className="text-slate-500 text-sm">{desc}</p>
+      <p className="text-slate-500 text-sm line-clamp-2">{desc}</p>
 
       <div className="absolute top-6 right-6 opacity-0 group-hover:opacity-100 transition-opacity text-slate-300">
         <ArrowRight size={20} />
@@ -87,17 +107,17 @@ export default function DashboardPage() {
   );
 
   return (
-    <div className="min-h-screen bg-slate-50 p-8 font-sans text-slate-900">
+    <div className="min-h-screen bg-slate-50 p-4 md:p-6 lg:p-8 font-sans text-slate-900">
       <div className="max-w-6xl mx-auto">
-        {/* 1. HEADER SIMPLE */}
+        {/* HEADER */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
           <div>
-            <h1 className="text-3xl font-bold text-slate-900 tracking-tight">
+            <h1 className="text-2xl md:text-3xl font-bold text-slate-900 tracking-tight">
               Dashboard
             </h1>
-            <p className="text-slate-500 mt-1">Ringkasan aktivitas.</p>
+            <p className="text-slate-500 mt-1">Ringkasan aktivitas hari ini.</p>
           </div>
-          <div className="flex items-center gap-2 text-sm font-medium text-slate-600 bg-white px-4 py-2 rounded-full border border-slate-200 shadow-sm">
+          <div className="self-start md:self-auto flex items-center gap-2 text-sm font-medium text-slate-600 bg-white px-4 py-2 rounded-full border border-slate-200 shadow-sm">
             <Calendar size={16} className="text-blue-600" />
             {new Date().toLocaleDateString("id-ID", {
               weekday: "long",
@@ -108,7 +128,6 @@ export default function DashboardPage() {
           </div>
         </div>
 
-        {/* ERROR STATE */}
         {isError && (
           <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-xl mb-8 flex items-center gap-3">
             <div className="w-2 h-2 bg-red-500 rounded-full animate-pulse"></div>
@@ -118,51 +137,50 @@ export default function DashboardPage() {
           </div>
         )}
 
-        {/* 2. STATISTIK KEUANGAN (Hanya 2 Card Besar) */}
+        {/* STATISTIK: TOTAL PENJUALAN & PROFIT (Sesuai Page Rekap) */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-10">
-          {/* Card Omzet */}
+          {/* Card 1: Total Penjualan (Warna Biru) */}
           <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between relative overflow-hidden">
             <div className="relative z-10">
               <p className="text-sm font-bold text-slate-500 uppercase tracking-wider mb-1">
-                Pendapatan Hari Ini
+                Total Penjualan
               </p>
               {loading ? (
                 <div className="h-8 w-32 bg-slate-100 animate-pulse rounded" />
               ) : (
-                <h3 className="text-3xl font-bold text-slate-900">
+                <h3 className="text-3xl font-bold text-blue-600">
                   {formatRupiah(omzetToday)}
+                </h3>
+              )}
+            </div>
+            <div className="w-14 h-14 bg-blue-50 rounded-xl flex items-center justify-center text-blue-600">
+              <DollarSign size={28} />
+            </div>
+            <div className="absolute -bottom-4 -right-4 w-24 h-24 bg-blue-50 rounded-full opacity-50 z-0"></div>
+          </div>
+
+          {/* Card 2: Profit (Warna Hijau/Emerald) */}
+          <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between relative overflow-hidden">
+            <div className="relative z-10">
+              <p className="text-sm font-bold text-slate-500 uppercase tracking-wider mb-1">
+                Profit Hari Ini
+              </p>
+              {loading ? (
+                <div className="h-8 w-32 bg-slate-100 animate-pulse rounded" />
+              ) : (
+                <h3 className="text-3xl font-bold text-emerald-600">
+                  {formatRupiah(profitToday)}
                 </h3>
               )}
             </div>
             <div className="w-14 h-14 bg-emerald-50 rounded-xl flex items-center justify-center text-emerald-600">
               <TrendingUp size={28} />
             </div>
-            {/* Dekorasi Background */}
             <div className="absolute -bottom-4 -right-4 w-24 h-24 bg-emerald-50 rounded-full opacity-50 z-0"></div>
-          </div>
-
-          {/* Card Tagihan */}
-          <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between relative overflow-hidden">
-            <div className="relative z-10">
-              <p className="text-sm font-bold text-slate-500 uppercase tracking-wider mb-1">
-                Tagihan Belum Lunas
-              </p>
-              {loading ? (
-                <div className="h-8 w-32 bg-slate-100 animate-pulse rounded" />
-              ) : (
-                <h3 className="text-3xl font-bold text-orange-600">
-                  {formatRupiah(unpaidTotal)}
-                </h3>
-              )}
-            </div>
-            <div className="w-14 h-14 bg-orange-50 rounded-xl flex items-center justify-center text-orange-600">
-              <Wallet size={28} />
-            </div>
-            <div className="absolute -bottom-4 -right-4 w-24 h-24 bg-orange-50 rounded-full opacity-50 z-0"></div>
           </div>
         </div>
 
-        {/* 3. MENU NAVIGASI GRID */}
+        {/* MENU NAVIGASI GRID */}
         <div>
           <h2 className="text-lg font-bold text-slate-800 mb-4 flex items-center gap-2">
             <LayoutDashboard size={20} className="text-slate-400" /> Menu
@@ -170,21 +188,29 @@ export default function DashboardPage() {
           </h2>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {/* BARIS UTAMA */}
             <MenuCard
               href="/pos"
               icon={ShoppingCart}
-              title="Penjualan dan Invoice"
-              desc="Buat transaksi penjualan baru dan cetak invoice"
+              title="Penjualan & Invoice"
+              desc="Input transaksi baru"
               colorClass="bg-blue-50 text-blue-600"
               hoverClass="hover:border-blue-300"
             />
 
             <MenuCard
+              href="/invoices/grouped"
+              icon={LayoutList} // Icon diganti sesuai Rekap
+              title="Rekap Penjualan" // GANTIKAN RESTOCK
+              desc="Pantau omzet & profit harian"
+              colorClass="bg-emerald-50 text-emerald-600"
+              hoverClass="hover:border-emerald-300"
+            />
+
+            <MenuCard
               href="/products"
               icon={Package}
-              title="Stok dan Gudang"
-              desc="Penambahan barang baru dan Stock Opname"
+              title="Stok & Gudang"
+              desc="Master data & Opname"
               colorClass="bg-purple-50 text-purple-600"
               hoverClass="hover:border-purple-300"
             />
@@ -192,36 +218,28 @@ export default function DashboardPage() {
             <MenuCard
               href="/transactions"
               icon={History}
-              title="Riwayat"
-              desc="Data transaksi jual beli"
+              title="Riwayat Transaksi"
+              desc="Data semua invoice"
               colorClass="bg-indigo-50 text-indigo-600"
               hoverClass="hover:border-indigo-300"
             />
 
+            {/* Baris Kedua */}
+
             <MenuCard
               href="/reports"
               icon={FileText}
-              title="Laporan"
+              title="Laporan Keuangan"
               desc="Laba rugi & Neraca"
               colorClass="bg-orange-50 text-orange-600"
               hoverClass="hover:border-orange-300"
-            />
-
-            {/* BARIS KEDUA - OPERASIONAL */}
-            <MenuCard
-              href="/purchases"
-              icon={CreditCard}
-              title="Restock (Beli)"
-              desc="Input Pembelian barang yang sudah ada"
-              colorClass="bg-slate-100 text-slate-600"
-              hoverClass="hover:border-slate-300"
             />
 
             <MenuCard
               href="/ledger"
               icon={Book}
               title="Buku Besar"
-              desc="Rincian mutasi per akun"
+              desc="Rincian mutasi akun"
               colorClass="bg-teal-50 text-teal-600"
               hoverClass="hover:border-teal-300"
             />
@@ -229,19 +247,18 @@ export default function DashboardPage() {
             <MenuCard
               href="/general-journal"
               icon={BookOpen}
-              title="Jurnal Umum Manual"
-              desc="Input jurnal manual & penyesuaian"
+              title="Jurnal Umum"
+              desc="Input jurnal manual"
               colorClass="bg-rose-50 text-rose-600"
               hoverClass="hover:border-rose-300"
             />
           </div>
         </div>
 
-        {/* LOADING INDICATOR (Jika data sedang ditarik di background) */}
         {loading && (
           <div className="fixed bottom-4 right-4 bg-slate-900 text-white px-4 py-2 rounded-full shadow-lg flex items-center gap-2 text-sm z-50">
             <Loader2 size={16} className="animate-spin" />
-            Updating data...
+            Updating...
           </div>
         )}
       </div>
