@@ -7,11 +7,13 @@ import {
   LayoutList,
   ChevronDown,
   ChevronRight,
+  ChevronLeft, // Icon Baru
   FileText,
   Loader2,
   TrendingUp,
-  Search, // Icon Search untuk tombol filter
-  Calendar, // Icon Calendar
+  Search,
+  Calendar,
+  CalendarDays, // Icon Baru
 } from "lucide-react";
 
 // Helper format Rupiah
@@ -44,39 +46,58 @@ interface GroupedData {
 
 export default function GroupedInvoicesPage() {
   const [groups, setGroups] = useState<GroupedData[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
 
-  // Setup Tanggal Default (Awal Bulan s/d Hari Ini)
+  // --- STATE TANGGAL ---
+  const [filterMode, setFilterMode] = useState<"daily" | "range">("daily");
+
+  // State untuk Mode Harian (Default Hari Ini)
+  const [currentDate, setCurrentDate] = useState(
+    new Date().toISOString().split("T")[0]
+  );
+
+  // State untuk Mode Rentang
   const today = new Date();
   const firstDay = new Date(today.getFullYear(), today.getMonth(), 1);
-
   const [startDate, setStartDate] = useState(
     firstDay.toISOString().split("T")[0]
   );
   const [endDate, setEndDate] = useState(today.toISOString().split("T")[0]);
 
+  // --- EFFECT ---
+  // Otomatis fetch data saat Mode berubah atau Tanggal Harian berubah
   useEffect(() => {
-    fetchData();
-  }, []); // Fetch pertama kali saat load page
+    if (filterMode === "daily") {
+      fetchData();
+    }
+  }, [currentDate, filterMode]);
 
   const fetchData = async () => {
     setLoading(true);
     try {
       const timestamp = new Date().getTime();
 
-      // Request ke Backend dengan Parameter Tanggal
+      // Tentukan Start & End berdasarkan Mode
+      let finalStart = startDate;
+      let finalEnd = endDate;
+
+      if (filterMode === "daily") {
+        finalStart = currentDate;
+        finalEnd = currentDate;
+      }
+
       const res = await api.get(`/invoices`, {
         params: {
           limit: 2000,
-          start_date: startDate,
-          end_date: endDate,
+          start_date: finalStart,
+          end_date: finalEnd,
           _t: timestamp,
         },
       });
 
       const data: Invoice[] = res.data;
 
-      // Logic Pengelompokan (Sama seperti sebelumnya)
+      // Logic Pengelompokan
       const groupedMap: { [key: string]: Invoice[] } = {};
 
       data.forEach((inv) => {
@@ -107,9 +128,7 @@ export default function GroupedInvoicesPage() {
         };
       });
 
-      // Sortir berdasarkan Total Penjualan Terbesar
       groupArray.sort((a, b) => b.totalAmount - a.totalAmount);
-
       setGroups(groupArray);
     } catch (error) {
       console.error("Gagal memuat data:", error);
@@ -126,6 +145,13 @@ export default function GroupedInvoicesPage() {
     );
   };
 
+  // Helper Ganti Hari (Prev/Next)
+  const changeDay = (days: number) => {
+    const d = new Date(currentDate);
+    d.setDate(d.getDate() + days);
+    setCurrentDate(d.toISOString().split("T")[0]);
+  };
+
   return (
     <div className="min-h-screen bg-slate-50 p-6 md:p-12 font-sans text-slate-900">
       <div className="max-w-6xl mx-auto">
@@ -139,53 +165,97 @@ export default function GroupedInvoicesPage() {
           </Link>
           <div>
             <h1 className="text-2xl font-bold text-slate-800 flex items-center gap-2">
-              <LayoutList className="text-blue-600" /> Rekap Invoice & Profit
+              <LayoutList className="text-blue-600" /> Rekap Harian
             </h1>
             <p className="text-slate-500 text-sm">
-              Monitoring omzet dan keuntungan per pelanggan/dapur.
+              Pantau omzet & profit per dapur per hari.
             </p>
           </div>
         </div>
 
-        {/* FILTER BAR TANGGAL (BARU) */}
-        <div className="bg-white p-4 rounded-xl shadow-sm border border-slate-200 mb-8 flex flex-col md:flex-row gap-4 items-end md:items-center">
-          <div className="flex items-center gap-2 flex-1 w-full">
-            <div className="flex-1">
-              <label className="text-[10px] font-bold text-slate-400 uppercase mb-1 block flex items-center gap-1">
-                <Calendar size={10} /> Dari Tanggal
-              </label>
-              <input
-                type="date"
-                value={startDate}
-                onChange={(e) => setStartDate(e.target.value)}
-                className="w-full border border-slate-300 rounded-lg p-2.5 text-sm font-medium focus:ring-2 focus:ring-blue-500 outline-none"
-              />
-            </div>
-            <div className="text-slate-300 mt-6">-</div>
-            <div className="flex-1">
-              <label className="text-[10px] font-bold text-slate-400 uppercase mb-1 block flex items-center gap-1">
-                <Calendar size={10} /> Sampai Tanggal
-              </label>
-              <input
-                type="date"
-                value={endDate}
-                onChange={(e) => setEndDate(e.target.value)}
-                className="w-full border border-slate-300 rounded-lg p-2.5 text-sm font-medium focus:ring-2 focus:ring-blue-500 outline-none"
-              />
-            </div>
+        {/* FILTER BAR SIMPLE */}
+        <div className="bg-white p-1 rounded-xl shadow-sm border border-slate-200 mb-8 inline-flex flex-col md:flex-row gap-2">
+          {/* Toggle Mode */}
+          <div className="flex bg-slate-100 p-1 rounded-lg">
+            <button
+              onClick={() => setFilterMode("daily")}
+              className={`px-4 py-2 rounded-md text-sm font-bold transition ${
+                filterMode === "daily"
+                  ? "bg-white text-blue-600 shadow-sm"
+                  : "text-slate-500 hover:text-slate-700"
+              }`}
+            >
+              Harian
+            </button>
+            <button
+              onClick={() => setFilterMode("range")}
+              className={`px-4 py-2 rounded-md text-sm font-bold transition ${
+                filterMode === "range"
+                  ? "bg-white text-blue-600 shadow-sm"
+                  : "text-slate-500 hover:text-slate-700"
+              }`}
+            >
+              Rentang
+            </button>
           </div>
-          <button
-            onClick={fetchData}
-            disabled={loading}
-            className="w-full md:w-auto bg-blue-600 hover:bg-blue-700 text-white px-6 py-2.5 rounded-xl font-bold flex items-center justify-center gap-2 transition disabled:opacity-70 shadow-lg shadow-blue-200"
-          >
-            {loading ? (
-              <Loader2 className="animate-spin" size={18} />
+
+          {/* Input Area */}
+          <div className="flex items-center gap-2 px-2 py-1">
+            {filterMode === "daily" ? (
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => changeDay(-1)}
+                  className="p-2 hover:bg-slate-100 rounded-full text-slate-500"
+                  title="Hari Sebelumnya"
+                >
+                  <ChevronLeft size={20} />
+                </button>
+
+                <div className="relative">
+                  <input
+                    type="date"
+                    value={currentDate}
+                    onChange={(e) => setCurrentDate(e.target.value)}
+                    className="pl-10 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 font-bold outline-none focus:ring-2 focus:ring-blue-500"
+                  />
+                  <Calendar
+                    size={16}
+                    className="absolute left-3 top-3 text-slate-400"
+                  />
+                </div>
+
+                <button
+                  onClick={() => changeDay(1)}
+                  className="p-2 hover:bg-slate-100 rounded-full text-slate-500"
+                  title="Hari Berikutnya"
+                >
+                  <ChevronRight size={20} />
+                </button>
+              </div>
             ) : (
-              <Search size={18} />
+              <div className="flex items-center gap-2">
+                <input
+                  type="date"
+                  value={startDate}
+                  onChange={(e) => setStartDate(e.target.value)}
+                  className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 font-medium text-sm outline-none"
+                />
+                <span className="text-slate-300">-</span>
+                <input
+                  type="date"
+                  value={endDate}
+                  onChange={(e) => setEndDate(e.target.value)}
+                  className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 font-medium text-sm outline-none"
+                />
+                <button
+                  onClick={fetchData}
+                  className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg font-bold text-sm flex items-center gap-2"
+                >
+                  <Search size={16} /> Cari
+                </button>
+              </div>
             )}
-            Tampilkan
-          </button>
+          </div>
         </div>
 
         {/* LOADING STATE */}
@@ -199,7 +269,8 @@ export default function GroupedInvoicesPage() {
           <div className="space-y-4">
             {groups.length === 0 ? (
               <div className="text-center py-20 bg-white rounded-xl border border-slate-200 text-slate-400">
-                Tidak ada transaksi pada periode ini.
+                <CalendarDays className="mx-auto mb-3 opacity-20" size={48} />
+                <p>Tidak ada transaksi pada tanggal ini.</p>
               </div>
             ) : (
               groups.map((group, index) => (
@@ -207,12 +278,11 @@ export default function GroupedInvoicesPage() {
                   key={group.contactName}
                   className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden transition-all duration-300"
                 >
-                  {/* Header Card (Klik untuk Expand) */}
+                  {/* Header Card */}
                   <div
                     onClick={() => toggleGroup(index)}
                     className="p-5 cursor-pointer hover:bg-slate-50 flex flex-col md:flex-row md:items-center justify-between gap-4"
                   >
-                    {/* Kiri: Nama Dapur */}
                     <div className="flex items-center gap-3 flex-1">
                       <button className="text-slate-400">
                         {group.isExpanded ? (
@@ -231,19 +301,15 @@ export default function GroupedInvoicesPage() {
                       </div>
                     </div>
 
-                    {/* Kanan: Statistik Uang */}
                     <div className="flex items-center gap-8 text-right">
-                      {/* TOTAL PROFIT */}
                       <div className="hidden md:block">
                         <p className="text-[10px] uppercase font-bold text-emerald-500 flex items-center justify-end gap-1">
-                          <TrendingUp size={12} /> Total Profit
+                          <TrendingUp size={12} /> Profit
                         </p>
                         <p className="font-bold text-lg text-emerald-600">
                           {formatRupiah(group.totalProfit)}
                         </p>
                       </div>
-
-                      {/* TOTAL OMZET */}
                       <div>
                         <p className="text-[10px] uppercase font-bold text-slate-400">
                           Total Penjualan
@@ -255,7 +321,7 @@ export default function GroupedInvoicesPage() {
                     </div>
                   </div>
 
-                  {/* Body (Tabel Invoice) */}
+                  {/* Body */}
                   {group.isExpanded && (
                     <div className="border-t border-slate-100 bg-slate-50/50 p-4">
                       <table className="w-full text-sm text-left bg-white rounded-lg border border-slate-200 overflow-hidden">
