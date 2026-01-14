@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { api } from "@/lib/axios";
 import {
   Download,
@@ -8,6 +8,9 @@ import {
   RefreshCw,
   BookOpen,
   Calculator,
+  Calendar,
+  ChevronLeft,
+  ChevronRight,
 } from "lucide-react";
 
 interface ReportRow {
@@ -19,7 +22,7 @@ interface ReportRow {
 }
 
 interface JournalRow {
-  journal_id: number; // ID Unik untuk Grouping
+  journal_id: number;
   transaction_date: string;
   invoice_number: string;
   description_entry: string;
@@ -37,9 +40,18 @@ interface ReportData {
 
 export default function ReportsPage() {
   const [loading, setLoading] = useState(false);
+
+  // --- STATE FILTER TANGGAL (Adaptasi dari Page Rekap) ---
+  const [filterMode, setFilterMode] = useState<"daily" | "range">("daily");
+
+  // State untuk Mode Harian (Default Hari Ini)
+  const [currentDate, setCurrentDate] = useState(
+    new Date().toISOString().split("T")[0]
+  );
+
+  // State untuk Mode Rentang
   const today = new Date();
   const firstDay = new Date(today.getFullYear(), today.getMonth(), 1);
-
   const [startDate, setStartDate] = useState(
     firstDay.toISOString().split("T")[0]
   );
@@ -52,11 +64,28 @@ export default function ReportsPage() {
   });
   const [activeTab, setActiveTab] = useState<"IS" | "BS" | "JOURNAL">("IS");
 
+  // --- HELPER LOGIC ---
+  const getFilterParams = () => {
+    if (filterMode === "daily") {
+      return { start: currentDate, end: currentDate };
+    }
+    return { start: startDate, end: endDate };
+  };
+
+  const changeDay = (days: number) => {
+    const d = new Date(currentDate);
+    d.setDate(d.getDate() + days);
+    setCurrentDate(d.toISOString().split("T")[0]);
+  };
+
+  // --- FETCH DATA ---
   const fetchReports = async () => {
     setLoading(true);
+    const { start, end } = getFilterParams();
+
     try {
       const res = await api.get("/reports/view", {
-        params: { start_date: startDate, end_date: endDate },
+        params: { start_date: start, end_date: end },
       });
       const data = res.data || { IS: [], BS: [], Journal: [] };
       setReportData({
@@ -66,22 +95,30 @@ export default function ReportsPage() {
       });
     } catch (error) {
       console.error(error);
-      alert("Gagal memuat data.");
+      alert("Gagal memuat data laporan.");
     } finally {
       setLoading(false);
     }
   };
 
+  // Auto-fetch saat mode harian berubah tanggal
+  useEffect(() => {
+    if (filterMode === "daily") {
+      fetchReports();
+    }
+  }, [currentDate, filterMode]);
+
   const downloadExcel = async () => {
+    const { start, end } = getFilterParams();
     try {
       const response = await api.get("/reports/download", {
-        params: { start_date: startDate, end_date: endDate },
+        params: { start_date: start, end_date: end },
         responseType: "blob",
       });
       const url = window.URL.createObjectURL(new Blob([response.data]));
       const link = document.createElement("a");
       link.href = url;
-      link.setAttribute("download", `Laporan_${startDate}_${endDate}.xlsx`);
+      link.setAttribute("download", `Laporan_${start}_${end}.xlsx`);
       document.body.appendChild(link);
       link.click();
       link.remove();
@@ -99,7 +136,7 @@ export default function ReportsPage() {
     }).format(val);
   };
 
-  // --- RENDER TABLE LAPORAN ---
+  // --- RENDER COMPONENT ---
   const renderFinancialTable = (rows: ReportRow[]) => {
     if (!rows || rows.length === 0) return <EmptyState />;
     return (
@@ -148,7 +185,6 @@ export default function ReportsPage() {
     );
   };
 
-  // --- RENDER TABLE JURNAL (PERBAIKAN GROUPING) ---
   const renderJournalTable = (rows: JournalRow[]) => {
     if (!rows || rows.length === 0) return <EmptyState />;
 
@@ -176,7 +212,6 @@ export default function ReportsPage() {
             <tbody className="divide-y divide-slate-100">
               {rows.map((row, idx) => {
                 const prevRow = idx > 0 ? rows[idx - 1] : null;
-                // Grouping berdasarkan JOURNAL_ID (ID unik transaksi), bukan Invoice Number
                 const isNewTransaction =
                   !prevRow || row.journal_id !== prevRow.journal_id;
 
@@ -272,7 +307,8 @@ export default function ReportsPage() {
   return (
     <div className="min-h-screen bg-slate-50 p-6 md:p-8 font-sans text-slate-800">
       <div className="max-w-7xl mx-auto">
-        <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
+        {/* HEADER */}
+        <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4">
           <div>
             <h1 className="text-3xl font-bold text-slate-900 flex items-center gap-2">
               <BookOpen className="text-amber-500" /> Laporan Keuangan
@@ -289,46 +325,94 @@ export default function ReportsPage() {
           </button>
         </div>
 
-        <div className="bg-white p-4 rounded-xl shadow-sm border border-slate-200 mb-6 flex flex-col md:flex-row gap-4 items-end md:items-center">
-          <div className="flex items-center gap-2 flex-1 w-full">
-            <div className="flex-1">
-              <label className="text-xs font-bold text-slate-400 uppercase mb-1 block">
-                Dari Tanggal
-              </label>
-              <input
-                type="date"
-                value={startDate}
-                onChange={(e) => setStartDate(e.target.value)}
-                className="w-full border border-slate-300 rounded-lg p-2.5 text-sm font-medium"
-              />
-            </div>
-            <div className="text-slate-300 mt-6">-</div>
-            <div className="flex-1">
-              <label className="text-xs font-bold text-slate-400 uppercase mb-1 block">
-                Sampai Tanggal
-              </label>
-              <input
-                type="date"
-                value={endDate}
-                onChange={(e) => setEndDate(e.target.value)}
-                className="w-full border border-slate-300 rounded-lg p-2.5 text-sm font-medium"
-              />
-            </div>
+        {/* --- FILTER BAR (MIRIP REKAP) --- */}
+        <div className="bg-white p-2 rounded-xl shadow-sm border border-slate-200 mb-6 flex flex-col md:flex-row gap-4 items-center">
+          {/* Toggle Harian / Rentang */}
+          <div className="bg-slate-100 p-1 rounded-lg flex self-start md:self-auto">
+            <button
+              onClick={() => setFilterMode("daily")}
+              className={`px-4 py-2 rounded-md text-sm font-bold transition ${
+                filterMode === "daily"
+                  ? "bg-white text-blue-600 shadow-sm"
+                  : "text-slate-500 hover:text-slate-700"
+              }`}
+            >
+              Harian
+            </button>
+            <button
+              onClick={() => setFilterMode("range")}
+              className={`px-4 py-2 rounded-md text-sm font-bold transition ${
+                filterMode === "range"
+                  ? "bg-white text-blue-600 shadow-sm"
+                  : "text-slate-500 hover:text-slate-700"
+              }`}
+            >
+              Rentang
+            </button>
           </div>
-          <button
-            onClick={fetchReports}
-            disabled={loading}
-            className="w-full md:w-auto bg-blue-600 hover:bg-blue-700 text-white px-6 py-2.5 rounded-xl font-bold flex items-center justify-center gap-2 transition disabled:opacity-70"
-          >
-            {loading ? (
-              <RefreshCw className="animate-spin" size={18} />
+
+          {/* Input Area */}
+          <div className="flex-1 flex items-center gap-2 w-full">
+            {filterMode === "daily" ? (
+              <div className="flex items-center gap-2 bg-slate-50 p-1 rounded-lg border border-slate-200">
+                <button
+                  onClick={() => changeDay(-1)}
+                  className="p-2 hover:bg-slate-200 rounded-md text-slate-500"
+                  title="Hari Sebelumnya"
+                >
+                  <ChevronLeft size={20} />
+                </button>
+
+                <div className="relative">
+                  <input
+                    type="date"
+                    value={currentDate}
+                    onChange={(e) => setCurrentDate(e.target.value)}
+                    className="pl-10 pr-4 py-2 bg-transparent font-bold text-slate-800 outline-none w-40 cursor-pointer"
+                  />
+                  <Calendar
+                    size={16}
+                    className="absolute left-3 top-2.5 text-slate-400"
+                  />
+                </div>
+
+                <button
+                  onClick={() => changeDay(1)}
+                  className="p-2 hover:bg-slate-200 rounded-md text-slate-500"
+                  title="Hari Berikutnya"
+                >
+                  <ChevronRight size={20} />
+                </button>
+              </div>
             ) : (
-              <Search size={18} />
-            )}{" "}
-            Tampilkan
-          </button>
+              <div className="flex flex-col md:flex-row items-center gap-2 w-full md:w-auto">
+                <div className="flex items-center gap-2 bg-slate-50 p-1 rounded-lg border border-slate-200 w-full md:w-auto">
+                  <input
+                    type="date"
+                    value={startDate}
+                    onChange={(e) => setStartDate(e.target.value)}
+                    className="px-3 py-2 bg-transparent text-slate-800 font-medium text-sm outline-none cursor-pointer"
+                  />
+                  <span className="text-slate-300">-</span>
+                  <input
+                    type="date"
+                    value={endDate}
+                    onChange={(e) => setEndDate(e.target.value)}
+                    className="px-3 py-2 bg-transparent text-slate-800 font-medium text-sm outline-none cursor-pointer"
+                  />
+                </div>
+                <button
+                  onClick={fetchReports}
+                  className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-lg font-bold text-sm flex items-center gap-2 shadow-sm transition w-full md:w-auto justify-center"
+                >
+                  <Search size={16} /> Tampilkan
+                </button>
+              </div>
+            )}
+          </div>
         </div>
 
+        {/* TABS */}
         <div className="flex gap-2 mb-4 border-b border-slate-200 overflow-x-auto">
           <button
             onClick={() => setActiveTab("IS")}
@@ -362,6 +446,7 @@ export default function ReportsPage() {
           </button>
         </div>
 
+        {/* DATA CONTAINER */}
         <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden min-h-[400px]">
           {loading ? (
             <div className="flex flex-col items-center justify-center h-64 text-slate-400">

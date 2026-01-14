@@ -1,7 +1,16 @@
 "use client";
 import { useState, useEffect } from "react";
 import { api } from "@/lib/axios";
-import { ArrowLeft, Search } from "lucide-react";
+import {
+  ArrowLeft,
+  Search,
+  Book,
+  Calendar,
+  Filter,
+  Loader2,
+  ArrowRight,
+  Wallet,
+} from "lucide-react";
 import Link from "next/link";
 
 type Transaction = {
@@ -31,6 +40,24 @@ export default function LedgerPage() {
 
   const [ledgerData, setLedgerData] = useState<Transaction[]>([]);
   const [loading, setLoading] = useState(false);
+
+  // Helper Format Rupiah
+  const formatRupiah = (value: number) => {
+    return new Intl.NumberFormat("id-ID", {
+      style: "currency",
+      currency: "IDR",
+      minimumFractionDigits: 0,
+    }).format(value);
+  };
+
+  const formatTanggal = (dateString: string) => {
+    if (!dateString) return "-";
+    return new Date(dateString).toLocaleDateString("id-ID", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+    });
+  };
 
   useEffect(() => {
     api.get("/accounts").then((res) => {
@@ -64,119 +91,189 @@ export default function LedgerPage() {
   }, [selectedAccount, startDate, endDate]);
 
   return (
-    <div className="min-h-screen bg-slate-50 font-sans text-slate-800 p-4 md:p-8">
-      <div className="max-w-5xl mx-auto">
-        <div className="flex items-center gap-4 mb-6">
+    <div className="min-h-screen bg-slate-50 font-sans text-slate-800 p-6 md:p-8">
+      <div className="max-w-6xl mx-auto">
+        {/* HEADER */}
+        <div className="flex flex-col md:flex-row items-start md:items-center gap-4 mb-8">
           <Link
             href="/"
-            className="p-2 bg-white rounded-full shadow hover:bg-slate-100"
+            className="p-2.5 bg-white rounded-xl shadow-sm border border-slate-200 hover:bg-slate-50 text-slate-500 transition"
           >
             <ArrowLeft size={20} />
           </Link>
           <div>
-            <h1 className="text-2xl font-bold text-slate-900">
-              Buku Besar (Ledger)
+            <h1 className="text-2xl md:text-3xl font-bold text-slate-900 flex items-center gap-3">
+              <Book className="text-blue-600" /> Buku Besar
             </h1>
-            <p className="text-slate-500 text-sm">
-              Rincian mutasi & saldo per akun
+            <p className="text-slate-500 text-sm mt-1">
+              Detail mutasi dan histori saldo per akun.
             </p>
           </div>
         </div>
 
-        <div className="bg-white p-4 rounded-xl shadow-sm border border-slate-200 mb-6 flex flex-col md:flex-row gap-4 items-end md:items-center">
-          <div className="w-full md:w-1/3">
-            <label className="text-xs font-bold text-slate-400 uppercase block mb-1">
-              Pilih Akun
+        {/* CONTROLS CARD */}
+        <div className="bg-white p-5 rounded-2xl shadow-sm border border-slate-200 mb-6 flex flex-col lg:flex-row gap-6 items-end">
+          {/* PILIH AKUN */}
+          <div className="w-full lg:flex-1">
+            <label className="text-xs font-bold text-slate-400 uppercase block mb-2 flex items-center gap-1">
+              <Wallet size={14} /> Pilih Akun
             </label>
-            <select
-              className="w-full border p-2 rounded-lg outline-none focus:ring-2 focus:ring-blue-500"
-              value={selectedAccount}
-              onChange={(e) => setSelectedAccount(e.target.value)}
-            >
-              {accounts.map((a) => (
-                <option key={a.account_code} value={a.account_code}>
-                  {a.account_code} - {a.account_name}
-                </option>
-              ))}
-            </select>
+            <div className="relative">
+              <select
+                className="w-full appearance-none bg-slate-50 border border-slate-200 p-3 pl-4 pr-10 rounded-xl outline-none focus:ring-2 focus:ring-blue-500 font-medium text-slate-700 transition"
+                value={selectedAccount}
+                onChange={(e) => setSelectedAccount(e.target.value)}
+              >
+                {accounts.map((a) => (
+                  <option key={a.account_code} value={a.account_code}>
+                    {a.account_code} - {a.account_name}
+                  </option>
+                ))}
+              </select>
+              <div className="absolute inset-y-0 right-0 flex items-center px-3 pointer-events-none text-slate-400">
+                <ArrowRight size={16} className="rotate-90" />
+              </div>
+            </div>
           </div>
 
-          <div className="flex items-center gap-2">
-            <div>
-              <label className="text-xs font-bold text-slate-400 uppercase block mb-1">
-                Dari
-              </label>
-              <input
-                type="date"
-                value={startDate}
-                onChange={(e) => setStartDate(e.target.value)}
-                className="border p-2 rounded-lg text-sm"
-              />
+          {/* PILIH TANGGAL */}
+          <div className="w-full lg:w-auto flex flex-col md:flex-row gap-2 md:items-center bg-slate-50 p-1.5 rounded-xl border border-slate-200">
+            <div className="flex items-center gap-2 px-2 py-1 flex-1">
+              <Calendar size={18} className="text-slate-400" />
+              <div className="flex flex-col">
+                <span className="text-[10px] font-bold text-slate-400 uppercase leading-none">
+                  Dari
+                </span>
+                <input
+                  type="date"
+                  value={startDate}
+                  onChange={(e) => setStartDate(e.target.value)}
+                  className="bg-transparent text-sm font-bold text-slate-700 outline-none w-full cursor-pointer"
+                />
+              </div>
             </div>
-            <span className="mb-2">-</span>
-            <div>
-              <label className="text-xs font-bold text-slate-400 uppercase block mb-1">
-                Sampai
-              </label>
-              <input
-                type="date"
-                value={endDate}
-                onChange={(e) => setEndDate(e.target.value)}
-                className="border p-2 rounded-lg text-sm"
-              />
+
+            <div className="hidden md:block w-px h-8 bg-slate-200"></div>
+
+            <div className="flex items-center gap-2 px-2 py-1 flex-1">
+              <div className="flex flex-col items-end w-full">
+                <span className="text-[10px] font-bold text-slate-400 uppercase leading-none text-right w-full">
+                  Sampai
+                </span>
+                <input
+                  type="date"
+                  value={endDate}
+                  onChange={(e) => setEndDate(e.target.value)}
+                  className="bg-transparent text-sm font-bold text-slate-700 outline-none text-right w-full cursor-pointer"
+                />
+              </div>
             </div>
           </div>
         </div>
 
-        <div className="bg-white rounded-xl shadow overflow-hidden border border-slate-200">
-          <table className="w-full text-sm">
-            <thead className="bg-slate-100 text-slate-600 font-bold uppercase text-xs">
-              <tr>
-                <th className="p-4 text-left">Tanggal</th>
-                <th className="p-4 text-left">Ref</th>
-                <th className="p-4 text-left">Keterangan</th>
-                <th className="p-4 text-right">Debit</th>
-                <th className="p-4 text-right">Kredit</th>
-                <th className="p-4 text-right">Saldo</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {loading ? (
+        {/* DATA TABLE */}
+        <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden min-h-[400px]">
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm text-left">
+              <thead className="bg-slate-100 text-slate-500 font-bold uppercase text-xs border-b border-slate-200">
                 <tr>
-                  <td colSpan={6} className="p-8 text-center text-slate-400">
-                    Memuat data...
-                  </td>
+                  <th className="p-4 whitespace-nowrap w-[15%]">Tanggal</th>
+                  <th className="p-4 whitespace-nowrap w-[10%]">Ref</th>
+                  <th className="p-4 whitespace-nowrap w-[35%]">Keterangan</th>
+                  <th className="p-4 text-right whitespace-nowrap w-[13%]">
+                    Debit
+                  </th>
+                  <th className="p-4 text-right whitespace-nowrap w-[13%]">
+                    Kredit
+                  </th>
+                  <th className="p-4 text-right whitespace-nowrap w-[14%] bg-slate-200/50">
+                    Saldo
+                  </th>
                 </tr>
-              ) : ledgerData.length === 0 ? (
-                <tr>
-                  <td colSpan={6} className="p-8 text-center text-slate-400">
-                    Tidak ada transaksi.
-                  </td>
-                </tr>
-              ) : (
-                ledgerData.map((row, idx) => (
-                  <tr key={idx} className="hover:bg-slate-50 transition">
-                    <td className="p-4 text-slate-500">{row.date}</td>
-                    <td className="p-4 text-blue-600 text-xs font-mono">
-                      {row.ref}
-                    </td>
-                    <td className="p-4 font-medium">{row.description}</td>
-                    <td className="p-4 text-right text-slate-600">
-                      {row.debit > 0 ? row.debit.toLocaleString("id-ID") : "-"}
-                    </td>
-                    <td className="p-4 text-right text-slate-600">
-                      {row.credit > 0
-                        ? row.credit.toLocaleString("id-ID")
-                        : "-"}
-                    </td>
-                    <td className="p-4 text-right font-bold text-slate-800">
-                      {row.balance.toLocaleString("id-ID")}
+              </thead>
+              <tbody className="divide-y divide-slate-50">
+                {loading ? (
+                  <tr>
+                    <td colSpan={6} className="p-20 text-center text-slate-400">
+                      <div className="flex flex-col items-center justify-center animate-pulse">
+                        <Loader2
+                          size={40}
+                          className="animate-spin mb-4 text-blue-500"
+                        />
+                        <p>Memuat buku besar...</p>
+                      </div>
                     </td>
                   </tr>
-                ))
-              )}
-            </tbody>
-          </table>
+                ) : ledgerData.length === 0 ? (
+                  <tr>
+                    <td colSpan={6} className="p-20 text-center text-slate-400">
+                      <Filter className="mx-auto mb-3 opacity-20" size={48} />
+                      <p>Tidak ada transaksi pada periode ini.</p>
+                    </td>
+                  </tr>
+                ) : (
+                  ledgerData.map((row, idx) => {
+                    // Logic style untuk Saldo Awal
+                    const isOpeningBalance = row.description
+                      .toLowerCase()
+                      .includes("saldo awal");
+
+                    return (
+                      <tr
+                        key={idx}
+                        className={`hover:bg-blue-50/30 transition ${
+                          isOpeningBalance ? "bg-amber-50/50" : ""
+                        }`}
+                      >
+                        <td className="p-4 text-slate-600 font-medium whitespace-nowrap">
+                          {formatTanggal(row.date)}
+                        </td>
+                        <td className="p-4">
+                          {row.ref ? (
+                            <span className="inline-block px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-slate-100 text-slate-500 border border-slate-200">
+                              {row.ref}
+                            </span>
+                          ) : (
+                            "-"
+                          )}
+                        </td>
+                        <td className="p-4 text-slate-800">
+                          <span
+                            className={
+                              isOpeningBalance ? "font-bold text-amber-700" : ""
+                            }
+                          >
+                            {row.description}
+                          </span>
+                        </td>
+                        <td className="p-4 text-right font-mono text-slate-500">
+                          {row.debit > 0 ? (
+                            <span className="text-emerald-600 font-medium">
+                              {formatRupiah(row.debit)}
+                            </span>
+                          ) : (
+                            "-"
+                          )}
+                        </td>
+                        <td className="p-4 text-right font-mono text-slate-500">
+                          {row.credit > 0 ? (
+                            <span className="text-rose-600 font-medium">
+                              {formatRupiah(row.credit)}
+                            </span>
+                          ) : (
+                            "-"
+                          )}
+                        </td>
+                        <td className="p-4 text-right font-mono font-bold text-slate-800 bg-slate-50/50">
+                          {formatRupiah(row.balance)}
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
+              </tbody>
+            </table>
+          </div>
         </div>
       </div>
     </div>

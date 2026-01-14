@@ -9,9 +9,11 @@ import {
   AlertCircle,
   CheckCircle,
   Loader2,
+  FileText,
+  Calendar,
+  AlignLeft,
 } from "lucide-react";
 import Link from "next/link";
-// IMPORT COMPONENT BARU
 import SearchableSelect from "@/components/SearchableSelect";
 
 type Account = { account_code: string; account_name: string };
@@ -78,6 +80,14 @@ export default function GeneralJournalPage() {
   const diff = Math.abs(totalDebit - totalCredit);
   const isBalanced = diff < 1 && totalDebit > 0;
 
+  // Helper Format Rupiah
+  const formatRupiah = (val: number) =>
+    new Intl.NumberFormat("id-ID", {
+      style: "currency",
+      currency: "IDR",
+      minimumFractionDigits: 0,
+    }).format(val);
+
   // 4. Submit Handler
   const handleSubmit = async () => {
     if (!desc.trim()) return alert("⚠️ Deskripsi wajib diisi!");
@@ -122,8 +132,8 @@ export default function GeneralJournalPage() {
     return (
       <div className="flex h-screen items-center justify-center bg-slate-50 text-slate-400">
         <div className="flex flex-col items-center gap-3">
-          <Loader2 size={40} className="animate-spin text-rose-500" />
-          <p className="font-medium text-sm">Memuat Akun...</p>
+          <Loader2 size={40} className="animate-spin text-blue-500" />
+          <p className="font-medium text-sm">Memuat Chart of Accounts...</p>
         </div>
       </div>
     );
@@ -132,7 +142,7 @@ export default function GeneralJournalPage() {
   return (
     <div className="min-h-screen bg-slate-50 p-6 md:p-8 font-sans text-slate-800">
       <div className="max-w-5xl mx-auto">
-        {/* HEADER SIMPLE */}
+        {/* HEADER */}
         <div className="flex items-center gap-4 mb-8">
           <Link
             href="/"
@@ -142,38 +152,41 @@ export default function GeneralJournalPage() {
           </Link>
           <div>
             <h1 className="text-2xl font-bold text-slate-900 flex items-center gap-2">
-              Jurnal Umum
+              <FileText className="text-blue-600" /> Jurnal Umum
             </h1>
-            <p className="text-slate-500 text-sm">
-              Input transaksi manual (Memorial, Penyesuaian, Beban)
+            <p className="text-slate-500 text-sm mt-1">
+              Input manual untuk penyesuaian, koreksi, atau transaksi non-tunai.
             </p>
           </div>
         </div>
 
-        {/* CONTAINER UTAMA: Ubah overflow-hidden menjadi overflow-visible */}
+        {/* MAIN CARD */}
         <div className="bg-white shadow-sm rounded-2xl border border-slate-200 overflow-visible">
-          {/* Form Input Header */}
+          {/* 1. SECTION HEADER (TANGGAL & DESKRIPSI) */}
           <div className="p-6 md:p-8 border-b border-slate-100">
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-              <div>
-                <label className="block text-xs font-bold text-slate-500 uppercase mb-2">
-                  Tanggal
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-6">
+              {/* Tanggal */}
+              <div className="md:col-span-4">
+                <label className="text-xs font-bold text-slate-500 uppercase mb-2 flex items-center gap-1">
+                  <Calendar size={14} /> Tanggal Transaksi
                 </label>
                 <input
                   type="date"
-                  className="w-full border border-slate-300 p-2.5 rounded-lg focus:ring-2 focus:ring-rose-500 outline-none text-slate-800 font-medium"
+                  className="w-full border border-slate-300 bg-slate-50 p-3 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none text-slate-800 font-bold"
                   value={date}
                   onChange={(e) => setDate(e.target.value)}
                 />
               </div>
-              <div className="md:col-span-3">
-                <label className="block text-xs font-bold text-slate-500 uppercase mb-2">
-                  Keterangan / Deskripsi
+
+              {/* Deskripsi */}
+              <div className="md:col-span-8">
+                <label className="text-xs font-bold text-slate-500 uppercase mb-2 flex items-center gap-1">
+                  <AlignLeft size={14} /> Keterangan Jurnal
                 </label>
                 <input
                   type="text"
-                  placeholder="Contoh: Penyusutan Aset Bulan Ini..."
-                  className="w-full border border-slate-300 p-2.5 rounded-lg focus:ring-2 focus:ring-rose-500 outline-none text-slate-800"
+                  placeholder="Contoh: Penyesuaian stok opname bulan Januari..."
+                  className="w-full border border-slate-300 p-3 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none text-slate-800 placeholder:text-slate-400"
                   value={desc}
                   onChange={(e) => setDesc(e.target.value)}
                 />
@@ -181,17 +194,16 @@ export default function GeneralJournalPage() {
             </div>
           </div>
 
-          {/* Tabel Input Jurnal */}
+          {/* 2. SECTION TABLE INPUT */}
           <div className="p-6 md:p-8 bg-slate-50/50">
-            {/* CONTAINER TABEL: overflow-visible agar dropdown tidak terpotong */}
             <div className="bg-white rounded-xl border border-slate-200 overflow-visible shadow-sm mb-6">
-              <table className="w-full min-w-[600px]">
+              <table className="w-full min-w-[700px]">
                 <thead>
-                  <tr className="bg-slate-50 border-b border-slate-200 text-left text-xs font-bold text-slate-500 uppercase tracking-wider">
-                    <th className="p-4 w-[40%]">Akun / COA</th>
-                    <th className="p-4 w-[25%] text-right">Debit</th>
-                    <th className="p-4 w-[25%] text-right">Kredit</th>
-                    <th className="p-4 w-[10%] text-center">Aksi</th>
+                  <tr className="bg-slate-100 border-b border-slate-200 text-left text-xs font-bold text-slate-500 uppercase tracking-wider">
+                    <th className="p-4 w-[45%]">Akun / COA</th>
+                    <th className="p-4 w-[22%] text-right">Debit</th>
+                    <th className="p-4 w-[22%] text-right">Kredit</th>
+                    <th className="p-4 w-[11%] text-center">Aksi</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -201,7 +213,6 @@ export default function GeneralJournalPage() {
                       className="group hover:bg-slate-50 transition-colors"
                     >
                       <td className="p-3 align-top">
-                        {/* GUNAKAN SEARCHABLE SELECT DI SINI */}
                         <SearchableSelect
                           options={accountOptions}
                           value={row.account_code}
@@ -212,41 +223,51 @@ export default function GeneralJournalPage() {
                         />
                       </td>
                       <td className="p-3 align-top">
-                        <input
-                          type="number"
-                          className="w-full border border-slate-300 p-2.5 rounded-lg text-right focus:ring-2 focus:ring-blue-500 outline-none font-mono text-sm font-bold text-slate-700 placeholder:font-normal"
-                          value={row.debit || ""}
-                          placeholder="0"
-                          onChange={(e) =>
-                            updateRow(
-                              idx,
-                              "debit",
-                              parseFloat(e.target.value) || 0
-                            )
-                          }
-                          onFocus={(e) => e.target.select()}
-                        />
+                        <div className="relative">
+                          <span className="absolute left-3 top-2.5 text-slate-400 text-xs font-bold">
+                            Rp
+                          </span>
+                          <input
+                            type="number"
+                            className="w-full border border-slate-300 p-2 pl-8 rounded-lg text-right focus:ring-2 focus:ring-blue-500 outline-none font-mono text-sm font-bold text-slate-700 placeholder:font-normal bg-white"
+                            value={row.debit || ""}
+                            placeholder="0"
+                            onChange={(e) =>
+                              updateRow(
+                                idx,
+                                "debit",
+                                parseFloat(e.target.value) || 0
+                              )
+                            }
+                            onFocus={(e) => e.target.select()}
+                          />
+                        </div>
                       </td>
                       <td className="p-3 align-top">
-                        <input
-                          type="number"
-                          className="w-full border border-slate-300 p-2.5 rounded-lg text-right focus:ring-2 focus:ring-blue-500 outline-none font-mono text-sm font-bold text-slate-700 placeholder:font-normal"
-                          value={row.credit || ""}
-                          placeholder="0"
-                          onChange={(e) =>
-                            updateRow(
-                              idx,
-                              "credit",
-                              parseFloat(e.target.value) || 0
-                            )
-                          }
-                          onFocus={(e) => e.target.select()}
-                        />
+                        <div className="relative">
+                          <span className="absolute left-3 top-2.5 text-slate-400 text-xs font-bold">
+                            Rp
+                          </span>
+                          <input
+                            type="number"
+                            className="w-full border border-slate-300 p-2 pl-8 rounded-lg text-right focus:ring-2 focus:ring-blue-500 outline-none font-mono text-sm font-bold text-slate-700 placeholder:font-normal bg-white"
+                            value={row.credit || ""}
+                            placeholder="0"
+                            onChange={(e) =>
+                              updateRow(
+                                idx,
+                                "credit",
+                                parseFloat(e.target.value) || 0
+                              )
+                            }
+                            onFocus={(e) => e.target.select()}
+                          />
+                        </div>
                       </td>
-                      <td className="p-3 text-center align-top pt-4">
+                      <td className="p-3 text-center align-top pt-3">
                         <button
                           onClick={() => removeRow(idx)}
-                          className="text-slate-300 hover:text-red-500 hover:bg-red-50 p-2 rounded-lg transition-colors"
+                          className="text-slate-300 hover:text-red-500 bg-transparent hover:bg-red-50 p-2 rounded-lg transition-colors"
                           title="Hapus Baris"
                         >
                           <Trash2 size={18} />
@@ -260,66 +281,83 @@ export default function GeneralJournalPage() {
 
             <button
               onClick={addRow}
-              className="flex items-center gap-2 text-rose-600 text-sm font-bold hover:bg-rose-50 px-4 py-2.5 rounded-lg transition border border-dashed border-rose-300 hover:border-rose-400"
+              className="flex items-center gap-2 text-blue-600 text-sm font-bold hover:bg-blue-50 px-4 py-2.5 rounded-xl transition border border-dashed border-blue-300 hover:border-blue-400 w-full md:w-auto justify-center"
             >
-              <Plus size={16} /> Tambah Baris Baru
+              <Plus size={16} /> Tambah Baris Akun
             </button>
           </div>
 
-          {/* Footer Balance Check & Action */}
-          <div className="p-6 md:p-8 border-t border-slate-200 bg-white">
-            <div className="flex flex-col md:flex-row justify-between items-center gap-6">
-              {/* Indikator Balance */}
-              <div className="flex gap-8 items-center bg-slate-50 px-6 py-3 rounded-xl border border-slate-200 w-full md:w-auto">
-                <div>
+          {/* 3. FOOTER BALANCE & ACTIONS */}
+          <div className="p-6 md:p-8 border-t border-slate-200 bg-white rounded-b-2xl">
+            <div className="flex flex-col xl:flex-row justify-between items-center gap-8">
+              {/* Summary Balance */}
+              <div className="flex flex-col md:flex-row gap-0 md:gap-8 items-center bg-slate-50 px-6 py-4 rounded-xl border border-slate-200 w-full xl:w-auto">
+                <div className="w-full md:w-auto text-center md:text-left mb-4 md:mb-0 border-b md:border-b-0 border-slate-200 pb-4 md:pb-0">
                   <span className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">
                     Total Debit
                   </span>
                   <span
-                    className={`font-mono text-lg font-bold ${
+                    className={`font-mono text-xl font-bold ${
                       isBalanced ? "text-slate-700" : "text-red-500"
                     }`}
                   >
-                    {totalDebit.toLocaleString("id-ID")}
+                    {formatRupiah(totalDebit)}
                   </span>
                 </div>
-                <div className="h-8 w-px bg-slate-300"></div>
-                <div>
+
+                <div className="hidden md:block h-10 w-px bg-slate-300"></div>
+
+                <div className="w-full md:w-auto text-center md:text-left">
                   <span className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">
                     Total Kredit
                   </span>
                   <span
-                    className={`font-mono text-lg font-bold ${
+                    className={`font-mono text-xl font-bold ${
                       isBalanced ? "text-slate-700" : "text-red-500"
                     }`}
                   >
-                    {totalCredit.toLocaleString("id-ID")}
+                    {formatRupiah(totalCredit)}
                   </span>
                 </div>
               </div>
 
-              <div className="flex flex-col md:flex-row items-center gap-4 w-full md:w-auto">
-                {!isBalanced ? (
-                  <div className="flex items-center gap-2 text-red-600 text-sm font-bold px-4 py-2 rounded-lg bg-red-50 border border-red-100 w-full md:w-auto justify-center">
-                    <AlertCircle size={18} />
-                    TIDAK BALANCE ({diff.toLocaleString("id-ID")})
+              {/* Status & Save Button */}
+              <div className="flex flex-col md:flex-row items-center gap-4 w-full xl:w-auto">
+                {/* Status Badge */}
+                <div
+                  className={`flex items-center gap-3 px-5 py-3 rounded-xl border w-full md:w-auto justify-center ${
+                    isBalanced
+                      ? "bg-emerald-50 border-emerald-100 text-emerald-700"
+                      : "bg-rose-50 border-rose-100 text-rose-700"
+                  }`}
+                >
+                  {isBalanced ? (
+                    <CheckCircle size={24} />
+                  ) : (
+                    <AlertCircle size={24} />
+                  )}
+                  <div>
+                    <p className="text-xs font-bold uppercase opacity-80">
+                      Status Jurnal
+                    </p>
+                    <p className="font-bold text-sm">
+                      {isBalanced
+                        ? "BALANCE (SEIMBANG)"
+                        : `SELISIH: ${formatRupiah(diff)}`}
+                    </p>
                   </div>
-                ) : (
-                  <div className="flex items-center gap-2 text-emerald-600 text-sm font-bold px-4 py-2 rounded-lg bg-emerald-50 border border-emerald-100 w-full md:w-auto justify-center">
-                    <CheckCircle size={18} />
-                    BALANCE
-                  </div>
-                )}
+                </div>
 
+                {/* Save Button */}
                 <button
                   onClick={handleSubmit}
                   disabled={!isBalanced || isSubmitting || totalDebit === 0}
-                  className="w-full md:w-auto bg-slate-900 hover:bg-blue-600 disabled:bg-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed text-white px-8 py-3.5 rounded-xl font-bold shadow-lg shadow-slate-200 flex items-center justify-center gap-2 transition-all"
+                  className="w-full md:w-auto bg-blue-600 hover:bg-blue-700 disabled:bg-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed text-white px-8 py-3.5 rounded-xl font-bold shadow-lg shadow-blue-100 flex items-center justify-center gap-2 transition-all transform active:scale-95"
                 >
                   {isSubmitting ? (
-                    <Loader2 size={18} className="animate-spin" />
+                    <Loader2 size={20} className="animate-spin" />
                   ) : (
-                    <Save size={18} />
+                    <Save size={20} />
                   )}
                   {isSubmitting ? "Menyimpan..." : "Simpan Jurnal"}
                 </button>
