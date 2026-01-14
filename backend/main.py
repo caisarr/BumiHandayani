@@ -278,56 +278,81 @@ def get_accounts():
 # --- 2. ENDPOINTS TRANSAKSI ---
 
 @app.get("/invoices")
-def get_invoices(limit: int = 50):
+def get_invoices(
+    limit: int = 2000, 
+    contact_id: Optional[int] = None, 
+    start_date: Optional[str] = None, 
+    end_date: Optional[str] = None
+):
     try:
-        return supabase.table("invoices").select("*, contacts(name)").order("created_at", desc=True).limit(limit).execute().data
-    except:
+        # Select data invoice beserta nama kontak
+        query = supabase.table("invoices").select("*, contacts(name)").order("transaction_date", desc=True)
+        
+        # Filter by Contact ID (jika ada)
+        if contact_id:
+            query = query.eq("contact_id", contact_id)
+            
+        # Filter by Start Date (jika ada)
+        if start_date:
+            query = query.gte("transaction_date", start_date)
+            
+        # Filter by End Date (jika ada)
+        if end_date:
+            query = query.lte("transaction_date", end_date)
+            
+        return query.limit(limit).execute().data
+    except Exception as e:
+        logger.error(f"Invoices Error: {e}")
         return []
-
-# Di backend/main.py
 
 @app.post("/invoices")
 def create_invoice(invoice: InvoiceCreateSchema):
     try:
-        # 1. Validasi Produk & Hitung Total (Tetap dilakukan agar data valid)
         total_amount = 0
+        total_profit = 0  # <--- Variabel Penampung Profit
         
+        # 1. Validasi & Hitung
         for item in invoice.items:
-            # Cek apakah produk ada
-            prod = supabase.table("products").select("id, price").eq("id", item.product_id).single().execute()
+            # Ambil data produk termasuk COST_PRICE (Modal)
+            prod = supabase.table("products").select("id, price, cost_price").eq("id", item.product_id).single().execute()
+            
             if not prod.data: 
                 raise HTTPException(400, f"Produk ID {item.product_id} tidak ditemukan")
             
-            # Hitung total (Stok tidak divalidasi karena tidak akan dipotong)
-            total_amount += (item.quantity * item.price)
+            p_data = prod.data
+            # Ambil modal, jika kosong anggap 0
+            current_cost = p_data.get('cost_price', 0) or 0 
+            
+            # Hitung Total Penjualan
+            line_total = item.quantity * item.price
+            total_amount += line_total
+            
+            # Hitung Profit: (Harga Jual - Modal) * Qty
+            line_profit = (item.price - current_cost) * item.quantity
+            total_profit += line_profit  # <--- Akumulasi Profit
 
-        # 2. Insert Header Invoice (TETAP DISIMPAN agar muncul di Riwayat)
+        # 2. Insert Header Invoice (Simpan total_profit ke DB)
         invoice_data = {
             "contact_id": invoice.contact_id,
             "invoice_number": invoice.invoice_number,
             "transaction_date": invoice.transaction_date,
             "total_amount": total_amount,
-            "status": "Unpaid", # Status default
+            "total_profit": total_profit, # <--- SIMPAN DI SINI
+            "status": "Unpaid",
             "issuer_name": invoice.issuer_name,
             "issuer_address": invoice.issuer_address,
             "issuer_phone": invoice.issuer_phone
         }
         res_inv = supabase.table("invoices").insert(invoice_data).execute()
         
-        # Ambil ID invoice yang baru dibuat
         if not res_inv.data:
             raise HTTPException(500, "Gagal membuat invoice header")
         invoice_id = res_inv.data[0]['id']
 
-        # 3. Insert Items (HANYA MENYIMPAN ITEM, TANPA UPDATE STOK)
+        # 3. Insert Items (Tidak berubah)
         items_data = []
-        
         for item in invoice.items:
-            # Ambil nama & unit untuk snapshot (History)
             p_detail = supabase.table("products").select("name, unit").eq("id", item.product_id).single().execute().data
-            
-            # Note: Bagian logika `new_stock` dan `inventory_movements` (kartu stok) DIHAPUS.
-            
             items_data.append({
                 "invoice_id": invoice_id,
                 "product_id": item.product_id,
@@ -338,18 +363,13 @@ def create_invoice(invoice: InvoiceCreateSchema):
                 "subtotal": item.quantity * item.price
             })
             
-        # Simpan detail item ke database
         supabase.table("invoice_items").insert(items_data).execute()
-
-        # 4. Bagian Jurnal Otomatis (DIHAPUS TOTAL)
-        # Tidak ada insert ke tabel `journal_entries` maupun `journal_lines`.
 
         return {"status": "success", "invoice_id": invoice_id}
         
     except Exception as e:
         logger.error(f"Create Invoice Error: {e}")
         raise HTTPException(status_code=500, detail=str(e))
-    
     
 @app.get("/invoices/{id}/detail")
 def get_invoice_detail(id: int):
