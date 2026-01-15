@@ -571,6 +571,24 @@ def create_manual_journal(payload: ManualJournalSchema):
         return {"status": "success"}
     except Exception as e: raise HTTPException(400, str(e))
 
+# --- TAMBAHAN BARU: Endpoint Hapus Jurnal ---
+@app.delete("/journal-entries/{id}")
+def delete_journal_entry(id: int):
+    try:
+        # 1. Hapus Baris Detail (Debit/Kredit) dulu
+        supabase.table("journal_lines").delete().eq("journal_id", id).execute()
+        
+        # 2. Hapus Header Jurnal
+        res = supabase.table("journal_entries").delete().eq("id", id).execute()
+        
+        if not res.data:
+            raise HTTPException(404, "Jurnal tidak ditemukan atau sudah terhapus")
+            
+        return {"status": "success", "message": "Jurnal berhasil dihapus"}
+    except Exception as e:
+        logger.error(f"Delete Journal Error: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
 # --- 4. DASHBOARD & LAPORAN ---
 @app.post("/inventory/adjust")
 def adjust_inventory(payload: StockOpnameSchema):

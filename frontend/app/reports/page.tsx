@@ -11,6 +11,9 @@ import {
   Calendar,
   ChevronLeft,
   ChevronRight,
+  TrendingUp,
+  Trash2,
+  AlertCircle,
 } from "lucide-react";
 
 interface ReportRow {
@@ -35,21 +38,20 @@ interface JournalRow {
 interface ReportData {
   IS: ReportRow[];
   BS: ReportRow[];
+  CF: ReportRow[];
   Journal: JournalRow[];
 }
 
 export default function ReportsPage() {
   const [loading, setLoading] = useState(false);
+  const [deletingId, setDeletingId] = useState<number | null>(null);
 
-  // --- STATE FILTER TANGGAL (Adaptasi dari Page Rekap) ---
+  // --- STATE FILTER TANGGAL ---
   const [filterMode, setFilterMode] = useState<"daily" | "range">("daily");
-
-  // State untuk Mode Harian (Default Hari Ini)
   const [currentDate, setCurrentDate] = useState(
     new Date().toISOString().split("T")[0]
   );
 
-  // State untuk Mode Rentang
   const today = new Date();
   const firstDay = new Date(today.getFullYear(), today.getMonth(), 1);
   const [startDate, setStartDate] = useState(
@@ -60,9 +62,13 @@ export default function ReportsPage() {
   const [reportData, setReportData] = useState<ReportData>({
     IS: [],
     BS: [],
+    CF: [],
     Journal: [],
   });
-  const [activeTab, setActiveTab] = useState<"IS" | "BS" | "JOURNAL">("IS");
+
+  const [activeTab, setActiveTab] = useState<"IS" | "BS" | "CF" | "JOURNAL">(
+    "IS"
+  );
 
   // --- HELPER LOGIC ---
   const getFilterParams = () => {
@@ -87,10 +93,11 @@ export default function ReportsPage() {
       const res = await api.get("/reports/view", {
         params: { start_date: start, end_date: end },
       });
-      const data = res.data || { IS: [], BS: [], Journal: [] };
+      const data = res.data || { IS: [], BS: [], CF: [], Journal: [] };
       setReportData({
         IS: Array.isArray(data.IS) ? data.IS : [],
         BS: Array.isArray(data.BS) ? data.BS : [],
+        CF: Array.isArray(data.CF) ? data.CF : [],
         Journal: Array.isArray(data.Journal) ? data.Journal : [],
       });
     } catch (error) {
@@ -101,7 +108,31 @@ export default function ReportsPage() {
     }
   };
 
-  // Auto-fetch saat mode harian berubah tanggal
+  // --- DELETE JOURNAL ---
+  const handleDeleteJournal = async (journalId: number) => {
+    if (
+      !confirm(
+        "Apakah Anda yakin ingin menghapus transaksi jurnal ini? Tindakan ini tidak dapat dibatalkan."
+      )
+    )
+      return;
+
+    setDeletingId(journalId);
+    try {
+      await api.delete(`/journal-entries/${journalId}`);
+      // Hapus dari state lokal agar tidak perlu fetch ulang (optimistic update UI)
+      setReportData((prev) => ({
+        ...prev,
+        Journal: prev.Journal.filter((row) => row.journal_id !== journalId),
+      }));
+    } catch (error) {
+      console.error(error);
+      alert("Gagal menghapus jurnal.");
+    } finally {
+      setDeletingId(null);
+    }
+  };
+
   useEffect(() => {
     if (filterMode === "daily") {
       fetchReports();
@@ -136,7 +167,7 @@ export default function ReportsPage() {
     }).format(val);
   };
 
-  // --- RENDER COMPONENT ---
+  // --- RENDER FINANCIAL REPORTS (Laba Rugi, Neraca, CF) ---
   const renderFinancialTable = (rows: ReportRow[]) => {
     if (!rows || rows.length === 0) return <EmptyState />;
     return (
@@ -160,6 +191,9 @@ export default function ReportsPage() {
             if (row.Type === "header") {
               textStyle = "font-bold text-slate-900 uppercase";
               bgStyle = "bg-slate-100";
+            } else if (row.Type === "sub_header") {
+              textStyle = "font-bold text-slate-800";
+              bgStyle = "bg-slate-50";
             } else if (row.Type === "total") {
               textStyle = "font-bold text-slate-900";
               borderStyle = "border-t border-slate-300";
@@ -185,114 +219,147 @@ export default function ReportsPage() {
     );
   };
 
-  const renderJournalTable = (rows: JournalRow[]) => {
+  // --- RENDER JOURNAL (Tampilan Baru: Grouped Cards) ---
+  const renderJournalList = (rows: JournalRow[]) => {
     if (!rows || rows.length === 0) return <EmptyState />;
 
-    const totalDebit = rows.reduce((sum, r) => sum + (r.debit_amount || 0), 0);
-    const totalCredit = rows.reduce(
-      (sum, r) => sum + (r.credit_amount || 0),
-      0
-    );
-    const isBalanced = Math.abs(totalDebit - totalCredit) < 1;
+    // 1. Grouping Data berdasarkan journal_id
+    const groupedData: { [key: number]: JournalRow[] } = {};
+    rows.forEach((row) => {
+      if (!groupedData[row.journal_id]) {
+        groupedData[row.journal_id] = [];
+      }
+      groupedData[row.journal_id].push(row);
+    });
 
+    // 2. Render Cards
     return (
-      <>
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse text-sm">
-            <thead className="bg-slate-100 text-slate-500 font-bold uppercase text-xs border-b border-slate-200 sticky top-0 z-10">
-              <tr>
-                <th className="p-3 w-[12%]">Tanggal</th>
-                <th className="p-3 w-[30%]">Keterangan Transaksi</th>
-                <th className="p-3 w-[10%]">Ref</th>
-                <th className="p-3 w-[25%]">Nama Akun</th>
-                <th className="p-3 w-[12%] text-right">Debit</th>
-                <th className="p-3 w-[12%] text-right">Kredit</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {rows.map((row, idx) => {
-                const prevRow = idx > 0 ? rows[idx - 1] : null;
-                const isNewTransaction =
-                  !prevRow || row.journal_id !== prevRow.journal_id;
+      <div className="bg-slate-50 p-4 space-y-4">
+        {Object.keys(groupedData).map((jidStr) => {
+          const jid = parseInt(jidStr);
+          const items = groupedData[jid];
+          const headerInfo = items[0]; // Ambil info header dari item pertama
 
-                return (
-                  <tr
-                    key={idx}
-                    className={`hover:bg-slate-50 group ${
-                      isNewTransaction ? "border-t-2 border-slate-200" : ""
-                    }`}
-                  >
-                    <td className="p-3 align-top text-slate-500 font-medium">
-                      {isNewTransaction ? row.transaction_date : ""}
-                    </td>
-                    <td className="p-3 align-top">
-                      {isNewTransaction && (
-                        <div>
-                          <p className="font-bold text-slate-800">
-                            {row.description_entry}
-                          </p>
-                          {row.invoice_number !== "-" && (
-                            <span className="text-[10px] bg-blue-100 text-blue-700 px-1.5 py-0.5 rounded mt-1 inline-block">
-                              #{row.invoice_number}
-                            </span>
-                          )}
-                        </div>
+          const totalDebit = items.reduce((sum, i) => sum + i.debit_amount, 0);
+          const totalCredit = items.reduce(
+            (sum, i) => sum + i.credit_amount,
+            0
+          );
+          const isBalanced = Math.abs(totalDebit - totalCredit) < 1;
+
+          return (
+            <div
+              key={jid}
+              className="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden hover:shadow-md transition-shadow"
+            >
+              {/* Header Card */}
+              <div className="bg-slate-100 px-4 py-3 flex justify-between items-center border-b border-slate-200">
+                <div className="flex flex-col md:flex-row md:items-center gap-1 md:gap-4">
+                  <span className="font-mono text-xs font-bold text-slate-500 bg-white px-2 py-1 rounded border border-slate-300">
+                    #{jid}
+                  </span>
+                  <span className="text-sm font-bold text-slate-800">
+                    {headerInfo.transaction_date}
+                  </span>
+                  <span className="text-sm text-slate-600 border-l border-slate-300 pl-4">
+                    {headerInfo.description_entry}
+                    {headerInfo.invoice_number &&
+                      headerInfo.invoice_number !== "-" && (
+                        <span className="ml-2 text-xs bg-blue-100 text-blue-700 px-1.5 py-0.5 rounded">
+                          Ref: {headerInfo.invoice_number}
+                        </span>
                       )}
+                  </span>
+                </div>
+                <button
+                  onClick={() => handleDeleteJournal(jid)}
+                  disabled={deletingId === jid}
+                  className="text-slate-400 hover:text-red-600 hover:bg-red-50 p-2 rounded-lg transition"
+                  title="Hapus Transaksi Jurnal Ini"
+                >
+                  {deletingId === jid ? (
+                    <RefreshCw className="animate-spin" size={18} />
+                  ) : (
+                    <Trash2 size={18} />
+                  )}
+                </button>
+              </div>
+
+              {/* Table Lines */}
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="text-xs text-slate-400 border-b border-slate-100">
+                    <th className="text-left font-medium p-3 w-[15%]">
+                      Kode Akun
+                    </th>
+                    <th className="text-left font-medium p-3 w-[45%]">
+                      Nama Akun
+                    </th>
+                    <th className="text-right font-medium p-3 w-[20%]">
+                      Debit
+                    </th>
+                    <th className="text-right font-medium p-3 w-[20%]">
+                      Kredit
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {items.map((item, idx) => (
+                    <tr
+                      key={idx}
+                      className="border-b border-slate-50 last:border-0 hover:bg-slate-50/50"
+                    >
+                      <td className="p-3 font-mono text-slate-500 text-xs">
+                        {item.account_code}
+                      </td>
+                      <td className="p-3 text-slate-700 font-medium">
+                        {item.account_name}
+                      </td>
+                      <td className="p-3 text-right text-slate-600 font-mono">
+                        {item.debit_amount > 0
+                          ? formatMoney(item.debit_amount)
+                          : "-"}
+                      </td>
+                      <td className="p-3 text-right text-slate-600 font-mono">
+                        {item.credit_amount > 0
+                          ? formatMoney(item.credit_amount)
+                          : "-"}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+                {/* Footer Totals per Journal */}
+                <tfoot className="bg-slate-50/50 text-xs font-bold text-slate-500">
+                  <tr>
+                    <td colSpan={2} className="p-2 text-right uppercase">
+                      Total
                     </td>
-                    <td className="p-3 align-top font-mono text-slate-400 text-xs">
-                      {row.account_code}
+                    <td
+                      className={`p-2 text-right ${
+                        isBalanced ? "text-slate-700" : "text-red-500"
+                      }`}
+                    >
+                      {formatMoney(totalDebit)}
                     </td>
-                    <td className="p-3 align-top text-slate-700">
-                      <span
-                        className={row.credit_amount > 0 ? "pl-8 block" : ""}
-                      >
-                        {row.account_name}
-                      </span>
-                    </td>
-                    <td className="p-3 align-top text-right font-mono text-slate-700">
-                      {row.debit_amount > 0
-                        ? formatMoney(row.debit_amount)
-                        : "-"}
-                    </td>
-                    <td className="p-3 align-top text-right font-mono text-slate-700">
-                      {row.credit_amount > 0
-                        ? formatMoney(row.credit_amount)
-                        : "-"}
+                    <td
+                      className={`p-2 text-right ${
+                        isBalanced ? "text-slate-700" : "text-red-500"
+                      }`}
+                    >
+                      {formatMoney(totalCredit)}
                     </td>
                   </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-        <div className="bg-slate-50 p-4 border-t border-slate-200 flex justify-end gap-8 items-center mt-2">
-          <div className="text-right">
-            <span className="block text-[10px] font-bold text-slate-400 uppercase">
-              Total Debit
-            </span>
-            <span className="font-mono font-bold text-lg text-slate-800">
-              {formatMoney(totalDebit)}
-            </span>
-          </div>
-          <div className="text-right">
-            <span className="block text-[10px] font-bold text-slate-400 uppercase">
-              Total Kredit
-            </span>
-            <span className="font-mono font-bold text-lg text-slate-800">
-              {formatMoney(totalCredit)}
-            </span>
-          </div>
-          <div
-            className={`px-4 py-2 rounded-lg font-bold text-xs flex items-center gap-2 ${
-              isBalanced
-                ? "bg-emerald-100 text-emerald-700"
-                : "bg-rose-100 text-rose-700"
-            }`}
-          >
-            <Calculator size={16} /> {isBalanced ? "BALANCE" : "TIDAK BALANCE"}
-          </div>
-        </div>
-      </>
+                </tfoot>
+              </table>
+              {!isBalanced && (
+                <div className="bg-red-50 text-red-600 text-xs p-2 flex items-center justify-center gap-2 font-bold">
+                  <AlertCircle size={14} /> Warning: Jurnal Tidak Balance!
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
     );
   };
 
@@ -314,7 +381,7 @@ export default function ReportsPage() {
               <BookOpen className="text-amber-500" /> Laporan Keuangan
             </h1>
             <p className="text-slate-500 text-sm mt-1">
-              Neraca, Laba Rugi, dan Detail Jurnal
+              Neraca, Laba Rugi, Arus Kas, dan Detail Jurnal
             </p>
           </div>
           <button
@@ -325,7 +392,7 @@ export default function ReportsPage() {
           </button>
         </div>
 
-        {/* --- FILTER BAR (MIRIP REKAP) --- */}
+        {/* --- FILTER BAR --- */}
         <div className="bg-white p-2 rounded-xl shadow-sm border border-slate-200 mb-6 flex flex-col md:flex-row gap-4 items-center">
           {/* Toggle Harian / Rentang */}
           <div className="bg-slate-100 p-1 rounded-lg flex self-start md:self-auto">
@@ -435,6 +502,16 @@ export default function ReportsPage() {
             Neraca
           </button>
           <button
+            onClick={() => setActiveTab("CF")}
+            className={`px-4 py-3 text-sm font-bold border-b-2 transition whitespace-nowrap flex items-center gap-2 ${
+              activeTab === "CF"
+                ? "border-amber-500 text-amber-600"
+                : "border-transparent text-slate-500 hover:text-slate-700"
+            }`}
+          >
+            <TrendingUp size={16} /> Arus Kas
+          </button>
+          <button
             onClick={() => setActiveTab("JOURNAL")}
             className={`px-4 py-3 text-sm font-bold border-b-2 transition whitespace-nowrap flex items-center gap-2 ${
               activeTab === "JOURNAL"
@@ -457,8 +534,8 @@ export default function ReportsPage() {
             <>
               {activeTab === "IS" && renderFinancialTable(reportData.IS)}
               {activeTab === "BS" && renderFinancialTable(reportData.BS)}
-              {activeTab === "JOURNAL" &&
-                renderJournalTable(reportData.Journal)}
+              {activeTab === "CF" && renderFinancialTable(reportData.CF)}
+              {activeTab === "JOURNAL" && renderJournalList(reportData.Journal)}
             </>
           )}
         </div>
