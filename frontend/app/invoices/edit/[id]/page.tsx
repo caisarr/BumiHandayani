@@ -16,10 +16,9 @@ import {
   FileEdit,
   Loader2,
 } from "lucide-react";
-// Pastikan komponen ini sudah ada
 import SearchableSelect from "@/components/SearchableSelect";
+import toast from "react-hot-toast"; // 1. Import Toast
 
-// --- TIPE DATA ---
 type Product = {
   id: number;
   name: string;
@@ -31,7 +30,7 @@ type Product = {
 type Contact = { id: number; name: string; address?: string };
 type Issuer = { id: number; name: string; address: string; phone: string };
 type Row = {
-  product_id: string | number; // Izinkan string atau number agar fleksibel
+  product_id: string | number;
   qty: number;
   price: number;
   cost: number;
@@ -48,7 +47,6 @@ export default function EditInvoicePage() {
   const [contacts, setContacts] = useState<Contact[]>([]);
   const [issuers, setIssuers] = useState<Issuer[]>([]);
 
-  // Form State
   const [invNumber, setInvNumber] = useState("");
   const [invDate, setInvDate] = useState("");
   const [selectedContactId, setSelectedContactId] = useState<string | number>(
@@ -66,7 +64,6 @@ export default function EditInvoicePage() {
     "Barang yang sudah dibeli tidak dapat ditukar. Ini adalah revisi faktur."
   );
 
-  // --- LOAD DATA ---
   useEffect(() => {
     if (!invoiceId) return;
 
@@ -76,7 +73,7 @@ export default function EditInvoicePage() {
 
       try {
         const [pRes, cRes, invRes, issRes] = await Promise.all([
-          api.get("/products?limit=2000"), // Naikkan limit jaga-jaga produk banyak
+          api.get("/products?limit=2000"),
           api.get("/contacts"),
           api.get(`/invoices/${invoiceId}/detail`),
           api.get("/issuers"),
@@ -97,7 +94,6 @@ export default function EditInvoicePage() {
           header.transaction_date || new Date().toISOString().split("T")[0]
         );
 
-        // Set Issuer
         if (header.issuer_name) {
           const found = issRes.data.find(
             (i: Issuer) => i.name === header.issuer_name
@@ -114,7 +110,6 @@ export default function EditInvoicePage() {
           setSelectedIssuer(issRes.data[0]);
         }
 
-        // Set Contact
         const cId = header.contact_id ? header.contact_id : "";
         setSelectedContactId(cId);
 
@@ -129,12 +124,11 @@ export default function EditInvoicePage() {
           setCustAddress(header.contacts.address || "");
         }
 
-        // Mapping Item Lama
         const formattedRows = items.map((item: any) => ({
           product_id: item.product_id,
           qty: parseFloat(item.quantity) || 0,
           price: parseFloat(item.price) || 0,
-          cost: 0, // Cost biasanya tidak ditarik dari detail invoice lama, tapi bisa dari master jika perlu
+          cost: 0,
           subtotal:
             (parseFloat(item.quantity) || 0) * (parseFloat(item.price) || 0),
         }));
@@ -154,6 +148,7 @@ export default function EditInvoicePage() {
         setErrorMsg(
           err.response?.data?.detail || err.message || "Gagal memuat data."
         );
+        toast.error("Gagal memuat data invoice");
       } finally {
         setLoading(false);
       }
@@ -162,7 +157,6 @@ export default function EditInvoicePage() {
     initData();
   }, [invoiceId]);
 
-  // --- HANDLERS ---
   const handleContactChange = (val: string | number) => {
     setSelectedContactId(val);
     const contact = contacts.find((c) => String(c.id) === String(val));
@@ -176,29 +170,18 @@ export default function EditInvoicePage() {
   };
 
   const updateRow = (index: number, field: keyof Row, value: any) => {
-    // 1. Buat salinan dalam (Deep Copy) dari array baris agar React sadar ada perubahan
     const newRows = rows.map((r, i) => (i === index ? { ...r } : r));
-
-    // 2. Update field yang berubah
     // @ts-ignore
     newRows[index][field] = value;
 
-    // 3. LOGIKA KHUSUS JIKA PRODUK DIGANTI
     if (field === "product_id") {
-      // Cari produk dengan membandingkan ID sebagai String agar aman (1 vs "1")
       const prod = products.find((p) => String(p.id) === String(value));
-
       if (prod) {
-        // Jika produk ketemu, isi harga otomatis
         newRows[index].price = Number(prod.price) || 0;
         newRows[index].cost = Number(prod.cost_price) || 0;
-      } else {
-        // Jika tidak ketemu (misal dihapus), reset atau biarkan
-        console.warn("Produk tidak ditemukan di master data:", value);
       }
     }
 
-    // 4. Hitung ulang Subtotal (selalu jalankan ini setiap ada perubahan apapun)
     const qty = Number(newRows[index].qty) || 0;
     const price = Number(newRows[index].price) || 0;
     newRows[index].subtotal = qty * price;
@@ -219,12 +202,14 @@ export default function EditInvoicePage() {
   const grandTotal = rows.reduce((acc, curr) => acc + curr.subtotal, 0);
 
   const handleUpdate = async () => {
-    if (!selectedContactId) return alert("⚠️ Pilih Pelanggan!");
-    if (!selectedIssuer) return alert("⚠️ Pilih Penerbit Invoice!");
+    if (!selectedContactId) return toast.error("⚠️ Pilih Pelanggan!");
+    if (!selectedIssuer) return toast.error("⚠️ Pilih Penerbit Invoice!");
     if (rows.length === 0 || !rows[0].product_id)
-      return alert("⚠️ Item kosong atau belum dipilih!");
+      return toast.error("⚠️ Item kosong atau belum dipilih!");
 
     setSaving(true);
+    const toastId = toast.loading("Menyimpan revisi...");
+
     const payload = {
       contact_id: Number(selectedContactId),
       invoice_number: invNumber,
@@ -242,16 +227,20 @@ export default function EditInvoicePage() {
 
     try {
       await api.put(`/invoices/${invoiceId}`, payload);
-      alert("✅ Revisi Berhasil Disimpan!");
-      router.push("/transactions");
+      toast.success("✅ Revisi Berhasil Disimpan!", { id: toastId });
+
+      // 2. REDIRECT KE VIEW PAGE AGAR BISA LANGSUNG LIHAT HASIL / PRINT
+      router.push(`/invoices/view/${invoiceId}`);
     } catch (error: any) {
-      alert(`❌ Error: ${error.response?.data?.detail || "Gagal update"}`);
+      toast.error(
+        `❌ Gagal: ${error.response?.data?.detail || "Error sistem"}`,
+        { id: toastId }
+      );
     } finally {
       setSaving(false);
     }
   };
 
-  // --- DATA OPTIONS FOR SELECT ---
   const productOptions = products.map((p) => ({
     value: p.id,
     label: p.name,
@@ -286,7 +275,6 @@ export default function EditInvoicePage() {
 
   return (
     <div className="min-h-screen bg-slate-100 font-sans text-slate-800 pb-20">
-      {/* --- NAVBAR --- */}
       <nav className="sticky top-0 z-40 bg-white/80 backdrop-blur-md border-b border-slate-200 shadow-sm">
         <div className="max-w-7xl mx-auto px-4 h-16 flex justify-between items-center">
           <div className="flex items-center gap-4">
@@ -324,14 +312,10 @@ export default function EditInvoicePage() {
         </div>
       </nav>
 
-      {/* --- MAIN CONTENT --- */}
       <main className="py-8 px-4 flex justify-center">
-        {/* KERTAS INVOICE (A4 Style) */}
         <div className="bg-white shadow-2xl shadow-slate-200/50 rounded-xl overflow-hidden w-full max-w-[210mm] border border-slate-200">
-          {/* HEADER WARNA */}
           <div className="bg-gradient-to-r from-slate-50 to-white border-b border-slate-100 p-8">
             <div className="flex justify-between items-start">
-              {/* Kiri: Judul */}
               <div>
                 <h1 className="text-3xl font-black text-slate-800 tracking-tight mb-2">
                   INVOICE <span className="text-amber-500">REVISI</span>
@@ -342,7 +326,6 @@ export default function EditInvoicePage() {
                 </div>
               </div>
 
-              {/* Kanan: Tanggal */}
               <div className="bg-white border border-slate-200 rounded-lg p-3 shadow-sm">
                 <label className="text-[10px] font-bold text-slate-400 uppercase mb-1 flex items-center gap-1">
                   <Calendar size={12} /> Tanggal Transaksi
@@ -358,15 +341,12 @@ export default function EditInvoicePage() {
           </div>
 
           <div className="p-8">
-            {/* GRID INFORMASI (FROM & TO) */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mb-10">
-              {/* FROM (ISSUER) */}
               <div className="p-5 rounded-xl border border-slate-100 bg-slate-50/50 hover:bg-slate-50 transition-colors">
                 <label className="text-xs font-bold text-amber-600 uppercase mb-3 flex items-center gap-2">
                   <Box size={14} /> Penerbit (From)
                 </label>
 
-                {/* Select Issuer */}
                 <div className="relative mb-2">
                   <select
                     className="w-full appearance-none bg-transparent text-lg font-bold text-slate-800 border-b border-dashed border-slate-300 pb-1 hover:border-amber-500 focus:border-amber-500 outline-none cursor-pointer transition-colors"
@@ -404,7 +384,6 @@ export default function EditInvoicePage() {
                 </div>
               </div>
 
-              {/* TO (CUSTOMER) */}
               <div className="p-5 rounded-xl border border-amber-100 bg-amber-50/30 overflow-visible relative group">
                 <div className="absolute top-0 right-0 w-16 h-16 bg-gradient-to-bl from-amber-100 to-transparent rounded-bl-full -mr-4 -mt-4 opacity-50"></div>
 
@@ -412,7 +391,6 @@ export default function EditInvoicePage() {
                   <User size={14} /> Tagihan Kepada (Bill To)
                 </label>
 
-                {/* SEARCHABLE SELECT CUSTOMER */}
                 <div className="mb-3 relative z-20">
                   <SearchableSelect
                     options={contactOptions}
@@ -434,7 +412,6 @@ export default function EditInvoicePage() {
               </div>
             </div>
 
-            {/* TABEL ITEM */}
             <div className="mb-10">
               <div className="overflow-visible rounded-lg border border-slate-200">
                 <table className="w-full text-left border-collapse overflow-visible">
@@ -455,7 +432,6 @@ export default function EditInvoicePage() {
                         key={idx}
                         className="group hover:bg-amber-50/40 transition-colors"
                       >
-                        {/* PRODUCT SELECT */}
                         <td className="py-3 px-4 align-top">
                           <SearchableSelect
                             options={productOptions}
@@ -467,7 +443,6 @@ export default function EditInvoicePage() {
                           />
                         </td>
 
-                        {/* QTY INPUT */}
                         <td className="py-3 px-4 align-top">
                           <input
                             type="number"
@@ -487,17 +462,14 @@ export default function EditInvoicePage() {
                           />
                         </td>
 
-                        {/* PRICE (DISPLAY ONLY) */}
                         <td className="py-3 px-4 text-right align-middle font-mono text-sm text-slate-600">
                           {Number(row.price).toLocaleString("id-ID")}
                         </td>
 
-                        {/* SUBTOTAL (DISPLAY ONLY) */}
                         <td className="py-3 px-4 text-right align-middle font-mono font-bold text-slate-800 text-sm">
                           {Number(row.subtotal).toLocaleString("id-ID")}
                         </td>
 
-                        {/* DELETE BTN */}
                         <td className="py-3 px-2 text-center align-middle">
                           <button
                             onClick={() => removeRow(idx)}
@@ -513,7 +485,6 @@ export default function EditInvoicePage() {
                 </table>
               </div>
 
-              {/* TOMBOL TAMBAH BARIS */}
               <button
                 onClick={addRow}
                 className="mt-4 w-full py-3 flex items-center justify-center gap-2 text-slate-500 hover:text-amber-600 text-xs font-bold uppercase tracking-wider border border-dashed border-slate-300 hover:border-amber-300 hover:bg-amber-50 rounded-lg transition-all"
@@ -522,9 +493,7 @@ export default function EditInvoicePage() {
               </button>
             </div>
 
-            {/* FOOTER TOTAL */}
             <div className="flex flex-col md:flex-row justify-between gap-8 pt-4 border-t-2 border-slate-100">
-              {/* CATATAN */}
               <div className="w-full md:w-1/2">
                 <label className="text-xs font-bold text-slate-400 uppercase mb-2 block flex items-center gap-2">
                   <FileEdit size={12} /> Catatan / Keterangan
@@ -537,7 +506,6 @@ export default function EditInvoicePage() {
                 />
               </div>
 
-              {/* GRAND TOTAL */}
               <div className="w-full md:w-1/3 flex flex-col items-end justify-center">
                 <span className="text-sm font-bold text-slate-500 uppercase tracking-wider mb-1">
                   Total Tagihan

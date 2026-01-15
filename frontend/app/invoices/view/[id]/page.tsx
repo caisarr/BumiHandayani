@@ -2,8 +2,9 @@
 
 import { useState, useEffect, use, Fragment } from "react";
 import { api } from "@/lib/axios";
-import { ArrowLeft, Printer } from "lucide-react";
+import { ArrowLeft, Printer, Pencil } from "lucide-react"; // Import Pencil
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 
 const CATEGORIES = [
   "KARBOHIDRAT",
@@ -25,11 +26,9 @@ type InvoiceDetail = {
     transaction_date: string;
     total_amount: number;
     status: string;
-    // Field Issuer Dinamis
     issuer_name?: string;
     issuer_address?: string;
     issuer_phone?: string;
-    // --------------------
     contacts: {
       name: string;
       address?: string;
@@ -53,6 +52,7 @@ export default function InvoiceViewPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = use(params);
+  const router = useRouter();
   const [data, setData] = useState<InvoiceDetail | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -63,25 +63,22 @@ export default function InvoiceViewPage({
         setData(res.data);
       } catch (err) {
         alert("Invoice tidak ditemukan!");
+        router.push("/transactions");
       } finally {
         setLoading(false);
       }
     };
     if (id) fetchInvoice();
-  }, [id]);
+  }, [id, router]);
 
   if (loading)
     return (
-      <div className="p-10 text-center font-bold text-slate-500">
+      <div className="flex h-screen items-center justify-center bg-slate-100 text-slate-500 font-bold">
         Memuat Invoice...
       </div>
     );
-  if (!data)
-    return (
-      <div className="p-10 text-center text-red-500">
-        Data invoice tidak ditemukan.
-      </div>
-    );
+
+  if (!data) return null;
 
   const { header, items } = data;
 
@@ -96,23 +93,38 @@ export default function InvoiceViewPage({
   return (
     <div className="min-h-screen bg-slate-100 font-sans text-slate-800 print:bg-white print:text-black">
       {/* NAVBAR */}
-      <nav className="print:hidden bg-white border-b border-slate-200 px-6 py-4 flex justify-between items-center sticky top-0 z-50">
+      <nav className="print:hidden bg-white border-b border-slate-200 px-6 py-4 flex justify-between items-center sticky top-0 z-50 shadow-sm">
         <div className="flex items-center gap-4">
-          <Link
-            href="/transactions"
-            className="flex items-center gap-2 text-slate-600 hover:text-blue-600 font-medium"
+          <button
+            onClick={() => router.back()}
+            className="flex items-center gap-2 text-slate-600 hover:text-blue-600 font-medium transition"
           >
             <ArrowLeft size={20} /> Kembali
-          </Link>
+          </button>
           <span className="text-slate-300">|</span>
-          <h1 className="font-bold text-slate-800">Detail Transaksi</h1>
+          <h1 className="font-bold text-slate-800 hidden md:block">
+            Detail Transaksi #{header.invoice_number}
+          </h1>
         </div>
-        <button
-          onClick={() => window.print()}
-          className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-5 py-2 rounded-lg font-bold shadow-md transition-all"
-        >
-          <Printer size={18} /> Cetak Invoice
-        </button>
+
+        <div className="flex items-center gap-3">
+          {/* TOMBOL EDIT / REVISI LANGSUNG DARI SINI */}
+          <Link
+            href={`/invoices/edit/${id}`}
+            className="flex items-center gap-2 bg-amber-100 hover:bg-amber-200 text-amber-700 px-4 py-2 rounded-lg font-bold transition-all"
+          >
+            <Pencil size={18} />{" "}
+            <span className="hidden md:inline">Revisi Invoice</span>
+          </Link>
+
+          <button
+            onClick={() => window.print()}
+            className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-5 py-2 rounded-lg font-bold shadow-md transition-all hover:shadow-lg"
+          >
+            <Printer size={18} />{" "}
+            <span className="hidden md:inline">Cetak Invoice</span>
+          </button>
+        </div>
       </nav>
 
       {/* KERTAS INVOICE */}

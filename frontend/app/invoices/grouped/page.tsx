@@ -15,10 +15,10 @@ import {
   Calendar,
   CalendarDays,
   DollarSign,
-  Wallet, // Icon Baru
+  Wallet,
+  Pencil, // Import Pencil
 } from "lucide-react";
 
-// Helper format Rupiah
 const formatRupiah = (value: number) => {
   return new Intl.NumberFormat("id-ID", {
     style: "currency",
@@ -49,11 +49,7 @@ interface GroupedData {
 export default function GroupedInvoicesPage() {
   const [groups, setGroups] = useState<GroupedData[]>([]);
   const [loading, setLoading] = useState(false);
-
-  // State untuk Grand Total (Semua Dapur)
   const [grandTotal, setGrandTotal] = useState({ amount: 0, profit: 0 });
-
-  // --- STATE TANGGAL ---
   const [filterMode, setFilterMode] = useState<"daily" | "range">("daily");
 
   const [currentDate, setCurrentDate] = useState(
@@ -87,7 +83,7 @@ export default function GroupedInvoicesPage() {
 
       const res = await api.get(`/invoices`, {
         params: {
-          limit: 5000, // Limit besar agar semua data terambil
+          limit: 5000,
           start_date: finalStart,
           end_date: finalEnd,
           _t: timestamp,
@@ -96,7 +92,6 @@ export default function GroupedInvoicesPage() {
 
       const data: Invoice[] = res.data;
 
-      // 1. Hitung Grand Total (Semua Data)
       const allAmount = data.reduce((sum, inv) => sum + inv.total_amount, 0);
       const allProfit = data.reduce(
         (sum, inv) => sum + (inv.total_profit || 0),
@@ -104,7 +99,6 @@ export default function GroupedInvoicesPage() {
       );
       setGrandTotal({ amount: allAmount, profit: allProfit });
 
-      // 2. Logic Pengelompokan
       const groupedMap: { [key: string]: Invoice[] } = {};
 
       data.forEach((inv) => {
@@ -179,10 +173,9 @@ export default function GroupedInvoicesPage() {
           </div>
         </div>
 
-        {/* --- GRAND SUMMARY CARD (NEW) --- */}
+        {/* --- GRAND SUMMARY CARD --- */}
         {!loading && (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
-            {/* Total Penjualan */}
             <div className="bg-gradient-to-br from-blue-600 to-blue-700 rounded-xl p-5 text-white shadow-lg shadow-blue-200 flex items-center justify-between">
               <div>
                 <p className="text-blue-100 text-xs font-bold uppercase mb-1 flex items-center gap-1">
@@ -197,7 +190,6 @@ export default function GroupedInvoicesPage() {
               </div>
             </div>
 
-            {/* Total Profit */}
             <div className="bg-gradient-to-br from-emerald-500 to-emerald-700 rounded-xl p-5 text-white shadow-lg shadow-emerald-200 flex items-center justify-between">
               <div>
                 <p className="text-emerald-100 text-xs font-bold uppercase mb-1 flex items-center gap-1">
@@ -302,7 +294,6 @@ export default function GroupedInvoicesPage() {
             <p>Memuat data...</p>
           </div>
         ) : (
-          /* LIST GROUPS */
           <div className="space-y-4">
             {groups.length === 0 ? (
               <div className="text-center py-16 bg-white rounded-xl border border-slate-200 text-slate-400">
@@ -398,12 +389,22 @@ export default function GroupedInvoicesPage() {
                                     : "-"}
                                 </td>
                                 <td className="p-3 text-center">
-                                  <Link
-                                    href={`/invoices/view/${inv.id}`}
-                                    className="text-slate-400 hover:text-blue-600 inline-block p-1"
-                                  >
-                                    <FileText size={16} />
-                                  </Link>
+                                  <div className="flex items-center justify-center gap-2">
+                                    <Link
+                                      href={`/invoices/view/${inv.id}`}
+                                      className="text-slate-400 hover:text-blue-600 p-1.5 rounded-md hover:bg-blue-50 transition"
+                                      title="Lihat Detail"
+                                    >
+                                      <FileText size={16} />
+                                    </Link>
+                                    <Link
+                                      href={`/invoices/edit/${inv.id}`}
+                                      className="text-slate-400 hover:text-amber-600 p-1.5 rounded-md hover:bg-amber-50 transition"
+                                      title="Edit Invoice"
+                                    >
+                                      <Pencil size={16} />
+                                    </Link>
+                                  </div>
                                 </td>
                               </tr>
                             ))}
