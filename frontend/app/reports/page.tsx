@@ -1,19 +1,22 @@
 "use client";
 import { useState, useEffect } from "react";
 import { api } from "@/lib/axios";
+import toast from "react-hot-toast"; // Ganti alert dengan toast
+import Skeleton from "react-loading-skeleton"; // Import Skeleton
+import "react-loading-skeleton/dist/skeleton.css"; // Style default Skeleton
+
 import {
   Download,
   Search,
   FileText,
-  RefreshCw,
   BookOpen,
-  Calculator,
   Calendar,
   ChevronLeft,
   ChevronRight,
   TrendingUp,
   Trash2,
   AlertCircle,
+  RefreshCw,
 } from "lucide-react";
 
 interface ReportRow {
@@ -102,7 +105,7 @@ export default function ReportsPage() {
       });
     } catch (error) {
       console.error(error);
-      alert("Gagal memuat data laporan.");
+      toast.error("Gagal memuat data laporan.");
     } finally {
       setLoading(false);
     }
@@ -110,24 +113,23 @@ export default function ReportsPage() {
 
   // --- DELETE JOURNAL ---
   const handleDeleteJournal = async (journalId: number) => {
-    if (
-      !confirm(
-        "Apakah Anda yakin ingin menghapus transaksi jurnal ini? Tindakan ini tidak dapat dibatalkan."
-      )
-    )
-      return;
+    // Gunakan window.confirm native agar aman, tapi feedback sukses pakai Toast
+    if (!confirm("Hapus transaksi jurnal ini permanen?")) return;
 
     setDeletingId(journalId);
+    const toastId = toast.loading("Menghapus jurnal...");
+
     try {
       await api.delete(`/journal-entries/${journalId}`);
-      // Hapus dari state lokal agar tidak perlu fetch ulang (optimistic update UI)
+
       setReportData((prev) => ({
         ...prev,
         Journal: prev.Journal.filter((row) => row.journal_id !== journalId),
       }));
+      toast.success("Transaksi berhasil dihapus!", { id: toastId });
     } catch (error) {
       console.error(error);
-      alert("Gagal menghapus jurnal.");
+      toast.error("Gagal menghapus jurnal.", { id: toastId });
     } finally {
       setDeletingId(null);
     }
@@ -141,6 +143,7 @@ export default function ReportsPage() {
 
   const downloadExcel = async () => {
     const { start, end } = getFilterParams();
+    const toastId = toast.loading("Menyiapkan Excel...");
     try {
       const response = await api.get("/reports/download", {
         params: { start_date: start, end_date: end },
@@ -153,8 +156,9 @@ export default function ReportsPage() {
       document.body.appendChild(link);
       link.click();
       link.remove();
+      toast.success("Download berhasil!", { id: toastId });
     } catch (error) {
-      alert("Gagal download Excel.");
+      toast.error("Gagal download Excel.", { id: toastId });
     }
   };
 
@@ -167,12 +171,31 @@ export default function ReportsPage() {
     }).format(val);
   };
 
-  // --- RENDER FINANCIAL REPORTS (Laba Rugi, Neraca, CF) ---
+  // --- COMPONENT: SKELETON TABLE (Agar loading lebih halus) ---
+  const TableSkeleton = () => (
+    <div className="p-4 space-y-4">
+      {[1, 2, 3, 4, 5].map((i) => (
+        <div
+          key={i}
+          className="flex gap-4 items-center border-b border-slate-100 pb-3"
+        >
+          <Skeleton width={300} height={20} />
+          <div className="flex-1 text-right">
+            <Skeleton width={150} height={20} />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+
+  // --- RENDER FINANCIAL REPORTS ---
   const renderFinancialTable = (rows: ReportRow[]) => {
+    if (loading) return <TableSkeleton />;
     if (!rows || rows.length === 0) return <EmptyState />;
+
     return (
       <table className="w-full text-left border-collapse">
-        <thead className="bg-slate-50 border-b border-slate-200 text-xs font-bold text-slate-500 uppercase sticky top-0">
+        <thead className="bg-slate-50 border-b border-slate-200 text-xs font-bold text-slate-500 uppercase sticky top-0 z-10 backdrop-blur-sm bg-slate-50/90">
           <tr>
             <th className="p-4 w-[70%]">Keterangan Akun</th>
             <th className="p-4 w-[30%] text-right">Jumlah (IDR)</th>
@@ -181,34 +204,42 @@ export default function ReportsPage() {
         <tbody className="text-sm">
           {rows.map((row, idx) => {
             if (row.Type === "spacer")
-              return <tr key={idx} className="h-4"></tr>;
+              return <tr key={idx} className="h-6"></tr>;
+
             const paddingLeft =
               row.Level === 0 ? "pl-4" : row.Level === 1 ? "pl-8" : "pl-12";
             let textStyle = "text-slate-600";
-            let bgStyle = "hover:bg-slate-50";
-            let borderStyle = "";
+            // Zebra striping (even:bg-slate-50) agar mudah dibaca
+            let rowBg =
+              "even:bg-slate-50 hover:bg-slate-100 transition-colors duration-150";
+            let borderStyle = "border-b border-slate-50";
 
             if (row.Type === "header") {
-              textStyle = "font-bold text-slate-900 uppercase";
-              bgStyle = "bg-slate-100";
+              textStyle = "font-bold text-slate-900 uppercase tracking-wide";
+              rowBg = "bg-slate-100";
+              borderStyle = "border-b border-slate-200";
             } else if (row.Type === "sub_header") {
               textStyle = "font-bold text-slate-800";
-              bgStyle = "bg-slate-50";
+              rowBg = "bg-slate-50/50";
             } else if (row.Type === "total") {
               textStyle = "font-bold text-slate-900";
-              borderStyle = "border-t border-slate-300";
+              borderStyle =
+                "border-t border-slate-300 border-b border-slate-100";
+              rowBg = "bg-white";
             } else if (row.Type === "grand_total") {
-              textStyle = "font-extrabold text-blue-700";
-              bgStyle = "bg-blue-50";
+              textStyle = "font-extrabold text-blue-700 text-base";
+              rowBg = "bg-blue-50 hover:bg-blue-100";
               borderStyle = "border-t-2 border-blue-200 border-b-2";
             }
 
             return (
-              <tr key={idx} className={`transition ${bgStyle} ${borderStyle}`}>
+              <tr key={idx} className={`${rowBg} ${borderStyle}`}>
                 <td className={`p-3 ${paddingLeft} ${textStyle}`}>
                   {row.Deskripsi}
                 </td>
-                <td className={`p-3 text-right ${textStyle}`}>
+                <td
+                  className={`p-3 text-right ${textStyle} font-mono tracking-tight`}
+                >
                   {row.Jumlah !== null ? formatMoney(row.Jumlah) : ""}
                 </td>
               </tr>
@@ -219,11 +250,18 @@ export default function ReportsPage() {
     );
   };
 
-  // --- RENDER JOURNAL (Tampilan Baru: Grouped Cards) ---
+  // --- RENDER JOURNAL LIST ---
   const renderJournalList = (rows: JournalRow[]) => {
+    if (loading)
+      return (
+        <div className="p-4 space-y-4">
+          {[1, 2, 3].map((i) => (
+            <Skeleton key={i} height={150} className="rounded-xl" />
+          ))}
+        </div>
+      );
     if (!rows || rows.length === 0) return <EmptyState />;
 
-    // 1. Grouping Data berdasarkan journal_id
     const groupedData: { [key: number]: JournalRow[] } = {};
     rows.forEach((row) => {
       if (!groupedData[row.journal_id]) {
@@ -232,14 +270,12 @@ export default function ReportsPage() {
       groupedData[row.journal_id].push(row);
     });
 
-    // 2. Render Cards
     return (
-      <div className="bg-slate-50 p-4 space-y-4">
+      <div className="bg-slate-50/50 p-4 space-y-4">
         {Object.keys(groupedData).map((jidStr) => {
           const jid = parseInt(jidStr);
           const items = groupedData[jid];
-          const headerInfo = items[0]; // Ambil info header dari item pertama
-
+          const headerInfo = items[0];
           const totalDebit = items.reduce((sum, i) => sum + i.debit_amount, 0);
           const totalCredit = items.reduce(
             (sum, i) => sum + i.credit_amount,
@@ -250,35 +286,41 @@ export default function ReportsPage() {
           return (
             <div
               key={jid}
-              className="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden hover:shadow-md transition-shadow"
+              className="bg-white border border-slate-200 rounded-xl shadow-sm hover:shadow-md transition-shadow overflow-hidden group"
             >
-              {/* Header Card */}
-              <div className="bg-slate-100 px-4 py-3 flex justify-between items-center border-b border-slate-200">
+              {/* Card Header */}
+              <div className="bg-slate-50 px-4 py-3 flex justify-between items-center border-b border-slate-100">
                 <div className="flex flex-col md:flex-row md:items-center gap-1 md:gap-4">
-                  <span className="font-mono text-xs font-bold text-slate-500 bg-white px-2 py-1 rounded border border-slate-300">
+                  <span className="font-mono text-[11px] font-bold text-slate-500 bg-white px-2 py-1 rounded border border-slate-200">
                     #{jid}
                   </span>
                   <span className="text-sm font-bold text-slate-800">
                     {headerInfo.transaction_date}
                   </span>
-                  <span className="text-sm text-slate-600 border-l border-slate-300 pl-4">
-                    {headerInfo.description_entry}
+                  <div className="flex items-center gap-2 md:border-l md:border-slate-300 md:pl-4">
+                    <span className="text-sm text-slate-600 font-medium">
+                      {headerInfo.description_entry}
+                    </span>
                     {headerInfo.invoice_number &&
                       headerInfo.invoice_number !== "-" && (
-                        <span className="ml-2 text-xs bg-blue-100 text-blue-700 px-1.5 py-0.5 rounded">
+                        <span className="text-[10px] bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded-full border border-indigo-100 font-bold">
                           Ref: {headerInfo.invoice_number}
                         </span>
                       )}
-                  </span>
+                  </div>
                 </div>
+
                 <button
                   onClick={() => handleDeleteJournal(jid)}
                   disabled={deletingId === jid}
-                  className="text-slate-400 hover:text-red-600 hover:bg-red-50 p-2 rounded-lg transition"
-                  title="Hapus Transaksi Jurnal Ini"
+                  className="text-slate-400 hover:text-red-600 hover:bg-red-50 p-2 rounded-lg transition opacity-0 group-hover:opacity-100 focus:opacity-100"
+                  title="Hapus Jurnal"
                 >
                   {deletingId === jid ? (
-                    <RefreshCw className="animate-spin" size={18} />
+                    <RefreshCw
+                      className="animate-spin text-red-500"
+                      size={18}
+                    />
                   ) : (
                     <Trash2 size={18} />
                   )}
@@ -288,13 +330,9 @@ export default function ReportsPage() {
               {/* Table Lines */}
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="text-xs text-slate-400 border-b border-slate-100">
-                    <th className="text-left font-medium p-3 w-[15%]">
-                      Kode Akun
-                    </th>
-                    <th className="text-left font-medium p-3 w-[45%]">
-                      Nama Akun
-                    </th>
+                  <tr className="text-xs text-slate-400 border-b border-slate-50">
+                    <th className="text-left font-medium p-3 w-[15%]">Kode</th>
+                    <th className="text-left font-medium p-3 w-[45%]">Akun</th>
                     <th className="text-right font-medium p-3 w-[20%]">
                       Debit
                     </th>
@@ -307,7 +345,7 @@ export default function ReportsPage() {
                   {items.map((item, idx) => (
                     <tr
                       key={idx}
-                      className="border-b border-slate-50 last:border-0 hover:bg-slate-50/50"
+                      className="border-b border-slate-50 last:border-0 hover:bg-slate-50/80 transition-colors"
                     >
                       <td className="p-3 font-mono text-slate-500 text-xs">
                         {item.account_code}
@@ -316,34 +354,41 @@ export default function ReportsPage() {
                         {item.account_name}
                       </td>
                       <td className="p-3 text-right text-slate-600 font-mono">
-                        {item.debit_amount > 0
-                          ? formatMoney(item.debit_amount)
-                          : "-"}
+                        {item.debit_amount > 0 ? (
+                          formatMoney(item.debit_amount)
+                        ) : (
+                          <span className="text-slate-200">-</span>
+                        )}
                       </td>
                       <td className="p-3 text-right text-slate-600 font-mono">
-                        {item.credit_amount > 0
-                          ? formatMoney(item.credit_amount)
-                          : "-"}
+                        {item.credit_amount > 0 ? (
+                          formatMoney(item.credit_amount)
+                        ) : (
+                          <span className="text-slate-200">-</span>
+                        )}
                       </td>
                     </tr>
                   ))}
                 </tbody>
-                {/* Footer Totals per Journal */}
-                <tfoot className="bg-slate-50/50 text-xs font-bold text-slate-500">
+                {/* Footer Totals */}
+                <tfoot className="bg-slate-50/30 text-xs font-bold text-slate-500">
                   <tr>
-                    <td colSpan={2} className="p-2 text-right uppercase">
+                    <td
+                      colSpan={2}
+                      className="p-2 text-right uppercase tracking-wider"
+                    >
                       Total
                     </td>
                     <td
-                      className={`p-2 text-right ${
-                        isBalanced ? "text-slate-700" : "text-red-500"
+                      className={`p-2 text-right font-mono ${
+                        isBalanced ? "text-slate-700" : "text-red-600 bg-red-50"
                       }`}
                     >
                       {formatMoney(totalDebit)}
                     </td>
                     <td
-                      className={`p-2 text-right ${
-                        isBalanced ? "text-slate-700" : "text-red-500"
+                      className={`p-2 text-right font-mono ${
+                        isBalanced ? "text-slate-700" : "text-red-600 bg-red-50"
                       }`}
                     >
                       {formatMoney(totalCredit)}
@@ -352,8 +397,8 @@ export default function ReportsPage() {
                 </tfoot>
               </table>
               {!isBalanced && (
-                <div className="bg-red-50 text-red-600 text-xs p-2 flex items-center justify-center gap-2 font-bold">
-                  <AlertCircle size={14} /> Warning: Jurnal Tidak Balance!
+                <div className="bg-red-50 text-red-600 text-xs p-2 flex items-center justify-center gap-2 font-bold border-t border-red-100">
+                  <AlertCircle size={14} /> JURNAL TIDAK BALANCE
                 </div>
               )}
             </div>
@@ -365,28 +410,32 @@ export default function ReportsPage() {
 
   const EmptyState = () => (
     <div className="flex flex-col items-center justify-center h-64 text-slate-400">
-      <FileText size={48} className="mb-2 opacity-20" />
-      <p>Tidak ada data.</p>
-      <p className="text-xs">Klik "Tampilkan" untuk memuat laporan.</p>
+      <div className="bg-slate-100 p-4 rounded-full mb-3">
+        <FileText size={40} className="text-slate-300" />
+      </div>
+      <p className="font-medium text-slate-600">Tidak ada data laporan.</p>
+      <p className="text-xs mt-1">
+        Coba ubah filter tanggal atau klik "Tampilkan".
+      </p>
     </div>
   );
 
   return (
-    <div className="min-h-screen bg-slate-50 p-6 md:p-8 font-sans text-slate-800">
+    <div className="min-h-screen bg-slate-50/50 p-6 md:p-8 font-sans text-slate-800">
       <div className="max-w-7xl mx-auto">
         {/* HEADER */}
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4">
           <div>
-            <h1 className="text-3xl font-bold text-slate-900 flex items-center gap-2">
-              <BookOpen className="text-amber-500" /> Laporan Keuangan
+            <h1 className="text-3xl font-bold text-slate-900 flex items-center gap-3">
+              <BookOpen className="text-blue-600" /> Laporan Keuangan
             </h1>
-            <p className="text-slate-500 text-sm mt-1">
-              Neraca, Laba Rugi, Arus Kas, dan Detail Jurnal
+            <p className="text-slate-500 text-sm mt-1 ml-1">
+              Pantau Neraca, Laba Rugi, dan Arus Kas secara real-time.
             </p>
           </div>
           <button
             onClick={downloadExcel}
-            className="bg-green-600 hover:bg-green-700 text-white px-5 py-2.5 rounded-xl font-bold flex items-center gap-2 shadow-lg shadow-green-200 transition"
+            className="bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-2.5 rounded-xl font-bold flex items-center gap-2 shadow-lg shadow-emerald-200 transition transform active:scale-95"
           >
             <Download size={18} /> Download Excel
           </button>
@@ -394,7 +443,6 @@ export default function ReportsPage() {
 
         {/* --- FILTER BAR --- */}
         <div className="bg-white p-2 rounded-xl shadow-sm border border-slate-200 mb-6 flex flex-col md:flex-row gap-4 items-center">
-          {/* Toggle Harian / Rentang */}
           <div className="bg-slate-100 p-1 rounded-lg flex self-start md:self-auto">
             <button
               onClick={() => setFilterMode("daily")}
@@ -418,13 +466,12 @@ export default function ReportsPage() {
             </button>
           </div>
 
-          {/* Input Area */}
           <div className="flex-1 flex items-center gap-2 w-full">
             {filterMode === "daily" ? (
-              <div className="flex items-center gap-2 bg-slate-50 p-1 rounded-lg border border-slate-200">
+              <div className="flex items-center gap-2 bg-slate-50 p-1 rounded-lg border border-slate-200 hover:border-blue-300 transition-colors">
                 <button
                   onClick={() => changeDay(-1)}
-                  className="p-2 hover:bg-slate-200 rounded-md text-slate-500"
+                  className="p-2 hover:bg-white hover:shadow-sm rounded-md text-slate-500 transition"
                   title="Hari Sebelumnya"
                 >
                   <ChevronLeft size={20} />
@@ -439,13 +486,13 @@ export default function ReportsPage() {
                   />
                   <Calendar
                     size={16}
-                    className="absolute left-3 top-2.5 text-slate-400"
+                    className="absolute left-3 top-2.5 text-blue-500"
                   />
                 </div>
 
                 <button
                   onClick={() => changeDay(1)}
-                  className="p-2 hover:bg-slate-200 rounded-md text-slate-500"
+                  className="p-2 hover:bg-white hover:shadow-sm rounded-md text-slate-500 transition"
                   title="Hari Berikutnya"
                 >
                   <ChevronRight size={20} />
@@ -453,7 +500,7 @@ export default function ReportsPage() {
               </div>
             ) : (
               <div className="flex flex-col md:flex-row items-center gap-2 w-full md:w-auto">
-                <div className="flex items-center gap-2 bg-slate-50 p-1 rounded-lg border border-slate-200 w-full md:w-auto">
+                <div className="flex items-center gap-2 bg-slate-50 p-1 rounded-lg border border-slate-200 w-full md:w-auto hover:border-blue-300 transition-colors">
                   <input
                     type="date"
                     value={startDate}
@@ -470,7 +517,7 @@ export default function ReportsPage() {
                 </div>
                 <button
                   onClick={fetchReports}
-                  className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-lg font-bold text-sm flex items-center gap-2 shadow-sm transition w-full md:w-auto justify-center"
+                  className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-lg font-bold text-sm flex items-center gap-2 shadow-md shadow-blue-100 transition transform active:scale-95 w-full md:w-auto justify-center"
                 >
                   <Search size={16} /> Tampilkan
                 </button>
@@ -481,63 +528,33 @@ export default function ReportsPage() {
 
         {/* TABS */}
         <div className="flex gap-2 mb-4 border-b border-slate-200 overflow-x-auto">
-          <button
-            onClick={() => setActiveTab("IS")}
-            className={`px-4 py-3 text-sm font-bold border-b-2 transition whitespace-nowrap ${
-              activeTab === "IS"
-                ? "border-amber-500 text-amber-600"
-                : "border-transparent text-slate-500 hover:text-slate-700"
-            }`}
-          >
-            Laba Rugi
-          </button>
-          <button
-            onClick={() => setActiveTab("BS")}
-            className={`px-4 py-3 text-sm font-bold border-b-2 transition whitespace-nowrap ${
-              activeTab === "BS"
-                ? "border-amber-500 text-amber-600"
-                : "border-transparent text-slate-500 hover:text-slate-700"
-            }`}
-          >
-            Neraca
-          </button>
-          <button
-            onClick={() => setActiveTab("CF")}
-            className={`px-4 py-3 text-sm font-bold border-b-2 transition whitespace-nowrap flex items-center gap-2 ${
-              activeTab === "CF"
-                ? "border-amber-500 text-amber-600"
-                : "border-transparent text-slate-500 hover:text-slate-700"
-            }`}
-          >
-            <TrendingUp size={16} /> Arus Kas
-          </button>
-          <button
-            onClick={() => setActiveTab("JOURNAL")}
-            className={`px-4 py-3 text-sm font-bold border-b-2 transition whitespace-nowrap flex items-center gap-2 ${
-              activeTab === "JOURNAL"
-                ? "border-amber-500 text-amber-600"
-                : "border-transparent text-slate-500 hover:text-slate-700"
-            }`}
-          >
-            <FileText size={16} /> Jurnal Umum
-          </button>
+          {[
+            { id: "IS", label: "Laba Rugi", icon: null },
+            { id: "BS", label: "Neraca", icon: null },
+            { id: "CF", label: "Arus Kas", icon: TrendingUp },
+            { id: "JOURNAL", label: "Jurnal Umum", icon: FileText },
+          ].map((tab) => (
+            <button
+              key={tab.id}
+              onClick={() => setActiveTab(tab.id as any)}
+              className={`px-4 py-3 text-sm font-bold border-b-2 transition whitespace-nowrap flex items-center gap-2 ${
+                activeTab === tab.id
+                  ? "border-blue-600 text-blue-700 bg-blue-50/50 rounded-t-lg"
+                  : "border-transparent text-slate-500 hover:text-slate-700 hover:bg-slate-50 rounded-t-lg"
+              }`}
+            >
+              {tab.icon && <tab.icon size={16} />}
+              {tab.label}
+            </button>
+          ))}
         </div>
 
         {/* DATA CONTAINER */}
         <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden min-h-[400px]">
-          {loading ? (
-            <div className="flex flex-col items-center justify-center h-64 text-slate-400">
-              <RefreshCw className="animate-spin mb-2" size={32} />
-              <p>Memproses Data Akuntansi...</p>
-            </div>
-          ) : (
-            <>
-              {activeTab === "IS" && renderFinancialTable(reportData.IS)}
-              {activeTab === "BS" && renderFinancialTable(reportData.BS)}
-              {activeTab === "CF" && renderFinancialTable(reportData.CF)}
-              {activeTab === "JOURNAL" && renderJournalList(reportData.Journal)}
-            </>
-          )}
+          {activeTab === "IS" && renderFinancialTable(reportData.IS)}
+          {activeTab === "BS" && renderFinancialTable(reportData.BS)}
+          {activeTab === "CF" && renderFinancialTable(reportData.CF)}
+          {activeTab === "JOURNAL" && renderJournalList(reportData.Journal)}
         </div>
       </div>
     </div>

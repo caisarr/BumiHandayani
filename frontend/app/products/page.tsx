@@ -1,15 +1,10 @@
 "use client";
 import { useState, useEffect } from "react";
 import { api } from "@/lib/axios";
-import {
-  Plus,
-  Trash2,
-  X,
-  Pencil,
-  Loader2,
-  LayoutGrid,
-  Search,
-} from "lucide-react";
+import { Plus, Trash2, X, Pencil, LayoutGrid, Search } from "lucide-react";
+import toast from "react-hot-toast"; // 1. Import Toast
+import Skeleton from "react-loading-skeleton"; // 2. Import Skeleton
+import "react-loading-skeleton/dist/skeleton.css";
 
 // --- DAFTAR KATEGORI ---
 const CATEGORIES = [
@@ -27,7 +22,6 @@ const CATEGORIES = [
 
 export default function ProductsPage() {
   const [products, setProducts] = useState<any[]>([]);
-  // accounts tidak lagi diambil karena "Setup Stok Awal" dihapus
   const [loading, setLoading] = useState(true);
 
   // --- STATE FILTER ---
@@ -46,8 +40,8 @@ export default function ProductsPage() {
     unit: "pcs",
     price: 0,
     cost_price: 0,
-    stock: 0, // Tetap ada di state agar compatible dengan backend, tapi diset 0
-    opening_balance_account: "3-1100", // Default dummy
+    stock: 0,
+    opening_balance_account: "3-1100",
   });
 
   const fetchData = async () => {
@@ -58,6 +52,7 @@ export default function ProductsPage() {
       setProducts(resProd.data);
     } catch (error) {
       console.error("Error fetching data:", error);
+      toast.error("Gagal memuat produk");
     } finally {
       setLoading(false);
     }
@@ -107,7 +102,7 @@ export default function ProductsPage() {
       unit: product.unit,
       price: product.price,
       cost_price: product.cost_price,
-      stock: 0, // Stok diabaikan saat edit
+      stock: 0,
       opening_balance_account: "3-1100",
     });
     setEditId(product.id);
@@ -117,7 +112,9 @@ export default function ProductsPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formData.name) return alert("Nama wajib diisi");
+    if (!formData.name) return toast.error("Nama wajib diisi");
+
+    const toastId = toast.loading("Menyimpan produk...");
 
     try {
       if (isEditing && editId) {
@@ -128,27 +125,34 @@ export default function ProductsPage() {
           price: formData.price,
           cost_price: formData.cost_price,
         });
-        alert("✅ Produk Berhasil Diupdate!");
+        toast.success("✅ Produk Berhasil Diupdate!", { id: toastId });
       } else {
-        // Saat create, stock dikirim 0 sesuai request "tidak perlu ada stok"
         await api.post("/products", formData);
-        alert("✅ Produk Berhasil Ditambah!");
+        toast.success("✅ Produk Berhasil Ditambah!", { id: toastId });
       }
       setIsModalOpen(false);
       resetForm();
       fetchData();
     } catch (error: any) {
-      alert("Gagal: " + (error.response?.data?.detail || "Error backend"));
+      toast.error(
+        "Gagal: " + (error.response?.data?.detail || "Error backend"),
+        { id: toastId }
+      );
     }
   };
 
   const handleDelete = async (id: number) => {
     if (!confirm("Yakin hapus produk ini?")) return;
+
+    const toastId = toast.loading("Menghapus...");
     try {
       await api.delete(`/products/${id}`);
+      toast.success("Produk dihapus", { id: toastId });
       fetchData();
     } catch {
-      alert("Gagal menghapus (mungkin sudah ada transaksi)");
+      toast.error("Gagal menghapus (mungkin sudah ada transaksi)", {
+        id: toastId,
+      });
     }
   };
 
@@ -224,7 +228,6 @@ export default function ProductsPage() {
                   <th className="p-4 font-bold text-slate-600 text-sm whitespace-nowrap">
                     Kategori
                   </th>
-                  {/* KOLOM STOK DIHAPUS */}
                   <th className="p-4 font-bold text-slate-600 text-right text-sm whitespace-nowrap">
                     Harga Jual
                   </th>
@@ -237,11 +240,51 @@ export default function ProductsPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {!loading &&
+                {loading ? (
+                  // 3. SKELETON LOADING
+                  [1, 2, 3, 4, 5].map((i) => (
+                    <tr key={i}>
+                      <td className="p-4">
+                        <Skeleton width={150} />
+                      </td>
+                      <td className="p-4">
+                        <Skeleton width={80} />
+                      </td>
+                      <td className="p-4 text-right">
+                        <Skeleton width={100} />
+                      </td>
+                      <td className="p-4 text-right">
+                        <Skeleton width={100} />
+                      </td>
+                      <td className="p-4 text-center">
+                        <Skeleton width={60} />
+                      </td>
+                    </tr>
+                  ))
+                ) : filteredProducts.length === 0 ? (
+                  <tr>
+                    <td
+                      colSpan={5}
+                      className="p-10 md:p-20 text-center text-slate-400"
+                    >
+                      <div className="flex flex-col items-center">
+                        <div className="bg-slate-100 p-4 rounded-full mb-4">
+                          <LayoutGrid size={32} className="text-slate-300" />
+                        </div>
+                        <p className="mb-2 text-lg font-bold">
+                          Tidak ada produk.
+                        </p>
+                        <p className="text-sm">
+                          Pilih kategori lain atau klik "Tambah Produk".
+                        </p>
+                      </div>
+                    </td>
+                  </tr>
+                ) : (
                   filteredProducts.map((p) => (
                     <tr
                       key={p.id}
-                      className="hover:bg-slate-50 transition-colors"
+                      className="even:bg-slate-50 hover:bg-slate-100 transition-colors" // 4. Zebra Striping
                     >
                       <td className="p-4 font-medium text-slate-800 text-sm">
                         {p.name}
@@ -254,7 +297,6 @@ export default function ProductsPage() {
                           {p.category || "-"}
                         </span>
                       </td>
-                      {/* KOLOM STOK DATA DIHAPUS */}
                       <td className="p-4 text-right text-sm whitespace-nowrap font-bold text-slate-700">
                         Rp {p.price.toLocaleString()}
                       </td>
@@ -262,49 +304,27 @@ export default function ProductsPage() {
                         Rp {p.cost_price.toLocaleString()}
                       </td>
                       <td className="p-4 text-center flex justify-center gap-2">
-                        {/* TOMBOL STOCK OPNAME DIHAPUS */}
                         <button
                           onClick={() => handleEditClick(p)}
                           title="Edit Produk"
-                          className="text-blue-400 hover:text-blue-600 bg-blue-50 p-2 rounded-lg"
+                          className="text-blue-400 hover:text-blue-600 bg-blue-50 p-2 rounded-lg transition"
                         >
                           <Pencil size={16} />
                         </button>
                         <button
                           onClick={() => handleDelete(p.id)}
                           title="Hapus Produk"
-                          className="text-red-400 hover:text-red-600 bg-red-50 p-2 rounded-lg"
+                          className="text-red-400 hover:text-red-600 bg-red-50 p-2 rounded-lg transition"
                         >
                           <Trash2 size={16} />
                         </button>
                       </td>
                     </tr>
-                  ))}
+                  ))
+                )}
               </tbody>
             </table>
           </div>
-
-          {/* LOADING & EMPTY STATES */}
-          {loading && (
-            <div className="flex flex-col items-center justify-center py-20 text-slate-400 animate-pulse">
-              <Loader2 size={40} className="animate-spin mb-4 text-blue-500" />
-              <p>Sedang memuat data...</p>
-            </div>
-          )}
-
-          {!loading && filteredProducts.length === 0 && (
-            <div className="p-10 md:p-20 text-center text-slate-400 flex flex-col items-center">
-              <div className="bg-slate-100 p-4 rounded-full mb-4">
-                <LayoutGrid size={32} className="text-slate-300" />
-              </div>
-              <p className="mb-2 text-lg font-bold">
-                Tidak ada produk di kategori ini.
-              </p>
-              <p className="text-sm">
-                Pilih kategori lain atau klik "Tambah Produk".
-              </p>
-            </div>
-          )}
         </div>
       </div>
 
@@ -411,8 +431,6 @@ export default function ProductsPage() {
                   />
                 </div>
               </div>
-
-              {/* INPUT STOK AWAL DIHAPUS (Hidden) */}
 
               <button className="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 rounded-xl mt-4">
                 {isEditing ? "Simpan Perubahan" : "Simpan Produk"}

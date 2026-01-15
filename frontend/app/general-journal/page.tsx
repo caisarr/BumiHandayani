@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import SearchableSelect from "@/components/SearchableSelect";
+import toast from "react-hot-toast"; // 1. Import Toast
 
 type Account = { account_code: string; account_name: string };
 type JournalRow = { account_code: string; debit: number; credit: number };
@@ -40,7 +41,7 @@ export default function GeneralJournalPage() {
         setAccounts(res.data);
       } catch (err) {
         console.error("Gagal load akun:", err);
-        alert("Gagal memuat Chart of Accounts. Cek koneksi backend.");
+        toast.error("Gagal memuat Chart of Accounts");
       } finally {
         setLoadingAccounts(false);
       }
@@ -90,24 +91,26 @@ export default function GeneralJournalPage() {
 
   // 4. Submit Handler
   const handleSubmit = async () => {
-    if (!desc.trim()) return alert("⚠️ Deskripsi wajib diisi!");
+    if (!desc.trim()) return toast.error("⚠️ Deskripsi wajib diisi!");
     if (!isBalanced)
-      return alert("⚠️ Jurnal TIDAK BALANCE! Mohon periksa kembali.");
+      return toast.error("⚠️ Jurnal TIDAK BALANCE! Mohon periksa kembali.");
 
     const emptyAccount = rows.find(
       (r) => (r.debit > 0 || r.credit > 0) && !r.account_code
     );
     if (emptyAccount)
-      return alert("⚠️ Ada baris bernilai tapi Akun belum dipilih!");
+      return toast.error("⚠️ Ada baris bernilai tapi Akun belum dipilih!");
 
     setIsSubmitting(true);
+    const toastId = toast.loading("Menyimpan jurnal...");
+
     try {
       await api.post("/manual-journals", {
         transaction_date: date,
         description: desc,
         lines: rows,
       });
-      alert("✅ Jurnal Berhasil Disimpan!");
+      toast.success("✅ Jurnal Berhasil Disimpan!", { id: toastId });
 
       setDesc("");
       setRows([
@@ -116,7 +119,7 @@ export default function GeneralJournalPage() {
       ]);
     } catch (error: any) {
       const msg = error.response?.data?.detail || "Gagal menyimpan jurnal.";
-      alert(`❌ Error: ${msg}`);
+      toast.error(`❌ Error: ${msg}`, { id: toastId });
     } finally {
       setIsSubmitting(false);
     }

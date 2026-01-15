@@ -11,11 +11,13 @@ import {
   ChevronLeft,
   ChevronRight,
   FileText,
-  Loader2,
   CalendarDays,
   Pencil,
-  Trash2, // <--- Icon Sampah
+  Trash2,
 } from "lucide-react";
+import toast from "react-hot-toast"; // 1. Import Toast
+import Skeleton from "react-loading-skeleton"; // 2. Import Skeleton
+import "react-loading-skeleton/dist/skeleton.css";
 
 // Helper Format Rupiah
 const formatRupiah = (value: number) => {
@@ -42,17 +44,15 @@ export default function TransactionsPage() {
   const [invoices, setInvoices] = useState<Invoice[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
-  const [isDeleting, setIsDeleting] = useState(false); // State loading saat hapus
+  const [isDeleting, setIsDeleting] = useState(false);
 
   // --- STATE TANGGAL ---
   const [filterMode, setFilterMode] = useState<"daily" | "range">("daily");
 
-  // Default Hari Ini
   const [currentDate, setCurrentDate] = useState(
     new Date().toISOString().split("T")[0]
   );
 
-  // Default Rentang (Awal Bulan - Hari Ini)
   const today = new Date();
   const firstDay = new Date(today.getFullYear(), today.getMonth(), 1);
   const [startDate, setStartDate] = useState(
@@ -87,6 +87,7 @@ export default function TransactionsPage() {
       setInvoices(res.data);
     } catch (error) {
       console.error("Gagal mengambil data transaksi:", error);
+      toast.error("Gagal memuat transaksi");
     } finally {
       setLoading(false);
     }
@@ -109,14 +110,15 @@ export default function TransactionsPage() {
     }
 
     setIsDeleting(true);
+    const toastId = toast.loading("Menghapus invoice...");
+
     try {
       await api.delete(`/invoices/${id}`);
-      // Refresh data setelah hapus berhasil
       await fetchData();
-      alert("Invoice berhasil dihapus.");
+      toast.success("Invoice berhasil dihapus.", { id: toastId });
     } catch (error) {
       console.error("Gagal menghapus:", error);
-      alert("Gagal menghapus invoice. Silakan coba lagi.");
+      toast.error("Gagal menghapus invoice.", { id: toastId });
     } finally {
       setIsDeleting(false);
     }
@@ -163,7 +165,6 @@ export default function TransactionsPage() {
 
         {/* --- FILTER SECTION --- */}
         <div className="bg-white p-4 rounded-xl shadow-sm border border-slate-200 mb-6 space-y-4">
-          {/* Search & Toggle Mode */}
           <div className="flex flex-col md:flex-row gap-4">
             <div className="relative flex-1">
               <input
@@ -203,7 +204,6 @@ export default function TransactionsPage() {
             </div>
           </div>
 
-          {/* Date Controls */}
           <div>
             {filterMode === "daily" ? (
               <div className="flex items-center gap-2 w-full md:w-auto">
@@ -294,9 +294,30 @@ export default function TransactionsPage() {
 
         {/* CONTENT */}
         {loading || isDeleting ? (
-          <div className="flex flex-col items-center justify-center py-20 text-slate-400">
-            <Loader2 className="animate-spin mb-2" size={40} />
-            <p>{isDeleting ? "Menghapus invoice..." : "Memuat transaksi..."}</p>
+          <div className="bg-white border border-slate-200 rounded-xl p-4">
+            {/* Skeleton Loading Table */}
+            <div className="hidden md:block">
+              {[1, 2, 3, 4, 5].map((i) => (
+                <div
+                  key={i}
+                  className="flex gap-4 border-b border-slate-50 py-4 items-center"
+                >
+                  <Skeleton width={120} height={20} />
+                  <Skeleton width={100} height={20} />
+                  <Skeleton width={150} height={20} />
+                  <div className="ml-auto flex gap-4">
+                    <Skeleton width={80} height={20} />
+                    <Skeleton width={80} height={20} />
+                    <Skeleton width={80} height={30} />
+                  </div>
+                </div>
+              ))}
+            </div>
+            <div className="md:hidden space-y-4">
+              {[1, 2, 3].map((i) => (
+                <Skeleton key={i} height={150} className="rounded-xl" />
+              ))}
+            </div>
           </div>
         ) : filteredInvoices.length === 0 ? (
           <div className="text-center py-20 bg-white rounded-xl border border-slate-200 text-slate-400">
@@ -320,7 +341,10 @@ export default function TransactionsPage() {
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {filteredInvoices.map((inv) => (
-                    <tr key={inv.id} className="hover:bg-slate-50 transition">
+                    <tr
+                      key={inv.id}
+                      className="even:bg-slate-50 hover:bg-slate-100 transition"
+                    >
                       <td className="p-4 font-medium text-blue-600">
                         {inv.invoice_number}
                       </td>

@@ -5,6 +5,7 @@ import { useState, ReactNode } from "react";
 import Sidebar from "./Sidebar";
 import AuthGuard from "./AuthGuard";
 import { Menu } from "lucide-react";
+import { Toaster } from "react-hot-toast"; // <--- 1. IMPORT INI
 
 export default function ClientLayout({ children }: { children: ReactNode }) {
   const pathname = usePathname();
@@ -14,6 +15,9 @@ export default function ClientLayout({ children }: { children: ReactNode }) {
 
   return (
     <AuthGuard>
+      {/* 2. TAMBAHKAN TOASTER DI SINI (Tidak mengganggu layout yang ada) */}
+      <Toaster position="top-center" reverseOrder={false} />
+
       {isLoginPage ? (
         <main className="w-full min-h-screen bg-slate-50">{children}</main>
       ) : (
@@ -29,14 +33,11 @@ export default function ClientLayout({ children }: { children: ReactNode }) {
             <div
               className={`flex flex-col min-h-screen transition-all duration-300
               ${
-                /* LOGIK MARGIN:
-                   - md:ml-[var(--sidebar-width)] -> Di layar > 768px (Desktop/Tablet Landscape), geser konten ke kanan.
-                   - ml-0 -> Di layar kecil (Mobile/Split Screen sempit), konten full width (Sidebar jadi overlay).
-                */
+                /* LOGIK MARGIN (TETAP SEPERTI KODE ASLI ANDA): */
                 "md:ml-[var(--sidebar-width)] ml-0"
               }`}
             >
-              {/* MOBILE HEADER: Muncul di layar kecil / Split screen sempit (< 768px) */}
+              {/* MOBILE HEADER (TETAP SEPERTI KODE ASLI ANDA) */}
               <div className="md:hidden print:hidden flex items-center justify-between p-4 bg-white border-b border-slate-200 sticky top-0 z-20 shadow-sm">
                 <div className="flex items-center gap-3">
                   <button
@@ -51,7 +52,7 @@ export default function ClientLayout({ children }: { children: ReactNode }) {
                 </div>
               </div>
 
-              {/* Konten Halaman: Padding diatur di dalam masing-masing page agar lebih fleksibel */}
+              {/* Konten Halaman */}
               <div className="flex-1">{children}</div>
             </div>
           </main>

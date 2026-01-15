@@ -3,15 +3,15 @@ import { useState, useEffect } from "react";
 import { api } from "@/lib/axios";
 import {
   ArrowLeft,
-  Search,
   Book,
   Calendar,
   Filter,
-  Loader2,
   ArrowRight,
   Wallet,
 } from "lucide-react";
 import Link from "next/link";
+import Skeleton from "react-loading-skeleton";
+import "react-loading-skeleton/dist/skeleton.css";
 
 type Transaction = {
   date: string;
@@ -193,17 +193,29 @@ export default function LedgerPage() {
               </thead>
               <tbody className="divide-y divide-slate-50">
                 {loading ? (
-                  <tr>
-                    <td colSpan={6} className="p-20 text-center text-slate-400">
-                      <div className="flex flex-col items-center justify-center animate-pulse">
-                        <Loader2
-                          size={40}
-                          className="animate-spin mb-4 text-blue-500"
-                        />
-                        <p>Memuat buku besar...</p>
-                      </div>
-                    </td>
-                  </tr>
+                  // Skeleton Loading
+                  [1, 2, 3, 4, 5].map((i) => (
+                    <tr key={i}>
+                      <td className="p-4">
+                        <Skeleton width={100} />
+                      </td>
+                      <td className="p-4">
+                        <Skeleton width={60} />
+                      </td>
+                      <td className="p-4">
+                        <Skeleton width={200} />
+                      </td>
+                      <td className="p-4 text-right">
+                        <Skeleton width={100} />
+                      </td>
+                      <td className="p-4 text-right">
+                        <Skeleton width={100} />
+                      </td>
+                      <td className="p-4 text-right bg-slate-50/50">
+                        <Skeleton width={120} />
+                      </td>
+                    </tr>
+                  ))
                 ) : ledgerData.length === 0 ? (
                   <tr>
                     <td colSpan={6} className="p-20 text-center text-slate-400">
@@ -213,7 +225,6 @@ export default function LedgerPage() {
                   </tr>
                 ) : (
                   ledgerData.map((row, idx) => {
-                    // Logic style untuk Saldo Awal
                     const isOpeningBalance = row.description
                       .toLowerCase()
                       .includes("saldo awal");
@@ -221,7 +232,7 @@ export default function LedgerPage() {
                     return (
                       <tr
                         key={idx}
-                        className={`hover:bg-blue-50/30 transition ${
+                        className={`even:bg-slate-50 hover:bg-blue-50/30 transition ${
                           isOpeningBalance ? "bg-amber-50/50" : ""
                         }`}
                       >

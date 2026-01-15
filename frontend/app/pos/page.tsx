@@ -16,6 +16,7 @@ import {
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import SearchableSelect from "@/components/SearchableSelect";
+import toast from "react-hot-toast"; // 1. Import Toast
 
 // --- TIPE DATA ---
 type Product = {
@@ -116,6 +117,7 @@ export default function POSPage() {
       }
     } catch (err) {
       console.error("Gagal load data:", err);
+      toast.error("Gagal memuat data POS");
     } finally {
       setInitialLoading(false);
     }
@@ -138,6 +140,8 @@ export default function POSPage() {
       );
     } else {
       setCart([...cart, { ...product, qty: 1, subtotal: product.price }]);
+      // Optional: Feedback visual kecil
+      // toast.success(`${product.name} ditambahkan`, { duration: 1000, position: 'bottom-center' });
     }
   };
 
@@ -165,9 +169,9 @@ export default function POSPage() {
 
   // 3. Checkout
   const handleCheckout = async () => {
-    if (!selectedContactId) return alert("⚠️ Pilih Pelanggan dulu!");
-    if (!selectedIssuerId) return alert("⚠️ Pilih Penerbit Invoice!");
-    if (cart.length === 0) return alert("⚠️ Keranjang masih kosong!");
+    if (!selectedContactId) return toast.error("⚠️ Pilih Pelanggan dulu!");
+    if (!selectedIssuerId) return toast.error("⚠️ Pilih Penerbit Invoice!");
+    if (cart.length === 0) return toast.error("⚠️ Keranjang masih kosong!");
 
     const selectedContact = contacts.find(
       (c) => c.id.toString() === selectedContactId.toString()
@@ -177,9 +181,11 @@ export default function POSPage() {
     );
 
     if (!selectedContact || !selectedIssuer)
-      return alert("Data kontak/issuer tidak valid");
+      return toast.error("Data kontak/issuer tidak valid");
 
     setLoading(true);
+    const toastId = toast.loading("Memproses transaksi..."); // Loading Toast
+
     const payload = {
       contact_id: selectedContact.id,
       invoice_number: invNumber,
@@ -196,12 +202,17 @@ export default function POSPage() {
 
     try {
       const res = await api.post("/invoices", payload);
-      alert("✅ Transaksi Berhasil!");
+
+      toast.success("✅ Transaksi Berhasil!", { id: toastId }); // Update Toast jadi Sukses
+
       localStorage.removeItem("pos_cart");
       setCart([]);
       router.push(`/invoices/view/${res.data.invoice_id}`);
     } catch (error: any) {
-      alert(`Gagal: ${error.response?.data?.detail || "Error sistem"}`);
+      toast.error(`Gagal: ${error.response?.data?.detail || "Error sistem"}`, {
+        id: toastId,
+      });
+
       if (
         error.response?.data?.detail?.includes("already exists") ||
         error.message?.includes("duplicate")
@@ -211,7 +222,9 @@ export default function POSPage() {
         setInvNumber(
           (prev) => `${prev.split("-")[0]}-${prev.split("-")[1]}-${hms}`
         );
-        alert("Nomor Invoice diperbarui otomatis. Silakan simpan lagi.");
+        toast("Nomor Invoice diperbarui otomatis. Silakan simpan lagi.", {
+          icon: "🔄",
+        });
       }
     } finally {
       setLoading(false);
@@ -238,10 +251,7 @@ export default function POSPage() {
       <div className="flex-1 flex flex-col min-w-0">
         {/* HEADER KATALOG (RESPONSIVE) */}
         <div className="px-6 py-5 border-b border-slate-200 bg-white shadow-sm z-10">
-          {/* Baris Atas: Judul & Search */}
-          {/* Menggunakan flex-wrap agar responsif saat layar split/sempit */}
           <div className="flex flex-col xl:flex-row justify-between items-start xl:items-center w-full mb-4 gap-4">
-            {/* Judul & Back Button */}
             <div className="flex items-center gap-4 w-full xl:w-auto">
               <Link
                 href="/"
@@ -257,7 +267,6 @@ export default function POSPage() {
               </div>
             </div>
 
-            {/* Tombol Refresh & Search Bar */}
             <div className="flex items-center gap-3 w-full xl:w-auto">
               <button
                 onClick={() => fetchData()}
@@ -267,7 +276,6 @@ export default function POSPage() {
                 <RefreshCcw size={18} />
               </button>
 
-              {/* Search Container: Lebar full di mobile, fix di desktop */}
               <div className="relative group w-full xl:w-auto">
                 <div className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-indigo-500 transition-colors">
                   <Search size={18} />
@@ -283,7 +291,6 @@ export default function POSPage() {
             </div>
           </div>
 
-          {/* Category Tabs */}
           <div className="flex space-x-2 overflow-x-auto pb-1 scrollbar-hide">
             {CATEGORIES.map((cat) => (
               <button
@@ -303,7 +310,6 @@ export default function POSPage() {
 
         {/* Grid Produk */}
         <div className="flex-1 overflow-y-auto p-6 custom-scrollbar bg-slate-100/50">
-          {/* Grid responsif: 2 kolom di mobile, naik bertahap */}
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4 pb-20">
             {products
               .filter((p) => {
@@ -349,9 +355,7 @@ export default function POSPage() {
       </div>
 
       {/* --- KOLOM KANAN: KERANJANG & CHECKOUT --- */}
-      {/* Lebar fixed 420px di desktop, mungkin perlu disesuaikan jika layar sangat kecil, tapi oke untuk split 50% */}
       <div className="w-[420px] bg-white border-l border-slate-200 flex flex-col h-full shadow-2xl shadow-slate-300/50 z-20 relative flex-shrink-0">
-        {/* Config Transaksi */}
         <div className="p-5 bg-white border-b border-slate-200 space-y-4 relative z-30">
           <div className="flex justify-between items-center">
             <h2 className="text-sm font-black text-slate-800 uppercase tracking-widest flex items-center gap-2">
