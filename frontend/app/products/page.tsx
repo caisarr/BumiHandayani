@@ -2,11 +2,12 @@
 import { useState, useEffect } from "react";
 import { api } from "@/lib/axios";
 import { Plus, Trash2, X, Pencil, LayoutGrid, Search } from "lucide-react";
-import toast from "react-hot-toast"; // 1. Import Toast
-import Skeleton from "react-loading-skeleton"; // 2. Import Skeleton
+import toast from "react-hot-toast";
+import Skeleton from "react-loading-skeleton";
 import "react-loading-skeleton/dist/skeleton.css";
+import CurrencyInput from "@/components/CurrencyInput";
+import Pagination from "@/components/Pagination";
 
-// --- DAFTAR KATEGORI ---
 const CATEGORIES = [
   "SEMUA",
   "KARBOHIDRAT",
@@ -19,21 +20,22 @@ const CATEGORIES = [
   "OPERASIONAL",
   "LAINNYA",
 ];
+const ITEMS_PER_PAGE = 20;
 
 export default function ProductsPage() {
   const [products, setProducts] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
-
-  // --- STATE FILTER ---
   const [selectedCategory, setSelectedCategory] = useState("SEMUA");
   const [searchQuery, setSearchQuery] = useState("");
 
-  // --- STATE MODALS & EDIT ---
+  // PAGINATION STATE
+  const [currentPage, setCurrentPage] = useState(1);
+
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [editId, setEditId] = useState<number | null>(null);
 
-  // --- STATE FORM ---
+  // State Form
   const [formData, setFormData] = useState({
     name: "",
     category: "LAINNYA",
@@ -48,10 +50,9 @@ export default function ProductsPage() {
     setLoading(true);
     try {
       const timestamp = new Date().getTime();
-      const resProd = await api.get(`/products?limit=1000&_t=${timestamp}`);
+      const resProd = await api.get(`/products?limit=5000&_t=${timestamp}`);
       setProducts(resProd.data);
     } catch (error) {
-      console.error("Error fetching data:", error);
       toast.error("Gagal memuat produk");
     } finally {
       setLoading(false);
@@ -62,7 +63,7 @@ export default function ProductsPage() {
     fetchData();
   }, []);
 
-  // --- FILTER PRODUK ---
+  // --- FILTERING & PAGINATION LOGIC ---
   const filteredProducts = products.filter((p) => {
     const matchesCategory =
       selectedCategory === "SEMUA" ||
@@ -72,6 +73,16 @@ export default function ProductsPage() {
       .includes(searchQuery.toLowerCase());
     return matchesCategory && matchesSearch;
   });
+
+  const totalPages = Math.ceil(filteredProducts.length / ITEMS_PER_PAGE);
+  const paginatedProducts = filteredProducts.slice(
+    (currentPage - 1) * ITEMS_PER_PAGE,
+    currentPage * ITEMS_PER_PAGE
+  );
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [selectedCategory, searchQuery]);
 
   const resetForm = () => {
     setFormData({
@@ -89,9 +100,8 @@ export default function ProductsPage() {
 
   const handleOpenAdd = () => {
     resetForm();
-    if (selectedCategory !== "SEMUA") {
+    if (selectedCategory !== "SEMUA")
       setFormData((prev) => ({ ...prev, category: selectedCategory }));
-    }
     setIsModalOpen(true);
   };
 
@@ -113,22 +123,14 @@ export default function ProductsPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.name) return toast.error("Nama wajib diisi");
-
-    const toastId = toast.loading("Menyimpan produk...");
-
+    const toastId = toast.loading("Menyimpan...");
     try {
       if (isEditing && editId) {
-        await api.put(`/products/${editId}`, {
-          name: formData.name,
-          category: formData.category,
-          unit: formData.unit,
-          price: formData.price,
-          cost_price: formData.cost_price,
-        });
-        toast.success("✅ Produk Berhasil Diupdate!", { id: toastId });
+        await api.put(`/products/${editId}`, { ...formData });
+        toast.success("✅ Produk Diupdate!", { id: toastId });
       } else {
         await api.post("/products", formData);
-        toast.success("✅ Produk Berhasil Ditambah!", { id: toastId });
+        toast.success("✅ Produk Ditambah!", { id: toastId });
       }
       setIsModalOpen(false);
       resetForm();
@@ -143,46 +145,38 @@ export default function ProductsPage() {
 
   const handleDelete = async (id: number) => {
     if (!confirm("Yakin hapus produk ini?")) return;
-
     const toastId = toast.loading("Menghapus...");
     try {
       await api.delete(`/products/${id}`);
-      toast.success("Produk dihapus", { id: toastId });
+      toast.success("Dihapus", { id: toastId });
       fetchData();
     } catch {
-      toast.error("Gagal menghapus (mungkin sudah ada transaksi)", {
-        id: toastId,
-      });
+      toast.error("Gagal hapus", { id: toastId });
     }
-  };
-
-  const handleNumberChange = (field: string, value: string) => {
-    const val = value === "" ? 0 : parseFloat(value);
-    setFormData({ ...formData, [field]: val });
   };
 
   return (
     <div className="min-h-screen bg-slate-50 p-4 md:p-6 lg:p-8 font-sans text-slate-800">
       <div className="max-w-7xl mx-auto">
-        {/* HEADER */}
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4">
           <div>
             <h1 className="text-2xl md:text-3xl font-bold text-slate-900">
               Master Produk
             </h1>
             <p className="text-sm text-slate-500">
-              Manajemen harga jual dan modal (Tanpa Stok)
+              Manajemen harga jual dan modal (Total: {filteredProducts.length}{" "}
+              item)
             </p>
           </div>
           <button
             onClick={handleOpenAdd}
-            className="w-full md:w-auto bg-blue-600 hover:bg-blue-700 text-white px-5 py-3 rounded-xl font-bold flex items-center justify-center gap-2 shadow-lg shadow-blue-200 transition text-sm md:text-base"
+            className="bg-blue-600 hover:bg-blue-700 text-white px-5 py-3 rounded-xl font-bold flex items-center justify-center gap-2 shadow-lg shadow-blue-200 transition"
           >
             <Plus size={20} /> Tambah Produk
           </button>
         </div>
 
-        {/* SEARCH BAR */}
+        {/* Search & Filter */}
         <div className="relative mb-6">
           <Search
             className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
@@ -191,13 +185,12 @@ export default function ProductsPage() {
           <input
             type="text"
             placeholder="Cari nama produk..."
-            className="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500 transition shadow-sm text-sm md:text-base"
+            className="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500 transition shadow-sm"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
           />
         </div>
 
-        {/* TABS KATEGORI */}
         <div className="mb-6 overflow-x-auto pb-2 scrollbar-hide">
           <div className="flex space-x-2">
             {CATEGORIES.map((cat) => (
@@ -216,32 +209,31 @@ export default function ProductsPage() {
           </div>
         </div>
 
-        {/* TABLE CONTAINER */}
+        {/* Tabel Data */}
         <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden flex flex-col">
           <div className="overflow-x-auto">
             <table className="w-full text-left min-w-[600px]">
               <thead className="bg-slate-50 border-b border-slate-200">
                 <tr>
-                  <th className="p-4 font-bold text-slate-600 text-sm whitespace-nowrap">
+                  <th className="p-4 font-bold text-slate-600 text-sm">
                     Nama Produk
                   </th>
-                  <th className="p-4 font-bold text-slate-600 text-sm whitespace-nowrap">
+                  <th className="p-4 font-bold text-slate-600 text-sm">
                     Kategori
                   </th>
-                  <th className="p-4 font-bold text-slate-600 text-right text-sm whitespace-nowrap">
+                  <th className="p-4 font-bold text-slate-600 text-right text-sm">
                     Harga Jual
                   </th>
-                  <th className="p-4 font-bold text-slate-600 text-right text-sm whitespace-nowrap">
+                  <th className="p-4 font-bold text-slate-600 text-right text-sm">
                     Harga Modal
                   </th>
-                  <th className="p-4 font-bold text-slate-600 text-center text-sm whitespace-nowrap">
+                  <th className="p-4 font-bold text-slate-600 text-center text-sm">
                     Aksi
                   </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {loading ? (
-                  // 3. SKELETON LOADING
                   [1, 2, 3, 4, 5].map((i) => (
                     <tr key={i}>
                       <td className="p-4">
@@ -261,30 +253,22 @@ export default function ProductsPage() {
                       </td>
                     </tr>
                   ))
-                ) : filteredProducts.length === 0 ? (
+                ) : paginatedProducts.length === 0 ? (
                   <tr>
-                    <td
-                      colSpan={5}
-                      className="p-10 md:p-20 text-center text-slate-400"
-                    >
+                    <td colSpan={5} className="p-10 text-center text-slate-400">
                       <div className="flex flex-col items-center">
                         <div className="bg-slate-100 p-4 rounded-full mb-4">
                           <LayoutGrid size={32} className="text-slate-300" />
                         </div>
-                        <p className="mb-2 text-lg font-bold">
-                          Tidak ada produk.
-                        </p>
-                        <p className="text-sm">
-                          Pilih kategori lain atau klik "Tambah Produk".
-                        </p>
+                        <p>Tidak ada produk.</p>
                       </div>
                     </td>
                   </tr>
                 ) : (
-                  filteredProducts.map((p) => (
+                  paginatedProducts.map((p) => (
                     <tr
                       key={p.id}
-                      className="even:bg-slate-50 hover:bg-slate-100 transition-colors" // 4. Zebra Striping
+                      className="even:bg-slate-50 hover:bg-slate-100 transition-colors"
                     >
                       <td className="p-4 font-medium text-slate-800 text-sm">
                         {p.name}
@@ -297,23 +281,21 @@ export default function ProductsPage() {
                           {p.category || "-"}
                         </span>
                       </td>
-                      <td className="p-4 text-right text-sm whitespace-nowrap font-bold text-slate-700">
+                      <td className="p-4 text-right text-sm font-bold text-slate-700">
                         Rp {p.price.toLocaleString()}
                       </td>
-                      <td className="p-4 text-right text-slate-500 text-sm whitespace-nowrap font-medium">
+                      <td className="p-4 text-right text-slate-500 text-sm font-medium">
                         Rp {p.cost_price.toLocaleString()}
                       </td>
                       <td className="p-4 text-center flex justify-center gap-2">
                         <button
                           onClick={() => handleEditClick(p)}
-                          title="Edit Produk"
                           className="text-blue-400 hover:text-blue-600 bg-blue-50 p-2 rounded-lg transition"
                         >
                           <Pencil size={16} />
                         </button>
                         <button
                           onClick={() => handleDelete(p.id)}
-                          title="Hapus Produk"
                           className="text-red-400 hover:text-red-600 bg-red-50 p-2 rounded-lg transition"
                         >
                           <Trash2 size={16} />
@@ -325,10 +307,20 @@ export default function ProductsPage() {
               </tbody>
             </table>
           </div>
+
+          {/* Pagination */}
+          {!loading && filteredProducts.length > 0 && (
+            <Pagination
+              currentPage={currentPage}
+              totalPages={totalPages}
+              totalItems={filteredProducts.length}
+              onPageChange={setCurrentPage}
+            />
+          )}
         </div>
       </div>
 
-      {/* MODAL EDIT / TAMBAH */}
+      {/* MODAL INPUT PRODUK */}
       {isModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm overflow-y-auto">
           <div className="bg-white w-full max-w-lg rounded-2xl shadow-2xl overflow-hidden animate-in fade-in zoom-in duration-200 my-auto">
@@ -343,11 +335,11 @@ export default function ProductsPage() {
                 <X size={24} />
               </button>
             </div>
+
             <form
               onSubmit={handleSubmit}
               className="p-6 space-y-4 max-h-[80vh] overflow-y-auto"
             >
-              {/* INPUT NAMA & KATEGORI */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="md:col-span-2">
                   <label className="block text-xs font-bold text-slate-500 uppercase mb-1">
@@ -357,14 +349,12 @@ export default function ProductsPage() {
                     type="text"
                     required
                     className="w-full border rounded-lg p-2.5 outline-none focus:ring-2 focus:ring-blue-500"
-                    placeholder="Contoh: Beras Premium"
                     value={formData.name}
                     onChange={(e) =>
-                      setFormData({ ...formData, name: e.target.value })
+                      setFormData((prev) => ({ ...prev, name: e.target.value }))
                     }
                   />
                 </div>
-
                 <div>
                   <label className="block text-xs font-bold text-slate-500 uppercase mb-1">
                     Kategori
@@ -373,7 +363,10 @@ export default function ProductsPage() {
                     className="w-full border rounded-lg p-2.5 outline-none focus:ring-2 focus:ring-blue-500 bg-white"
                     value={formData.category}
                     onChange={(e) =>
-                      setFormData({ ...formData, category: e.target.value })
+                      setFormData((prev) => ({
+                        ...prev,
+                        category: e.target.value,
+                      }))
                     }
                   >
                     {CATEGORIES.filter((c) => c !== "SEMUA").map((c) => (
@@ -383,7 +376,6 @@ export default function ProductsPage() {
                     ))}
                   </select>
                 </div>
-
                 <div>
                   <label className="block text-xs font-bold text-slate-500 uppercase mb-1">
                     Satuan
@@ -391,47 +383,49 @@ export default function ProductsPage() {
                   <input
                     type="text"
                     className="w-full border rounded-lg p-2.5 outline-none focus:ring-2 focus:ring-blue-500"
-                    placeholder="Pcs/Kg"
                     value={formData.unit}
                     onChange={(e) =>
-                      setFormData({ ...formData, unit: e.target.value })
+                      setFormData((prev) => ({ ...prev, unit: e.target.value }))
                     }
                   />
                 </div>
               </div>
 
-              {/* HARGA */}
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-bold text-slate-500 uppercase mb-1">
                     Harga Beli (HPP)
                   </label>
-                  <input
-                    type="number"
+                  {/* UPDATE: Pakai Functional Update & onFocus Select */}
+                  <CurrencyInput
                     className="w-full border rounded-lg p-2.5 outline-none focus:ring-2 focus:ring-blue-500"
                     value={formData.cost_price}
-                    onChange={(e) =>
-                      handleNumberChange("cost_price", e.target.value)
+                    onValueChange={(vals) =>
+                      setFormData((prev) => ({
+                        ...prev,
+                        cost_price: vals.floatValue || 0,
+                      }))
                     }
-                    onFocus={(e) => e.target.select()}
+                    onFocus={(e: any) => e.target.select()} // Biar user bisa langsung timpa angka 0
                   />
                 </div>
                 <div>
                   <label className="block text-xs font-bold text-slate-500 uppercase mb-1">
                     Harga Jual
                   </label>
-                  <input
-                    type="number"
+                  <CurrencyInput
                     className="w-full border rounded-lg p-2.5 outline-none focus:ring-2 focus:ring-blue-500"
                     value={formData.price}
-                    onChange={(e) =>
-                      handleNumberChange("price", e.target.value)
+                    onValueChange={(vals) =>
+                      setFormData((prev) => ({
+                        ...prev,
+                        price: vals.floatValue || 0,
+                      }))
                     }
-                    onFocus={(e) => e.target.select()}
+                    onFocus={(e: any) => e.target.select()} // Biar user bisa langsung timpa angka 0
                   />
                 </div>
               </div>
-
               <button className="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 rounded-xl mt-4">
                 {isEditing ? "Simpan Perubahan" : "Simpan Produk"}
               </button>

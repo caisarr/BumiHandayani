@@ -15,9 +15,10 @@ import {
   Pencil,
   Trash2,
 } from "lucide-react";
-import toast from "react-hot-toast"; // 1. Import Toast
-import Skeleton from "react-loading-skeleton"; // 2. Import Skeleton
+import toast from "react-hot-toast";
+import Skeleton from "react-loading-skeleton";
 import "react-loading-skeleton/dist/skeleton.css";
+import Pagination from "@/components/Pagination"; // Pastikan komponen ini ada
 
 // Helper Format Rupiah
 const formatRupiah = (value: number) => {
@@ -40,19 +41,22 @@ interface Invoice {
   };
 }
 
+const ITEMS_PER_PAGE = 20; // Jumlah data per halaman
+
 export default function TransactionsPage() {
   const [invoices, setInvoices] = useState<Invoice[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
   const [isDeleting, setIsDeleting] = useState(false);
 
+  // --- STATE PAGINATION ---
+  const [currentPage, setCurrentPage] = useState(1);
+
   // --- STATE TANGGAL ---
   const [filterMode, setFilterMode] = useState<"daily" | "range">("daily");
-
   const [currentDate, setCurrentDate] = useState(
     new Date().toISOString().split("T")[0]
   );
-
   const today = new Date();
   const firstDay = new Date(today.getFullYear(), today.getMonth(), 1);
   const [startDate, setStartDate] = useState(
@@ -62,7 +66,7 @@ export default function TransactionsPage() {
 
   useEffect(() => {
     fetchData();
-  }, [currentDate, filterMode]);
+  }, [currentDate, filterMode, startDate, endDate]); // Fetch ulang saat filter berubah
 
   const fetchData = async () => {
     setLoading(true);
@@ -76,9 +80,10 @@ export default function TransactionsPage() {
         finalEnd = currentDate;
       }
 
+      // Ambil limit besar untuk client-side pagination yang responsif
       const res = await api.get(`/invoices`, {
         params: {
-          limit: 1000,
+          limit: 2000,
           start_date: finalStart,
           end_date: finalEnd,
           _t: timestamp,
@@ -99,32 +104,7 @@ export default function TransactionsPage() {
     setCurrentDate(d.toISOString().split("T")[0]);
   };
 
-  // --- FUNGSI HAPUS INVOICE ---
-  const handleDelete = async (id: number, invoiceNumber: string) => {
-    if (
-      !confirm(
-        `Apakah Anda yakin ingin menghapus Invoice ${invoiceNumber}? Data yang dihapus tidak bisa dikembalikan.`
-      )
-    ) {
-      return;
-    }
-
-    setIsDeleting(true);
-    const toastId = toast.loading("Menghapus invoice...");
-
-    try {
-      await api.delete(`/invoices/${id}`);
-      await fetchData();
-      toast.success("Invoice berhasil dihapus.", { id: toastId });
-    } catch (error) {
-      console.error("Gagal menghapus:", error);
-      toast.error("Gagal menghapus invoice.", { id: toastId });
-    } finally {
-      setIsDeleting(false);
-    }
-  };
-
-  // Filter Search
+  // --- LOGIC FILTER & PAGINATION ---
   const filteredInvoices = invoices.filter((inv) => {
     const query = searchQuery.toLowerCase();
     const invNo = inv.invoice_number.toLowerCase();
@@ -132,7 +112,18 @@ export default function TransactionsPage() {
     return invNo.includes(query) || contactName.includes(query);
   });
 
-  // Hitung Summary
+  // Reset halaman ke 1 jika filter berubah
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchQuery, filterMode, currentDate]);
+
+  const totalPages = Math.ceil(filteredInvoices.length / ITEMS_PER_PAGE);
+  const paginatedInvoices = filteredInvoices.slice(
+    (currentPage - 1) * ITEMS_PER_PAGE,
+    currentPage * ITEMS_PER_PAGE
+  );
+
+  // Hitung Summary (Berdasarkan data yang difilter, bukan hanya halaman ini)
   const summary = filteredInvoices.reduce(
     (acc, curr) => ({
       omzet: acc.omzet + curr.total_amount,
@@ -141,6 +132,29 @@ export default function TransactionsPage() {
     }),
     { omzet: 0, profit: 0, count: 0 }
   );
+
+  // --- FUNGSI HAPUS ---
+  const handleDelete = async (id: number, invoiceNumber: string) => {
+    if (
+      !confirm(`Hapus Invoice ${invoiceNumber}? Data tidak bisa dikembalikan.`)
+    )
+      return;
+
+    setIsDeleting(true);
+    const toastId = toast.loading("Menghapus invoice...");
+
+    try {
+      await api.delete(`/invoices/${id}`);
+      // Optimistic update agar tidak perlu fetch ulang
+      setInvoices((prev) => prev.filter((inv) => inv.id !== id));
+      toast.success("Invoice berhasil dihapus.", { id: toastId });
+    } catch (error) {
+      console.error("Gagal menghapus:", error);
+      toast.error("Gagal menghapus invoice.", { id: toastId });
+    } finally {
+      setIsDeleting(false);
+    }
+  };
 
   return (
     <div className="min-h-screen bg-slate-50 p-4 md:p-8 font-sans text-slate-900">
@@ -172,7 +186,7 @@ export default function TransactionsPage() {
                 placeholder="Cari No. Invoice atau Nama Pelanggan..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-10 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 outline-none"
+                className="w-full pl-10 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 outline-none transition"
               />
               <Search
                 size={18}
@@ -213,7 +227,6 @@ export default function TransactionsPage() {
                 >
                   <ChevronLeft size={20} />
                 </button>
-
                 <div className="relative flex-1 md:flex-none">
                   <input
                     type="date"
@@ -226,7 +239,6 @@ export default function TransactionsPage() {
                     className="absolute left-3 top-2.5 text-slate-400"
                   />
                 </div>
-
                 <button
                   onClick={() => changeDay(1)}
                   className="p-2 hover:bg-slate-100 rounded-lg border border-slate-200 text-slate-600"
@@ -264,7 +276,7 @@ export default function TransactionsPage() {
 
         {/* SUMMARY CARD */}
         {!loading && (
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
             <div className="bg-blue-50 p-3 rounded-xl border border-blue-100">
               <p className="text-[10px] uppercase font-bold text-blue-400">
                 Total Transaksi
@@ -292,10 +304,9 @@ export default function TransactionsPage() {
           </div>
         )}
 
-        {/* CONTENT */}
+        {/* TABLE CONTENT */}
         {loading || isDeleting ? (
           <div className="bg-white border border-slate-200 rounded-xl p-4">
-            {/* Skeleton Loading Table */}
             <div className="hidden md:block">
               {[1, 2, 3, 4, 5].map((i) => (
                 <div
@@ -308,7 +319,6 @@ export default function TransactionsPage() {
                   <div className="ml-auto flex gap-4">
                     <Skeleton width={80} height={20} />
                     <Skeleton width={80} height={20} />
-                    <Skeleton width={80} height={30} />
                   </div>
                 </div>
               ))}
@@ -325,8 +335,8 @@ export default function TransactionsPage() {
             <p>Tidak ada transaksi ditemukan.</p>
           </div>
         ) : (
-          <div className="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm">
-            {/* --- DESKTOP TABLE VIEW --- */}
+          <div className="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm flex flex-col">
+            {/* DESKTOP VIEW */}
             <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-sm text-left">
                 <thead className="bg-slate-50 text-slate-500 font-semibold border-b border-slate-200 text-xs uppercase">
@@ -340,13 +350,18 @@ export default function TransactionsPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {filteredInvoices.map((inv) => (
+                  {paginatedInvoices.map((inv) => (
                     <tr
                       key={inv.id}
-                      className="even:bg-slate-50 hover:bg-slate-100 transition"
+                      className="even:bg-slate-50 hover:bg-slate-100 transition-colors"
                     >
                       <td className="p-4 font-medium text-blue-600">
-                        {inv.invoice_number}
+                        <Link
+                          href={`/invoices/view/${inv.id}`}
+                          className="hover:underline"
+                        >
+                          {inv.invoice_number}
+                        </Link>
                       </td>
                       <td className="p-4 text-slate-600">
                         {inv.transaction_date}
@@ -362,7 +377,6 @@ export default function TransactionsPage() {
                           ? formatRupiah(inv.total_profit)
                           : "-"}
                       </td>
-
                       <td className="p-4 text-center">
                         <div className="flex items-center justify-center gap-2">
                           <Link
@@ -396,9 +410,9 @@ export default function TransactionsPage() {
               </table>
             </div>
 
-            {/* --- MOBILE CARD VIEW --- */}
+            {/* MOBILE VIEW */}
             <div className="md:hidden divide-y divide-slate-200">
-              {filteredInvoices.map((inv) => (
+              {paginatedInvoices.map((inv) => (
                 <div key={inv.id} className="block p-4 active:bg-slate-50">
                   <div className="flex justify-between items-start mb-2">
                     <div>
@@ -410,13 +424,11 @@ export default function TransactionsPage() {
                       </span>
                     </div>
                   </div>
-
                   <div className="mb-3">
                     <p className="text-sm font-medium text-slate-800">
                       {inv.contacts?.name || "Tanpa Nama"}
                     </p>
                   </div>
-
                   <div className="flex justify-between items-end border-t border-slate-100 pt-2 mb-3">
                     <div>
                       <p className="text-[10px] text-slate-400 uppercase font-bold">
@@ -437,8 +449,6 @@ export default function TransactionsPage() {
                       </p>
                     </div>
                   </div>
-
-                  {/* TOMBOL AKSI MOBILE */}
                   <div className="flex gap-2">
                     <Link
                       href={`/invoices/view/${inv.id}`}
@@ -462,6 +472,14 @@ export default function TransactionsPage() {
                 </div>
               ))}
             </div>
+
+            {/* Pagination Control */}
+            <Pagination
+              currentPage={currentPage}
+              totalPages={totalPages}
+              totalItems={filteredInvoices.length}
+              onPageChange={setCurrentPage}
+            />
           </div>
         )}
       </div>

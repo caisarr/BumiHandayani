@@ -157,7 +157,7 @@ export default function ContactsPage() {
         <div className="flex justify-between items-center mb-8">
           <div>
             <h1 className="text-2xl font-bold text-slate-800 flex items-center gap-2">
-              <Users className="text-blue-600" /> Data Kontak
+              <Users className="text-blue-600" /> Data Dapur
             </h1>
             <p className="text-slate-500 text-sm">Kelola Pelanggan & Vendor</p>
           </div>

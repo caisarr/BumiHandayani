@@ -7,10 +7,10 @@ import {
   Trash2,
   Save,
   ArrowLeft,
-  ShoppingCart,
-  CreditCard,
   Loader2,
+  RefreshCw,
 } from "lucide-react";
+import toast from "react-hot-toast"; // 1. Import Toast
 
 type Product = { id: number; name: string; cost_price: number; price: number };
 type Account = { account_code: string; account_name: string };
@@ -26,8 +26,8 @@ export default function PurchasePage() {
   const [products, setProducts] = useState<Product[]>([]);
   const [accounts, setAccounts] = useState<Account[]>([]);
 
-  // Form
-  const [purchNumber, setPurchNumber] = useState("PUR/Loading...");
+  // Form State
+  const [purchNumber, setPurchNumber] = useState("Loading...");
   const [date, setDate] = useState(new Date().toISOString().split("T")[0]);
   const [paymentAccount, setPaymentAccount] = useState("1-1100");
 
@@ -36,30 +36,37 @@ export default function PurchasePage() {
   ]);
   const [loading, setLoading] = useState(false);
 
+  // Fungsi Fetch Initial Data (Dipisah agar bisa dipanggil ulang saat reset)
+  const fetchInitialData = async () => {
+    try {
+      const [pRes, aRes] = await Promise.all([
+        api.get("/products"),
+        api.get("/accounts"),
+      ]);
+
+      setProducts(pRes.data);
+      const cashAccounts = aRes.data.filter((a: any) =>
+        a.account_code.startsWith("1-11")
+      );
+      setAccounts(cashAccounts);
+      generateNumber();
+    } catch (err) {
+      console.error("Gagal konek backend", err);
+      toast.error("Gagal memuat data awal");
+    }
+  };
+
+  const generateNumber = async () => {
+    try {
+      const nRes = await api.get("/purchases/next-number");
+      if (nRes.data.next_number) setPurchNumber(nRes.data.next_number);
+    } catch (e) {
+      setPurchNumber(`PUR-${Date.now()}`);
+    }
+  };
+
   useEffect(() => {
-    const fetchData = async () => {
-      try {
-        const pRes = await api.get("/products");
-        const aRes = await api.get("/accounts");
-
-        try {
-          const nRes = await api.get("/purchases/next-number");
-          if (nRes.data.next_number) setPurchNumber(nRes.data.next_number);
-        } catch (e) {
-          // Gunakan timestamp agar unik dan menghindari error duplicate key
-          setPurchNumber(`PUR-${Date.now()}`);
-        }
-
-        setProducts(pRes.data);
-        const cashAccounts = aRes.data.filter((a: any) =>
-          a.account_code.startsWith("1-11")
-        );
-        setAccounts(cashAccounts);
-      } catch (err) {
-        console.error("Gagal konek backend", err);
-      }
-    };
-    fetchData();
+    fetchInitialData();
   }, []);
 
   const updateRow = (index: number, field: keyof Row, value: any) => {
@@ -89,8 +96,21 @@ export default function PurchasePage() {
     setRows(rows.filter((_, i) => i !== index));
   const grandTotal = rows.reduce((acc, curr) => acc + curr.subtotal, 0);
 
+  // 2. Reset Form Function
+  const resetForm = () => {
+    setRows([{ product_id: "", qty: 1, cost: 0, subtotal: 0 }]);
+    setDate(new Date().toISOString().split("T")[0]);
+    generateNumber(); // Generate nomor baru
+  };
+
   const handleSubmit = async () => {
+    // Validasi sederhana
+    if (rows.some((r) => !r.product_id || r.qty <= 0)) {
+      return toast.error("Pastikan semua produk dipilih dan jumlah > 0");
+    }
+
     setLoading(true);
+    const toastId = toast.loading("Menyimpan Stok...");
 
     const payload = {
       purchase_number: purchNumber,
@@ -106,11 +126,13 @@ export default function PurchasePage() {
 
     try {
       await api.post("/purchases", payload);
-      alert("✅ Stok Berhasil Ditambahkan!");
-      window.location.reload();
+      toast.success("✅ Stok Berhasil Ditambahkan!", { id: toastId });
+
+      // 3. Reset form tanpa reload
+      resetForm();
     } catch (error: any) {
       const errMsg = error.response?.data?.detail || "Gagal menyimpan data.";
-      alert(errMsg);
+      toast.error(errMsg, { id: toastId });
     } finally {
       setLoading(false);
     }
@@ -152,6 +174,13 @@ export default function PurchasePage() {
                     value={purchNumber}
                     readOnly
                   />
+                  <button
+                    onClick={generateNumber}
+                    className="absolute right-2 top-2.5 text-slate-400 hover:text-blue-500"
+                    title="Refresh Nomor"
+                  >
+                    <RefreshCw size={16} />
+                  </button>
                 </div>
               </div>
 
@@ -221,7 +250,6 @@ export default function PurchasePage() {
                             </option>
                           ))}
                         </select>
-                        {/* Menampilkan HPP saat ini sebagai referensi */}
                         {products.find(
                           (p) => p.id.toString() === row.product_id
                         ) && (
