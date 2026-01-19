@@ -5,19 +5,18 @@ import {
   Save,
   ArrowLeft,
   AlertCircle,
-  CheckCircle2,
+  CheckCircle,
   Loader2,
   FileText,
   Calendar,
   AlignLeft,
   Plus,
   Trash2,
-  Calculator,
 } from "lucide-react";
 import Link from "next/link";
 import SearchableSelect from "@/components/SearchableSelect";
 import toast from "react-hot-toast";
-import CurrencyInput from "@/components/CurrencyInput";
+import CurrencyInput from "@/components/CurrencyInput"; // Pastikan komponen ini ada
 
 type Account = { account_code: string; account_name: string };
 type JournalRow = { account_code: string; debit: number; credit: number };
@@ -30,7 +29,7 @@ export default function GeneralJournalPage() {
   const [date, setDate] = useState(new Date().toISOString().split("T")[0]);
   const [desc, setDesc] = useState("");
 
-  // Rows State (Default 2 baris)
+  // Default 2 baris, tapi bisa ditambah/kurang
   const [rows, setRows] = useState<JournalRow[]>([
     { account_code: "", debit: 0, credit: 0 },
     { account_code: "", debit: 0, credit: 0 },
@@ -66,28 +65,31 @@ export default function GeneralJournalPage() {
     setRows(newRows);
   };
 
+  // 3. Logic Tambah & Hapus Baris
   const addRow = () => {
     setRows([...rows, { account_code: "", debit: 0, credit: 0 }]);
   };
 
   const removeRow = (index: number) => {
+    // Sisakan minimal 2 baris agar jurnal valid (Debit & Kredit)
     if (rows.length <= 2) {
-      // Reset baris jika sisa 2 (karena jurnal minimal 2 kaki)
+      // Jika sisa 2, jangan dihapus tapi di-reset saja
       const newRows = [...rows];
       newRows[index] = { account_code: "", debit: 0, credit: 0 };
       setRows(newRows);
-      toast("Jurnal minimal memiliki 2 baris.", { icon: "ℹ️" });
+      toast("Minimal 2 baris jurnal.", { icon: "ℹ️" });
     } else {
       setRows(rows.filter((_, i) => i !== index));
     }
   };
 
-  // 3. Kalkulasi Balance
+  // 4. Kalkulasi Balance
   const totalDebit = rows.reduce((acc, r) => acc + (r.debit || 0), 0);
   const totalCredit = rows.reduce((acc, r) => acc + (r.credit || 0), 0);
   const diff = Math.abs(totalDebit - totalCredit);
   const isBalanced = diff < 1 && totalDebit > 0;
 
+  // Helper Format Rupiah
   const formatRupiah = (val: number) =>
     new Intl.NumberFormat("id-ID", {
       style: "currency",
@@ -95,11 +97,12 @@ export default function GeneralJournalPage() {
       minimumFractionDigits: 0,
     }).format(val);
 
-  // 4. Submit Handler
+  // 5. Submit Handler
   const handleSubmit = async () => {
     if (!desc.trim()) return toast.error("⚠️ Deskripsi wajib diisi!");
     if (!isBalanced) return toast.error("⚠️ Jurnal TIDAK BALANCE!");
 
+    // Cek akun kosong
     const invalidRow = rows.find(
       (r) => (r.debit > 0 || r.credit > 0) && !r.account_code,
     );
@@ -140,96 +143,75 @@ export default function GeneralJournalPage() {
     return (
       <div className="flex h-screen items-center justify-center bg-slate-50 text-slate-400">
         <div className="flex flex-col items-center gap-3">
-          <Loader2 size={40} className="animate-spin text-indigo-600" />
-          <p className="font-medium text-sm">Memuat Data Akuntansi...</p>
+          <Loader2 size={40} className="animate-spin text-blue-500" />
+          <p className="font-medium text-sm">Memuat Chart of Accounts...</p>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-slate-50/50 p-6 md:p-8 font-sans text-slate-800">
-      <div className="max-w-6xl mx-auto">
-        {/* HEADER PAGE */}
-        <div className="flex flex-col md:flex-row items-start md:items-center justify-between mb-8 gap-4">
-          <div className="flex items-center gap-4">
-            <Link
-              href="/"
-              className="bg-white border border-slate-200 p-2.5 rounded-xl hover:bg-slate-50 text-slate-500 hover:text-indigo-600 transition shadow-sm"
-            >
-              <ArrowLeft size={20} />
-            </Link>
-            <div>
-              <h1 className="text-2xl font-black text-slate-800 flex items-center gap-2 tracking-tight">
-                <FileText className="text-indigo-600" /> Jurnal Umum Manual
-              </h1>
-              <p className="text-slate-500 text-sm mt-1">
-                Input penyesuaian, koreksi, atau transaksi non-tunai.
-              </p>
-            </div>
-          </div>
-
-          <div
-            className={`hidden md:flex items-center gap-2 px-4 py-2 rounded-full border text-sm font-bold shadow-sm ${isBalanced ? "bg-emerald-50 border-emerald-100 text-emerald-700" : "bg-rose-50 border-rose-100 text-rose-700"}`}
+    <div className="min-h-screen bg-slate-50 p-6 md:p-8 font-sans text-slate-800">
+      <div className="max-w-5xl mx-auto">
+        {/* HEADER */}
+        <div className="flex items-center gap-4 mb-8">
+          <Link
+            href="/"
+            className="bg-white border border-slate-200 p-2.5 rounded-xl hover:bg-slate-50 text-slate-500 hover:text-slate-800 transition shadow-sm"
           >
-            {isBalanced ? (
-              <CheckCircle2 size={18} />
-            ) : (
-              <AlertCircle size={18} />
-            )}
-            {isBalanced ? "Jurnal Seimbang (Balance)" : "Tidak Seimbang"}
+            <ArrowLeft size={20} />
+          </Link>
+          <div>
+            <h1 className="text-2xl font-bold text-slate-900 flex items-center gap-2">
+              <FileText className="text-blue-600" /> Jurnal Umum
+            </h1>
+            <p className="text-slate-500 text-sm mt-1">
+              Input manual untuk penyesuaian, koreksi, atau transaksi non-tunai.
+            </p>
           </div>
         </div>
 
         {/* MAIN CARD */}
-        <div className="bg-white shadow-xl shadow-slate-200/50 rounded-2xl border border-slate-200 overflow-visible">
-          {/* 1. INFO HEADER (Tanggal & Keterangan) */}
-          <div className="p-6 md:p-8 border-b border-slate-100 bg-slate-50/30">
+        <div className="bg-white shadow-sm rounded-2xl border border-slate-200 overflow-visible">
+          {/* 1. SECTION HEADER */}
+          <div className="p-6 md:p-8 border-b border-slate-100">
             <div className="grid grid-cols-1 md:grid-cols-12 gap-6">
-              {/* Input Tanggal */}
-              <div className="md:col-span-3">
-                <label className="text-xs font-bold text-slate-500 uppercase mb-2 flex items-center gap-1.5">
+              <div className="md:col-span-4">
+                <label className="text-xs font-bold text-slate-500 uppercase mb-2 flex items-center gap-1">
                   <Calendar size={14} /> Tanggal Transaksi
                 </label>
                 <input
                   type="date"
-                  className="w-full border border-slate-300 bg-white p-3 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none text-slate-800 font-bold transition shadow-sm hover:border-slate-400"
+                  className="w-full border border-slate-300 bg-slate-50 p-3 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none text-slate-800 font-bold"
                   value={date}
                   onChange={(e) => setDate(e.target.value)}
                 />
               </div>
 
-              {/* Input Deskripsi */}
-              <div className="md:col-span-9">
-                <label className="text-xs font-bold text-slate-500 uppercase mb-2 flex items-center gap-1.5">
+              <div className="md:col-span-8">
+                <label className="text-xs font-bold text-slate-500 uppercase mb-2 flex items-center gap-1">
                   <AlignLeft size={14} /> Keterangan Jurnal
                 </label>
-                <div className="relative">
-                  <input
-                    type="text"
-                    placeholder="Contoh: Penyesuaian stok opname bulan Januari atau Koreksi salah catat..."
-                    className="w-full border border-slate-300 bg-white p-3 pl-4 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none text-slate-800 placeholder:text-slate-400 transition shadow-sm hover:border-slate-400"
-                    value={desc}
-                    onChange={(e) => setDesc(e.target.value)}
-                  />
-                </div>
+                <input
+                  type="text"
+                  placeholder="Contoh: Penyesuaian stok opname bulan Januari..."
+                  className="w-full border border-slate-300 p-3 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none text-slate-800 placeholder:text-slate-400"
+                  value={desc}
+                  onChange={(e) => setDesc(e.target.value)}
+                />
               </div>
             </div>
           </div>
 
-          {/* 2. TABLE INPUT SECTION */}
-          <div className="p-6 md:p-8">
-            <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm mb-6 ring-1 ring-slate-100">
+          {/* 2. SECTION TABLE INPUT */}
+          <div className="p-6 md:p-8 bg-slate-50/50">
+            <div className="bg-white rounded-xl border border-slate-200 overflow-visible shadow-sm mb-6">
               <table className="w-full min-w-[700px]">
                 <thead>
-                  <tr className="bg-slate-50 border-b border-slate-200 text-left text-xs font-bold text-slate-500 uppercase tracking-wider">
-                    <th className="p-4 pl-6 w-[45%]">Akun / COA</th>
-                    <th className="p-4 w-[22%] text-right text-emerald-600">
-                      Debit
-                    </th>
-                    <th className="p-4 w-[22%] text-right text-rose-600">
-                      Kredit
-                    </th>
+                  <tr className="bg-slate-100 border-b border-slate-200 text-left text-xs font-bold text-slate-500 uppercase tracking-wider">
+                    <th className="p-4 w-[45%]">Akun / COA</th>
+                    <th className="p-4 w-[22%] text-right">Debit</th>
+                    <th className="p-4 w-[22%] text-right">Kredit</th>
                     <th className="p-4 w-[11%] text-center">Aksi</th>
                   </tr>
                 </thead>
@@ -237,24 +219,21 @@ export default function GeneralJournalPage() {
                   {rows.map((row, idx) => (
                     <tr
                       key={idx}
-                      className="group hover:bg-slate-50/80 transition-colors"
+                      className="group hover:bg-slate-50 transition-colors"
                     >
-                      <td className="p-3 pl-6 align-top">
-                        <div className="relative z-10">
-                          <SearchableSelect
-                            options={accountOptions}
-                            value={row.account_code}
-                            onChange={(val) =>
-                              updateRow(idx, "account_code", val)
-                            }
-                            placeholder="Cari Akun..."
-                            className="w-full shadow-sm group-hover:border-slate-400 transition-colors"
-                          />
-                        </div>
+                      <td className="p-3 align-top">
+                        <SearchableSelect
+                          options={accountOptions}
+                          value={row.account_code}
+                          onChange={(val) =>
+                            updateRow(idx, "account_code", val)
+                          }
+                          placeholder="-- Pilih Akun --"
+                        />
                       </td>
                       <td className="p-3 align-top">
                         <CurrencyInput
-                          className="w-full border border-slate-200 bg-slate-50/50 p-2.5 rounded-lg text-right focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 focus:bg-white outline-none font-mono text-sm font-bold text-slate-700 placeholder:font-normal placeholder:text-slate-300 transition-all shadow-sm"
+                          className="w-full border border-slate-300 p-2 pl-4 rounded-lg text-right focus:ring-2 focus:ring-blue-500 outline-none font-mono text-sm font-bold text-slate-700 placeholder:font-normal bg-white"
                           value={row.debit}
                           onValueChange={(vals) =>
                             updateRow(idx, "debit", vals.floatValue || 0)
@@ -265,7 +244,7 @@ export default function GeneralJournalPage() {
                       </td>
                       <td className="p-3 align-top">
                         <CurrencyInput
-                          className="w-full border border-slate-200 bg-slate-50/50 p-2.5 rounded-lg text-right focus:ring-2 focus:ring-rose-500 focus:border-rose-500 focus:bg-white outline-none font-mono text-sm font-bold text-slate-700 placeholder:font-normal placeholder:text-slate-300 transition-all shadow-sm"
+                          className="w-full border border-slate-300 p-2 pl-4 rounded-lg text-right focus:ring-2 focus:ring-blue-500 outline-none font-mono text-sm font-bold text-slate-700 placeholder:font-normal bg-white"
                           value={row.credit}
                           onValueChange={(vals) =>
                             updateRow(idx, "credit", vals.floatValue || 0)
@@ -277,7 +256,7 @@ export default function GeneralJournalPage() {
                       <td className="p-3 text-center align-top pt-3">
                         <button
                           onClick={() => removeRow(idx)}
-                          className="text-slate-300 hover:text-rose-500 hover:bg-rose-50 p-2 rounded-lg transition-all"
+                          className="text-slate-300 hover:text-red-500 bg-transparent hover:bg-red-50 p-2 rounded-lg transition-colors"
                           title="Hapus Baris"
                         >
                           <Trash2 size={18} />
@@ -289,46 +268,42 @@ export default function GeneralJournalPage() {
               </table>
             </div>
 
-            {/* Tombol Tambah */}
+            {/* Tombol Tambah Baris (DIKEMBALIKAN) */}
             <button
               onClick={addRow}
-              className="flex items-center gap-2 text-indigo-600 text-sm font-bold hover:bg-indigo-50 px-5 py-3 rounded-xl transition border border-dashed border-indigo-200 hover:border-indigo-300 w-full justify-center group"
+              className="flex items-center gap-2 text-blue-600 text-sm font-bold hover:bg-blue-50 px-4 py-2.5 rounded-xl transition border border-dashed border-blue-300 hover:border-blue-400 w-full md:w-auto justify-center"
             >
-              <Plus
-                size={18}
-                className="group-hover:scale-110 transition-transform"
-              />{" "}
-              Tambah Baris Akun
+              <Plus size={16} /> Tambah Baris Akun
             </button>
           </div>
 
-          {/* 3. FOOTER SUMMARY & ACTION */}
-          <div className="p-6 md:p-8 border-t border-slate-100 bg-slate-50/50 rounded-b-2xl">
+          {/* 3. FOOTER BALANCE & ACTIONS */}
+          <div className="p-6 md:p-8 border-t border-slate-200 bg-white rounded-b-2xl">
             <div className="flex flex-col xl:flex-row justify-between items-center gap-8">
-              {/* Summary Box */}
-              <div className="flex flex-col md:flex-row gap-0 md:gap-8 items-center bg-white px-8 py-5 rounded-2xl border border-slate-200 shadow-sm w-full xl:w-auto">
-                <div className="w-full md:w-auto text-center md:text-left mb-4 md:mb-0 border-b md:border-b-0 border-slate-100 pb-4 md:pb-0">
+              {/* Summary Balance */}
+              <div className="flex flex-col md:flex-row gap-0 md:gap-8 items-center bg-slate-50 px-6 py-4 rounded-xl border border-slate-200 w-full xl:w-auto">
+                <div className="w-full md:w-auto text-center md:text-left mb-4 md:mb-0 border-b md:border-b-0 border-slate-200 pb-4 md:pb-0">
                   <span className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">
                     Total Debit
                   </span>
                   <span
-                    className={`font-mono text-xl font-black ${
-                      isBalanced ? "text-emerald-600" : "text-slate-700"
+                    className={`font-mono text-xl font-bold ${
+                      isBalanced ? "text-slate-700" : "text-red-500"
                     }`}
                   >
                     {formatRupiah(totalDebit)}
                   </span>
                 </div>
 
-                <div className="hidden md:block h-10 w-px bg-slate-200"></div>
+                <div className="hidden md:block h-10 w-px bg-slate-300"></div>
 
                 <div className="w-full md:w-auto text-center md:text-left">
                   <span className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">
                     Total Kredit
                   </span>
                   <span
-                    className={`font-mono text-xl font-black ${
-                      isBalanced ? "text-emerald-600" : "text-slate-700"
+                    className={`font-mono text-xl font-bold ${
+                      isBalanced ? "text-slate-700" : "text-red-500"
                     }`}
                   >
                     {formatRupiah(totalCredit)}
@@ -336,43 +311,43 @@ export default function GeneralJournalPage() {
                 </div>
               </div>
 
-              {/* Status & Save */}
+              {/* Status & Save Button */}
               <div className="flex flex-col md:flex-row items-center gap-4 w-full xl:w-auto">
-                {/* Status Badge (Mobile visible) */}
-                <div className="md:hidden flex items-center gap-2 mb-2 w-full justify-center">
+                <div
+                  className={`flex items-center gap-3 px-5 py-3 rounded-xl border w-full md:w-auto justify-center ${
+                    isBalanced
+                      ? "bg-emerald-50 border-emerald-100 text-emerald-700"
+                      : "bg-rose-50 border-rose-100 text-rose-700"
+                  }`}
+                >
                   {isBalanced ? (
-                    <span className="text-emerald-600 font-bold flex items-center gap-1 text-sm">
-                      <CheckCircle2 size={16} /> Balance
-                    </span>
+                    <CheckCircle size={24} />
                   ) : (
-                    <span className="text-rose-600 font-bold flex items-center gap-1 text-sm">
-                      <AlertCircle size={16} /> Tidak Balance (
-                      {formatRupiah(diff)})
-                    </span>
+                    <AlertCircle size={24} />
                   )}
-                </div>
-
-                {/* Indikator Selisih Jika Tidak Balance */}
-                {!isBalanced && diff > 0 && (
-                  <div className="hidden md:flex items-center gap-2 text-rose-600 bg-rose-50 px-4 py-2 rounded-lg border border-rose-100 animate-pulse">
-                    <Calculator size={16} />
-                    <span className="text-xs font-bold uppercase">
-                      Selisih: {formatRupiah(diff)}
-                    </span>
+                  <div>
+                    <p className="text-xs font-bold uppercase opacity-80">
+                      Status Jurnal
+                    </p>
+                    <p className="font-bold text-sm">
+                      {isBalanced
+                        ? "BALANCE (SEIMBANG)"
+                        : `SELISIH: ${formatRupiah(diff)}`}
+                    </p>
                   </div>
-                )}
+                </div>
 
                 <button
                   onClick={handleSubmit}
                   disabled={!isBalanced || isSubmitting || totalDebit === 0}
-                  className="w-full md:w-auto bg-slate-900 hover:bg-indigo-600 disabled:bg-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed text-white px-10 py-4 rounded-xl font-bold shadow-xl shadow-slate-200/50 hover:shadow-indigo-200 transition-all transform active:scale-[0.98] flex items-center justify-center gap-3"
+                  className="w-full md:w-auto bg-blue-600 hover:bg-blue-700 disabled:bg-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed text-white px-8 py-3.5 rounded-xl font-bold shadow-lg shadow-blue-100 flex items-center justify-center gap-2 transition-all transform active:scale-95"
                 >
                   {isSubmitting ? (
                     <Loader2 size={20} className="animate-spin" />
                   ) : (
                     <Save size={20} />
                   )}
-                  {isSubmitting ? "Menyimpan..." : "SIMPAN JURNAL"}
+                  {isSubmitting ? "Menyimpan..." : "Simpan Jurnal"}
                 </button>
               </div>
             </div>
