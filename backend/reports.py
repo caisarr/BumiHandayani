@@ -10,19 +10,57 @@ def clean_for_json(df):
     json_str = df.to_json(orient='records', date_format='iso')
     return json.loads(json_str)
 
+# --- HELPER BARU: PAGINATION (SOLUSI LIMIT 1000) ---
+def fetch_all_pagination(query_builder, batch_size=1000):
+    """
+    Mengambil SEMUA data dengan cara memecah request per halaman (Pagination).
+    Ini mem-bypass limit default 1000 baris dari Supabase.
+    """
+    all_records = []
+    start = 0
+    
+    while True:
+        # Range di Supabase bersifat inklusif (0-999 = 1000 item)
+        end = start + batch_size - 1
+        
+        # Eksekusi query dengan range tertentu
+        try:
+            res = query_builder.range(start, end).execute()
+            data = res.data
+        except Exception as e:
+            print(f"Pagination Error at {start}-{end}: {e}")
+            break
+            
+        if not data:
+            break
+            
+        all_records.extend(data)
+        
+        # Jika data yang diterima kurang dari batch_size, berarti ini halaman terakhir
+        if len(data) < batch_size:
+            break
+            
+        start += batch_size
+        
+    return all_records
+
 # --- 1. CORE DATA FETCHING ---
 def get_data_for_worksheet(end_date):
     """Mengambil saldo akhir semua akun per end_date."""
     # 1. Ambil Master Akun
-    accounts = supabase.table("chart_of_accounts").select("*").order("account_code").execute().data
+    # Master akun biasanya < 1000, tapi kita pakai pagination biar aman
+    q_acc = supabase.table("chart_of_accounts").select("*").order("account_code")
+    accounts = fetch_all_pagination(q_acc)
     df_acc = pd.DataFrame(accounts)
     
     # 2. Ambil Transaksi Jurnal (akumulatif sampai end_date)
-    lines_res = supabase.table("journal_lines").select(
+    # [FIX UTAMA] Menggunakan fetch_all_pagination menggantikan .execute() langsung
+    query_lines = supabase.table("journal_lines").select(
         "account_code, debit_amount, credit_amount, journal_entries!inner(transaction_date)"
-    ).lte("journal_entries.transaction_date", end_date).execute()
+    ).lte("journal_entries.transaction_date", end_date)
     
-    df_lines = pd.DataFrame(lines_res.data)
+    lines_data = fetch_all_pagination(query_lines)
+    df_lines = pd.DataFrame(lines_data)
 
     if df_acc.empty: return pd.DataFrame()
 
@@ -62,18 +100,21 @@ def get_data_for_worksheet(end_date):
 
 def get_journal_detail(start_date, end_date):
     """Mengambil detail jurnal."""
-    res = supabase.table("journal_lines").select(
+    # [FIX UTAMA] Menggunakan fetch_all_pagination di sini juga
+    query_journal = supabase.table("journal_lines").select(
         "*, journal_entries!inner(id, transaction_date, invoice_number, description)"
     ).gte("journal_entries.transaction_date", start_date)\
      .lte("journal_entries.transaction_date", end_date)\
      .order("journal_entries(transaction_date)", desc=False)\
      .order("journal_id", desc=False)\
-     .order("id", desc=False).execute()
+     .order("id", desc=False)
+     
+    data_journal = fetch_all_pagination(query_journal)
     
-    if not res.data: return pd.DataFrame()
+    if not data_journal: return pd.DataFrame()
     
     data = []
-    for row in res.data:
+    for row in data_journal:
         inv = row['journal_entries'].get('invoice_number')
         desc_header = row['journal_entries']['description']
         
@@ -97,7 +138,10 @@ def get_journal_detail(start_date, end_date):
     
     df_j = pd.DataFrame(data)
     if not df_j.empty:
-        accs = supabase.table("chart_of_accounts").select("account_code, account_name").execute().data
+        # Ambil nama akun untuk mapping
+        q_acc_names = supabase.table("chart_of_accounts").select("account_code, account_name")
+        accs = fetch_all_pagination(q_acc_names)
+        
         df_acc = pd.DataFrame(accs)
         df_j = pd.merge(df_j, df_acc, on="account_code", how="left")
         df_j.rename(columns={'account_name': 'DESCRIPTION'}, inplace=True)
