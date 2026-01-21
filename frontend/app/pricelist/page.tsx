@@ -1,19 +1,21 @@
 "use client";
 import { useState, useEffect } from "react";
 import { api } from "@/lib/axios";
-import { Printer, ArrowLeft, Loader2 } from "lucide-react";
+import { Printer, ArrowLeft, Loader2, Tag } from "lucide-react";
 import Link from "next/link";
 
-// Helper format Rupiah
+// FORMATTER
 const formatRupiah = (value: number) => {
   return new Intl.NumberFormat("id-ID", {
     style: "currency",
     currency: "IDR",
     minimumFractionDigits: 0,
-  }).format(value);
+    maximumFractionDigits: 0,
+  })
+    .format(value)
+    .replace("Rp", "Rp ");
 };
 
-// Urutan kategori yang diinginkan (Sama seperti halaman Products)
 const CATEGORIES_ORDER = [
   "KARBOHIDRAT",
   "BUMBU",
@@ -33,173 +35,161 @@ export default function PricelistPage() {
 
   useEffect(() => {
     fetchProducts();
-    const now = new Date();
     setLastUpdated(
-      now.toLocaleDateString("id-ID", {
+      new Date().toLocaleDateString("id-ID", {
         day: "numeric",
         month: "long",
         year: "numeric",
-      })
+      }),
     );
   }, []);
 
   const fetchProducts = async () => {
     try {
-      const response = await api.get("/products?limit=1000");
+      const response = await api.get("/products?limit=2000");
       setProducts(response.data);
     } catch (error) {
-      console.error("Gagal mengambil data produk:", error);
+      console.error(error);
     } finally {
       setLoading(false);
     }
   };
 
-  const handlePrint = () => {
-    window.print();
-  };
-
-  // Fungsi untuk memfilter produk berdasarkan kategori
-  const getProductsByCategory = (category: string) => {
-    return products.filter((p) => {
-      const prodCat = p.category || "LAINNYA";
-      return prodCat === category;
-    });
-  };
+  const getProductsByCategory = (cat: string) =>
+    products.filter((p) => (p.category || "LAINNYA") === cat);
 
   return (
-    <div className="min-h-screen bg-white text-slate-900 p-8 font-sans">
-      {/* --- TOMBOL NAVIGASI (HILANG SAAT DI-PRINT) --- */}
-      <div className="print:hidden flex justify-between items-center mb-8 max-w-4xl mx-auto">
+    <div className="min-h-screen bg-slate-100 text-slate-900 p-6 font-sans print:p-0 print:bg-white">
+      {/* TOMBOL NAVIGASI (Print Hidden) */}
+      <div className="print:hidden max-w-[210mm] mx-auto mb-6 flex justify-between items-center">
         <Link
           href="/"
-          className="flex items-center gap-2 text-slate-600 hover:text-blue-600 transition font-medium"
+          className="flex items-center gap-2 text-sm font-medium text-slate-600 hover:text-slate-900"
         >
-          <ArrowLeft size={20} /> Kembali ke Dashboard
+          <ArrowLeft size={16} /> Dashboard
         </Link>
-
         <button
-          onClick={handlePrint}
-          className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2.5 rounded-xl font-bold flex items-center gap-2 shadow-lg shadow-blue-200 transition"
+          onClick={() => window.print()}
+          className="bg-slate-800 text-white px-4 py-2 rounded-lg text-sm font-bold flex items-center gap-2 shadow hover:bg-black transition"
         >
-          <Printer size={20} /> Cetak Pricelist
+          <Printer size={16} /> Cetak (Compact)
         </button>
       </div>
 
-      {/* --- KONTEN PRICELIST (KERTAS A4) --- */}
-      <div className="max-w-[210mm] mx-auto bg-white print:w-full print:max-w-none">
-        {/* HEADER KOP */}
-        <div className="text-center border-b-4 border-double border-slate-800 pb-4 mb-8">
-          <h1 className="text-3xl font-black tracking-wider uppercase mb-1">
-            KOPERASI TRISAKTI BHAKTI NUSANTARA
-          </h1>
-          <h2 className="text-xl font-bold text-slate-600 uppercase">
-            Daftar Harga Barang
-          </h2>
-          <p className="text-sm text-slate-500 mt-2 italic">
-            Per Tanggal: {lastUpdated}
-          </p>
+      {/* KERTAS A4 (Compact Style) */}
+      <div className="max-w-[210mm] mx-auto bg-white shadow-xl min-h-[297mm] p-8 print:shadow-none print:w-full print:max-w-none print:p-0">
+        {/* HEADER SIMPLE & PADAT */}
+        <div className="border-b-2 border-slate-800 pb-3 mb-5 flex justify-between items-end">
+          <div>
+            <h1 className="text-2xl font-serif font-black uppercase tracking-wide text-slate-900">
+              Koperasi Trisakti
+            </h1>
+            <p className="text-xs font-bold tracking-[0.2em] text-slate-500 uppercase mt-1">
+              Bhakti Nusantara
+            </p>
+          </div>
+          <div className="text-right">
+            <h2 className="text-lg font-bold text-slate-800 uppercase flex items-center justify-end gap-2">
+              Daftar Harga
+            </h2>
+            <p className="text-[10px] text-slate-500">
+              Per:{" "}
+              <span className="font-mono font-bold text-slate-700">
+                {lastUpdated}
+              </span>
+            </p>
+          </div>
         </div>
 
+        {/* CONTENT */}
         {loading ? (
-          <div className="flex justify-center py-20">
-            <Loader2 className="animate-spin text-slate-400" size={40} />
+          <div className="flex justify-center py-10">
+            <Loader2 className="animate-spin text-slate-300" size={32} />
+          </div>
+        ) : products.length === 0 ? (
+          <div className="text-center py-8 text-xs text-slate-400 italic border border-dashed rounded">
+            Data kosong.
           </div>
         ) : (
-          <div className="space-y-8">
-            {products.length === 0 ? (
-              <div className="text-center py-8 text-slate-400 italic border border-dashed rounded-lg">
-                Tidak ada data produk.
-              </div>
-            ) : (
-              // ITERASI SETIAP KATEGORI
-              CATEGORIES_ORDER.map((category) => {
-                const categoryItems = getProductsByCategory(category);
+          <div className="space-y-5">
+            {CATEGORIES_ORDER.map((category) => {
+              const items = getProductsByCategory(category);
+              if (items.length === 0) return null;
 
-                // Jika kategori ini tidak punya barang, jangan ditampilkan
-                if (categoryItems.length === 0) return null;
-
-                return (
-                  <div key={category} className="break-inside-avoid">
-                    {/* JUDUL KATEGORI */}
-                    <div className="flex items-center gap-4 mb-3">
-                      <h3 className="text-lg font-bold bg-slate-800 text-white px-4 py-1 rounded-r-lg uppercase tracking-wider print:bg-slate-200 print:text-black print:border-l-4 print:border-black">
-                        {category}
-                      </h3>
-                      <div className="h-px bg-slate-200 flex-grow print:hidden"></div>
-                    </div>
-
-                    {/* TABEL PER KATEGORI */}
-                    <div className="relative overflow-hidden rounded-lg border border-slate-200 mb-6">
-                      <table className="w-full text-left text-sm">
-                        <thead>
-                          <tr className="bg-slate-100 border-b-2 border-slate-300 text-slate-700 uppercase tracking-wide text-xs">
-                            <th className="py-2 px-3 font-bold border-r border-slate-200 w-10 text-center">
-                              No
-                            </th>
-                            <th className="py-2 px-3 font-bold border-r border-slate-200">
-                              Nama Barang
-                            </th>
-                            <th className="py-2 px-3 font-bold border-r border-slate-200 text-center w-20">
-                              Satuan
-                            </th>
-                            <th className="py-2 px-3 font-bold text-right w-32">
-                              Harga
-                            </th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-slate-200">
-                          {categoryItems.map((item, index) => (
-                            <tr
-                              key={item.id}
-                              className="hover:bg-slate-50 print:hover:bg-transparent"
-                            >
-                              <td className="py-1.5 px-3 border-r border-slate-100 text-center text-slate-500 text-xs">
-                                {index + 1}
-                              </td>
-                              <td className="py-1.5 px-3 border-r border-slate-100 font-bold text-slate-800">
-                                {item.name}
-                              </td>
-                              <td className="py-1.5 px-3 border-r border-slate-100 text-center text-slate-600 text-xs uppercase">
-                                {item.unit}
-                              </td>
-                              <td className="py-1.5 px-3 text-right font-mono font-bold text-slate-900 bg-slate-50/50">
-                                {formatRupiah(item.price)}
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
+              return (
+                <div key={category} className="break-inside-avoid">
+                  {/* JUDUL KATEGORI KECIL TAPI TEGAS */}
+                  <div className="flex items-center gap-2 mb-1.5 border-b border-slate-200 pb-1">
+                    <span className="bg-slate-800 text-white text-[10px] font-bold px-2 py-0.5 rounded uppercase tracking-wider print:bg-slate-200 print:text-black">
+                      {category}
+                    </span>
                   </div>
-                );
-              })
-            )}
+
+                  {/* TABEL RAPAT (DENSE) */}
+                  <table className="w-full text-left border-collapse">
+                    <thead>
+                      <tr className="text-[10px] uppercase text-slate-500 tracking-wider border-b border-slate-300">
+                        <th className="py-1 px-1 w-8 text-center font-bold">
+                          No
+                        </th>
+                        <th className="py-1 px-1 font-bold">Nama Barang</th>
+                        <th className="py-1 px-1 w-16 text-center font-bold">
+                          Unit
+                        </th>
+                        <th className="py-1 px-1 w-24 text-right font-bold">
+                          Harga
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody className="text-sm text-slate-800">
+                      {items.map((item, idx) => (
+                        <tr
+                          key={item.id}
+                          className="border-b border-slate-50 hover:bg-slate-50 print:border-slate-200"
+                        >
+                          <td className="py-1 px-1 text-center text-slate-400 font-mono text-[10px]">
+                            {idx + 1}
+                          </td>
+                          <td className="py-1 px-1 font-semibold">
+                            {item.name}
+                          </td>
+                          <td className="py-1 px-1 text-center text-[10px] uppercase text-slate-500">
+                            {item.unit}
+                          </td>
+                          {/* Angka Rata Kanan & Font Mono */}
+                          <td className="py-1 px-1 text-right font-mono font-bold tabular-nums">
+                            {formatRupiah(item.price)}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              );
+            })}
           </div>
         )}
 
-        {/* FOOTER CATATAN */}
-        <div className="mt-8 pt-4 border-t border-slate-300 text-xs text-slate-500 text-center italic print:fixed print:bottom-4 print:left-0 print:w-full print:bg-white">
-          <p></p>
+        {/* FOOTER MINI */}
+        <div className="mt-8 border-t border-slate-300 pt-2 text-center text-[10px] text-slate-400 print:fixed print:bottom-2 print:left-0 print:w-full">
+          <p>
+            Dicetak otomatis dari sistem. Harga dapat berubah sewaktu-waktu.
+          </p>
         </div>
       </div>
 
-      {/* CSS KHUSUS PRINT */}
       <style jsx global>{`
         @media print {
           @page {
+            size: A4;
             margin: 10mm;
-            size: auto;
           }
           body {
             background: white;
-            color: black;
+            -webkit-print-color-adjust: exact;
           }
           .print\\:hidden {
             display: none !important;
-          }
-          /* Mencegah tabel terpotong jelek saat pindah halaman */
-          .break-inside-avoid {
-            page-break-inside: avoid;
           }
         }
       `}</style>
