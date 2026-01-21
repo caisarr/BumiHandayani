@@ -309,27 +309,42 @@ def get_invoices(
 def create_invoice(invoice: InvoiceCreateSchema):
     try:
         total_amount = 0
-        total_profit = 0  # <--- Variabel Penampung Profit
+        total_profit = 0
         
+        # Penampung data item untuk di-insert sekaligus
+        items_data = []
+
         # 1. Validasi & Hitung
         for item in invoice.items:
             # Ambil data produk termasuk COST_PRICE (Modal)
-            prod = supabase.table("products").select("id, price, cost_price").eq("id", item.product_id).single().execute()
+            prod = supabase.table("products").select("id, name, unit, price, cost_price").eq("id", item.product_id).single().execute()
             
             if not prod.data: 
                 raise HTTPException(400, f"Produk ID {item.product_id} tidak ditemukan")
             
             p_data = prod.data
-            # Ambil modal, jika kosong anggap 0
+            # Ambil modal saat ini (SNAPSHOT MODAL)
             current_cost = p_data.get('cost_price', 0) or 0 
             
             # Hitung Total Penjualan
             line_total = item.quantity * item.price
             total_amount += line_total
             
-            # Hitung Profit: (Harga Jual - Modal) * Qty
+            # Hitung Profit Menggunakan Modal Saat Ini
             line_profit = (item.price - current_cost) * item.quantity
-            total_profit += line_profit  # <--- Akumulasi Profit
+            total_profit += line_profit
+
+            # Persiapkan data item dengan MENYIMPAN HISTORY MODAL
+            items_data.append({
+                "invoice_id": 0, # Nanti diupdate setelah dapat ID Invoice
+                "product_id": item.product_id,
+                "product_name_snapshot": p_data['name'],
+                "product_unit_snapshot": p_data['unit'],
+                "quantity": item.quantity,
+                "price": item.price,        # History Harga Jual (Sudah ada)
+                "cost_at_time": current_cost, # <--- [BARU] History Modal Disimpan Disini
+                "subtotal": line_total
+            })
 
         # 2. Insert Header Invoice (Simpan total_profit ke DB)
         invoice_data = {
@@ -337,7 +352,7 @@ def create_invoice(invoice: InvoiceCreateSchema):
             "invoice_number": invoice.invoice_number,
             "transaction_date": invoice.transaction_date,
             "total_amount": total_amount,
-            "total_profit": total_profit, # <--- SIMPAN DI SINI
+            "total_profit": total_profit, # <--- SIMPAN PROFIT
             "status": "Unpaid",
             "issuer_name": invoice.issuer_name,
             "issuer_address": invoice.issuer_address,
@@ -349,19 +364,9 @@ def create_invoice(invoice: InvoiceCreateSchema):
             raise HTTPException(500, "Gagal membuat invoice header")
         invoice_id = res_inv.data[0]['id']
 
-        # 3. Insert Items (Tidak berubah)
-        items_data = []
-        for item in invoice.items:
-            p_detail = supabase.table("products").select("name, unit").eq("id", item.product_id).single().execute().data
-            items_data.append({
-                "invoice_id": invoice_id,
-                "product_id": item.product_id,
-                "product_name_snapshot": p_detail['name'],
-                "product_unit_snapshot": p_detail['unit'],
-                "quantity": item.quantity,
-                "price": item.price,
-                "subtotal": item.quantity * item.price
-            })
+        # 3. Insert Items (Update invoice_id lalu insert)
+        for i in items_data:
+            i["invoice_id"] = invoice_id
             
         supabase.table("invoice_items").insert(items_data).execute()
 
@@ -378,6 +383,7 @@ def get_invoice_detail(id: int):
         
         # PERBAIKAN DI SINI:
         # Tambahkan 'category' di dalam products(...) agar frontend bisa grouping
+        # cost_at_time akan otomatis terambil jika ada di tabel (select *)
         items = supabase.table("invoice_items").select("*, products(name, unit, category)").eq("invoice_id", id).execute()
         
         return {"header": header.data, "items": items.data}
@@ -391,55 +397,59 @@ def update_invoice(invoice_id: int, payload: InvoiceCreateSchema):
         old_items = supabase.table("invoice_items").select("*").eq("invoice_id", invoice_id).execute().data
         if not old_items: raise HTTPException(404, "Invoice tidak ditemukan")
 
-        # [DIHAPUS] Bagian Revert Stock Lama
-        # [DIHAPUS] Bagian Hapus Jurnal Lama
-
-        # 2. Reset Items (Hanya hapus item agar bisa diganti yang baru)
+        # 2. Hapus Items Lama
         supabase.table("invoice_items").delete().eq("invoice_id", invoice_id).execute()
 
-        # 3. Insert Item Baru (TANPA update stok & TANPA hitung COGS)
+        # 3. Hitung Ulang
         total_sales = 0
+        total_profit = 0
         items_payload = []
         
         for item in payload.items:
-            # Ambil info produk untuk snapshot nama & unit
-            prod = supabase.table("products").select("name, unit").eq("id", item.product_id).single().execute().data
-            if not prod: continue
+            prod = supabase.table("products").select("name, unit, cost_price").eq("id", item.product_id).single().execute()
+            
+            if not prod.data: continue
+            p_data = prod.data
+            
+            # Ambil modal saat ini
+            current_cost = p_data.get('cost_price', 0) or 0
             
             qty = item.quantity
-            subtotal = qty * item.price
+            price = item.price
+            subtotal = qty * price
+            
             total_sales += subtotal
             
-            # Siapkan data item
+            # Hitung Profit: (Harga Jual - Modal Snapshot) * Qty
+            line_profit = (price - current_cost) * qty
+            total_profit += line_profit
+            
             items_payload.append({
                 "invoice_id": invoice_id,
                 "product_id": item.product_id,
-                "product_name_snapshot": prod['name'],
-                "product_unit_snapshot": prod['unit'],
+                "product_name_snapshot": p_data['name'],
+                "product_unit_snapshot": p_data['unit'],
                 "quantity": qty,
-                "price": item.price,
+                "price": price,
+                "cost_at_time": current_cost, # <--- [PENTING] Simpan Modal Baru
                 "subtotal": subtotal
             })
 
-        # Simpan item baru
         if items_payload:
             supabase.table("invoice_items").insert(items_payload).execute()
 
-        # 4. Update Header Invoice (Total & Info Kontak)
-        # Status dikembalikan ke Unpaid atau dibiarkan? 
-        # Biasanya jika direvisi nominalnya, status perlu dicek, tapi aman diset default Unpaid/sesuai input.
+        # 4. Update Header
         supabase.table("invoices").update({
             "contact_id": payload.contact_id,
             "transaction_date": payload.transaction_date,
             "total_amount": total_sales,
+            "total_profit": total_profit, # <--- Update Profit Header
             "issuer_name": payload.issuer_name,
             "issuer_address": payload.issuer_address,
             "issuer_phone": payload.issuer_phone
         }).eq("id", invoice_id).execute()
 
-        # [DIHAPUS] Bagian Jurnal Baru (Journal Entries & Lines)
-
-        return {"status": "success", "message": "Revisi berhasil disimpan (Tanpa Jurnal)."}
+        return {"status": "success", "message": "Revisi berhasil, history modal diperbarui."}
         
     except Exception as e:
         logger.error(f"Update Error: {e}")
@@ -623,10 +633,6 @@ def adjust_inventory(payload: StockOpnameSchema):
         supabase.table("inventory_movements").insert(mv_data).execute()
 
         # 5. Buat Jurnal Otomatis
-        # KETERANGAN:
-        # Jika Selisih MINUS (Barang Hilang) -> Debit: Beban (5-9000), Kredit: Persediaan (1-1900)
-        # Jika Selisih PLUS (Barang Ketemu) -> Debit: Persediaan (1-1900), Kredit: Beban (5-9000) [Pengurang Beban]
-        
         entry_type = "SHRINKAGE" if diff < 0 else "OVERAGE"
         desc = f"Opname: {prod.data['name']} ({diff} {prod.data['unit']}) - {payload.description}"
         
@@ -692,16 +698,10 @@ def get_dashboard_stats():
 @app.get("/reports/view")
 def view_reports(start_date: str, end_date: str):
     try:
-        # Panggil fungsi generate laporan
-        # Fungsi ini sekarang sudah mengembalikan data JSON (List) yang bersih
         data = reports.generate_financial_reports(start_date, end_date)
-        
-        # PENTING: Jangan ada logika .fillna() atau manipulasi data di sini.
-        # Langsung return saja hasilnya.
         return data
         
     except Exception as e:
-        # Log error untuk debugging
         print(f"Error Generating Report: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
@@ -709,7 +709,6 @@ def view_reports(start_date: str, end_date: str):
 def get_stock_card(product_id: int, start_date: str, end_date: str):
     try:
         # 1. Ambil Saldo Awal (Total Quantity sebelum start_date)
-        # Note: Ini query sederhana. Jika data besar, perlu optimasi snapshot bulanan.
         prev_movements = supabase.table("inventory_movements")\
             .select("quantity")\
             .eq("product_id", product_id)\
@@ -744,7 +743,6 @@ def get_stock_card(product_id: int, start_date: str, end_date: str):
         
         for m in movements.data:
             qty = m['quantity']
-            # Jika qty positif = Masuk/IN, Negatif = Keluar/OUT
             qty_in = qty if qty > 0 else 0
             qty_out = abs(qty) if qty < 0 else 0
             
@@ -816,8 +814,6 @@ def get_ledger(account_code: str, start_date: str, end_date: str):
 @app.get("/journal")
 def get_journal_list(start_date: str, end_date: str):
     try:
-        # GANTI "desc=True" MENJADI "desc=False" agar urut dari tanggal awal
-        # Tambahkan .order("id", desc=False) agar transaksi di hari yg sama tetap urut sesuai input
         res = supabase.table("journal_entries")\
             .select("*, journal_lines(*)")\
             .gte("transaction_date", start_date)\
@@ -848,3 +844,81 @@ def get_trial_balance(end_date: str):
             
         return sorted([{"account_code": ac, "account_name": coa.get(ac, "Unknown"), "balance": bal} for ac, bal in accounts.items()], key=lambda x: x['account_code'])
     except Exception as e: raise HTTPException(500, str(e))
+
+# --- ENDPOINT MAINTENANCE: KUNCI HARGA MODAL ---
+@app.post("/maintenance/lock-history-prices")
+def lock_history_prices():
+    """
+    Script ini akan mengisi kolom 'cost_at_time' pada invoice lama (history)
+    menggunakan harga modal produk SAAT INI (sebagai estimasi terbaik),
+    lalu menghitung ulang profit invoice berdasarkan history tersebut.
+    """
+    try:
+        # 1. Load semua harga modal produk saat ini (sebagai master)
+        all_products = supabase.table("products").select("id, cost_price").execute().data
+        product_cost_map = {p['id']: (p.get('cost_price') or 0) for p in all_products}
+
+        # 2. Proses Invoice secara bertahap (Batching)
+        processed_count = 0
+        start = 0
+        
+        while True:
+            # Ambil Batch Invoice (100 per kali)
+            inv_res = supabase.table("invoices").select("id").range(start, start + 99).execute()
+            invoices = inv_res.data
+            if not invoices: break
+            
+            for inv in invoices:
+                inv_id = inv['id']
+                # Ambil item detail
+                items_res = supabase.table("invoice_items").select("*").eq("invoice_id", inv_id).execute()
+                items = items_res.data
+                
+                new_total_profit = 0
+                new_total_amount = 0 # Hitung ulang amount juga untuk memastikan
+                
+                if items:
+                    for item in items:
+                        # Logic: Pastikan cost_at_time ada isinya
+                        current_cost = item.get('cost_at_time')
+                        
+                        # Jika 0 atau None, kita isi dengan harga master saat ini
+                        if not current_cost:
+                            pid = item['product_id']
+                            current_cost = product_cost_map.get(pid, 0)
+                            
+                            # Update ke database item agar tersimpan permanen
+                            supabase.table("invoice_items").update({
+                                "cost_at_time": current_cost
+                            }).eq("id", item['id']).execute()
+                        
+                        # Hitung Profit Item
+                        qty = item['quantity']
+                        price = item['price']
+                        
+                        subtotal = qty * price
+                        profit = (price - current_cost) * qty
+                        
+                        new_total_amount += subtotal
+                        new_total_profit += profit
+                
+                # Update Header Invoice dengan Profit yang sudah dikunci
+                supabase.table("invoices").update({
+                    "total_amount": new_total_amount,
+                    "total_profit": new_total_profit
+                }).eq("id", inv_id).execute()
+                
+                processed_count += 1
+            
+            if len(invoices) < 100: break
+            start += 100
+
+        return {
+            "status": "success", 
+            "processed_invoices": processed_count,
+            "message": "Berhasil mengunci harga modal history & update profit."
+        }
+        
+    except Exception as e:
+        logger.error(f"Maintenance Error: {e}")
+        raise HTTPException(500, str(e))
