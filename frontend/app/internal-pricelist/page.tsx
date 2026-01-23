@@ -201,20 +201,7 @@ export default function InternalPricelistPage() {
           </div>
         )}
 
-        {/* LEGEND / KETERANGAN */}
-        <div className="mt-8 flex gap-6 text-[10px] uppercase font-bold text-slate-500 print:fixed print:bottom-4 print:left-8">
-          <span className="flex items-center gap-1">
-            <span className="w-3 h-3 bg-red-100 border border-red-300"></span>{" "}
-            Margin Negatif (Rugi)
-          </span>
-          <span className="flex items-center gap-1">
-            <span className="w-3 h-3 text-orange-500">●</span> Margin {"<"} 10%
-            (Tipis)
-          </span>
-          <span className="flex items-center gap-1">
-            <span className="w-3 h-3 text-blue-600">●</span> Margin Sehat
-          </span>
-        </div>
+        {/* BAGIAN KETERANGAN (LEGEND) SUDAH DIHAPUS DI SINI */}
       </div>
 
       <style jsx global>{`

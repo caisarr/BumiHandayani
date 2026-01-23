@@ -83,12 +83,15 @@ export default function InvoiceViewPage({
   const { header, items } = data;
 
   // Group items by category
-  const groupedItems = items.reduce((acc, item) => {
-    const category = item.products?.category || "LAINNYA";
-    if (!acc[category]) acc[category] = [];
-    acc[category].push(item);
-    return acc;
-  }, {} as Record<string, typeof items>);
+  const groupedItems = items.reduce(
+    (acc, item) => {
+      const category = item.products?.category || "LAINNYA";
+      if (!acc[category]) acc[category] = [];
+      acc[category].push(item);
+      return acc;
+    },
+    {} as Record<string, typeof items>,
+  );
 
   return (
     <div className="min-h-screen bg-slate-100 font-sans text-slate-800 print:bg-white print:text-black">
@@ -290,7 +293,7 @@ export default function InvoiceViewPage({
 
             {/* FOOTER */}
             <div className="mt-16 flex justify-between items-end break-inside-avoid">
-              <div className="w-[60%]">
+              <div className="w-[40%]">
                 <p className="text-xs font-bold text-slate-500 uppercase mb-2">
                   Catatan:
                 </p>
@@ -300,12 +303,25 @@ export default function InvoiceViewPage({
                   Administrasi Bank. PELUNASAN MAKSIMAL H+2 SETELAH PENGIRIMAN
                 </div>
               </div>
-              <div className="text-center min-w-[150px]">
-                <p className="text-xs text-slate-500 mb-16">Tanda Terima,</p>
-                <div className="border-b border-slate-800 pb-1">
-                  <p className="text-sm font-bold text-slate-900">
-                    Kepala Dapur
-                  </p>
+
+              {/* TANDA TANGAN */}
+              <div className="flex gap-12">
+                {/* Tanda Tangan Koperasi */}
+                <div className="text-center min-w-[150px]">
+                  <p className="text-xs text-slate-500 mb-16">Hormat Kami,</p>
+                  <div className="border-b border-slate-800 pb-1">
+                    <p className="text-sm font-bold text-slate-900">Koperasi</p>
+                  </div>
+                </div>
+
+                {/* Tanda Tangan Penerima */}
+                <div className="text-center min-w-[150px]">
+                  <p className="text-xs text-slate-500 mb-16">Tanda Terima,</p>
+                  <div className="border-b border-slate-800 pb-1">
+                    <p className="text-sm font-bold text-slate-900">
+                      Kepala Dapur
+                    </p>
+                  </div>
                 </div>
               </div>
             </div>
