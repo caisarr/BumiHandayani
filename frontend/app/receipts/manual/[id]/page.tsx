@@ -163,7 +163,7 @@ export default function ManualReceiptPrintPage({
               <div className="border-b border-slate-900 w-full mx-auto"></div>
               {/* MENAMPILKAN NAMA PENERIMA DARI DATABASE */}
               <p className="text-xs font-bold text-slate-900 mt-1 uppercase">
-                {data.recipient_name || "Admin Keuangan"}
+                {data.recipient_name || "Yayasan"}
               </p>
             </div>
           </div>

@@ -150,7 +150,7 @@ export default function CreateManualReceiptPage() {
           {/* INPUT PENERIMA BARU */}
           <div>
             <label className="block text-sm font-bold text-slate-700 mb-2">
-              Nama Penerima (Admin/Kasir)
+              Nama Yayasan Penerima
             </label>
             <div className="relative">
               <User
