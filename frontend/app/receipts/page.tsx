@@ -9,31 +9,16 @@ import {
   Calendar,
   ArrowUpRight,
   ChevronDown,
-  ChevronRight,
   Store,
   Loader2,
+  Plus,
+  Trash2,
+  FileText,
 } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 
-// --- Tipe Data ---
-type Invoice = {
-  id: number;
-  invoice_number: string;
-  transaction_date: string;
-  total_amount: number;
-  status: string;
-  contacts: {
-    name: string;
-  } | null;
-};
-
-type GroupedReceipts = {
-  contactName: string;
-  invoices: Invoice[];
-  isExpanded: boolean;
-};
-
-// --- Format Rupiah Helper ---
+// Format Rupiah Helper
 const formatRupiah = (value: number) => {
   return new Intl.NumberFormat("id-ID", {
     style: "currency",
@@ -43,246 +28,315 @@ const formatRupiah = (value: number) => {
 };
 
 export default function ReceiptsPage() {
-  const [invoices, setInvoices] = useState<Invoice[]>([]);
+  const router = useRouter();
+  const [activeTab, setActiveTab] = useState<"auto" | "manual">("auto");
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
 
-  // State untuk menyimpan status expanded/collapsed tiap grup
-  // Kita simpan nama dapur yang sedang terbuka di sini
+  // Data State
+  const [invoices, setInvoices] = useState<any[]>([]); // Data Otomatis
+  const [manualReceipts, setManualReceipts] = useState<any[]>([]); // Data Manual
+
   const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>(
     {},
   );
 
   useEffect(() => {
-    fetchInvoices();
-  }, []);
+    fetchData();
+  }, [activeTab]);
 
-  const fetchInvoices = async () => {
+  const fetchData = async () => {
+    setLoading(true);
     try {
-      // Ambil data banyak sekaligus agar grouping efektif di client-side
-      const res = await api.get("/invoices", {
-        params: { limit: 2000 },
-      });
-      setInvoices(res.data);
+      if (activeTab === "auto") {
+        const res = await api.get("/invoices", { params: { limit: 2000 } });
+        setInvoices(res.data);
+      } else {
+        const res = await api.get("/manual-receipts");
+        setManualReceipts(res.data);
+      }
     } catch (err) {
       console.error(err);
-      alert("Gagal memuat data invoice.");
     } finally {
       setLoading(false);
     }
   };
 
-  // --- LOGIKA UTAMA: Filter & Grouping ---
-  const groupedData = useMemo(() => {
-    // 1. Filter Data Berdasarkan Search
+  const handleDeleteManual = async (id: number) => {
+    if (!confirm("Hapus kuitansi manual ini?")) return;
+    try {
+      await api.delete(`/manual-receipts/${id}`);
+      fetchData(); // Refresh
+    } catch (err) {
+      alert("Gagal menghapus.");
+    }
+  };
+
+  // --- LOGIC GROUPING (KHUSUS AUTO) ---
+  const groupedAutoData = useMemo(() => {
     const query = search.toLowerCase();
     const filtered = invoices.filter((item) => {
-      const invoiceNo = item.invoice_number.toLowerCase();
-      const contactName = item.contacts?.name.toLowerCase() || "";
-      return invoiceNo.includes(query) || contactName.includes(query);
+      const no = item.invoice_number.toLowerCase();
+      const name = item.contacts?.name.toLowerCase() || "";
+      return no.includes(query) || name.includes(query);
     });
 
-    // 2. Grouping Berdasarkan Nama Kontak (Dapur)
-    const groups: Record<string, Invoice[]> = {};
-
+    const groups: Record<string, any[]> = {};
     filtered.forEach((inv) => {
-      const name = inv.contacts?.name || "Pelanggan Umum / Tanpa Nama";
-      if (!groups[name]) {
-        groups[name] = [];
-      }
+      const name = inv.contacts?.name || "Umum";
+      if (!groups[name]) groups[name] = [];
       groups[name].push(inv);
     });
 
-    // 3. Convert ke Array & Sort
     return Object.keys(groups)
-      .sort() // Urutkan abjad nama dapur
+      .sort()
       .map((name) => ({
         contactName: name,
         invoices: groups[name],
         totalGroupAmount: groups[name].reduce(
-          (sum, inv) => sum + inv.total_amount,
+          (sum: number, inv: any) => sum + inv.total_amount,
           0,
         ),
       }));
   }, [invoices, search]);
 
-  // Handler untuk Toggle Accordion Group
-  const toggleGroup = (name: string) => {
-    setExpandedGroups((prev) => ({
-      ...prev,
-      [name]: !prev[name], // Toggle status (jika true jadi false, dst)
-    }));
-  };
-
-  // Set default expanded saat pencarian aktif agar hasil langsung terlihat
-  useEffect(() => {
-    if (search) {
-      const newExpandedState: Record<string, boolean> = {};
-      groupedData.forEach((g) => (newExpandedState[g.contactName] = true));
-      setExpandedGroups(newExpandedState);
-    }
-  }, [search, groupedData.length]);
+  // --- LOGIC FILTER (KHUSUS MANUAL) ---
+  const filteredManualData = manualReceipts.filter((item) => {
+    const query = search.toLowerCase();
+    return (
+      item.receipt_number.toLowerCase().includes(query) ||
+      item.received_from.toLowerCase().includes(query) ||
+      item.description.toLowerCase().includes(query)
+    );
+  });
 
   return (
     <div className="min-h-screen bg-slate-50 p-4 md:p-8 font-sans text-slate-900">
       <div className="max-w-6xl mx-auto space-y-6">
-        {/* HEADER PAGE */}
-        <div>
-          <h1 className="text-2xl font-bold text-slate-800 flex items-center gap-2">
-            <FileCheck className="text-emerald-600" />
-            Cetak Kuitansi & Bukti Lunas
-          </h1>
-          <p className="text-slate-500 text-sm mt-1">
-            Cari dan cetak bukti pembayaran resmi, dikelompokkan per Dapur.
-          </p>
+        {/* HEADER */}
+        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+          <div>
+            <h1 className="text-2xl font-bold text-slate-800 flex items-center gap-2">
+              <FileCheck className="text-emerald-600" />
+              Daftar Kuitansi
+            </h1>
+            <p className="text-slate-500 text-sm mt-1">
+              Kelola bukti pembayaran (Invoice & Manual).
+            </p>
+          </div>
+
+          {/* TOMBOL BUAT MANUAL */}
+          <Link
+            href="/receipts/create"
+            className="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg font-bold text-sm flex items-center gap-2 shadow-lg transition-all"
+          >
+            <Plus size={18} /> Buat Kuitansi Manual
+          </Link>
         </div>
 
-        {/* SEARCH BAR */}
-        <div className="bg-white p-4 rounded-xl shadow-sm border border-slate-200 sticky top-4 z-20">
-          <div className="relative w-full">
-            <Search
-              className="absolute left-3 top-2.5 text-slate-400"
-              size={18}
-            />
-            <input
-              type="text"
-              placeholder="Cari Nama Dapur atau Nomor Invoice..."
-              className="w-full pl-10 pr-4 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent transition-all"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-            />
+        {/* TABS & SEARCH */}
+        <div className="bg-white p-2 rounded-xl shadow-sm border border-slate-200 sticky top-4 z-20">
+          <div className="flex flex-col md:flex-row gap-3">
+            {/* Tab Switcher */}
+            <div className="bg-slate-100 p-1 rounded-lg flex shrink-0">
+              <button
+                onClick={() => setActiveTab("auto")}
+                className={`px-4 py-2 rounded-md text-sm font-bold transition-all ${
+                  activeTab === "auto"
+                    ? "bg-white text-emerald-600 shadow-sm"
+                    : "text-slate-500 hover:text-slate-700"
+                }`}
+              >
+                Otomatis (Invoice)
+              </button>
+              <button
+                onClick={() => setActiveTab("manual")}
+                className={`px-4 py-2 rounded-md text-sm font-bold transition-all ${
+                  activeTab === "manual"
+                    ? "bg-white text-blue-600 shadow-sm"
+                    : "text-slate-500 hover:text-slate-700"
+                }`}
+              >
+                Manual
+              </button>
+            </div>
+
+            {/* Search */}
+            <div className="relative flex-1">
+              <Search
+                className="absolute left-3 top-2.5 text-slate-400"
+                size={18}
+              />
+              <input
+                type="text"
+                placeholder={
+                  activeTab === "auto"
+                    ? "Cari Dapur / Invoice..."
+                    : "Cari No Kuitansi / Nama..."
+                }
+                className="w-full pl-10 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:outline-none transition-all"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+              />
+            </div>
           </div>
         </div>
 
-        {/* CONTENT LIST */}
-        <div className="space-y-4">
-          {loading ? (
-            <div className="flex flex-col items-center justify-center py-20 text-slate-400">
-              <Loader2 className="animate-spin mb-2" size={32} />
-              <p>Memuat Data...</p>
-            </div>
-          ) : groupedData.length === 0 ? (
-            <div className="p-12 text-center text-slate-400 bg-white rounded-xl border border-slate-200">
-              Tidak ada data invoice ditemukan.
-            </div>
-          ) : (
-            groupedData.map((group) => {
-              // Cek apakah grup ini sedang dibuka atau ditutup
-              // Default tertutup (false) kecuali ada pencarian
-              const isOpen = expandedGroups[group.contactName] ?? false;
-
-              return (
-                <div
-                  key={group.contactName}
-                  className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden transition-all"
-                >
-                  {/* HEADER GROUP (ACCORDION) */}
-                  <div
-                    onClick={() => toggleGroup(group.contactName)}
-                    className="p-4 flex items-center justify-between cursor-pointer hover:bg-slate-50 select-none"
-                  >
-                    <div className="flex items-center gap-3">
+        {/* CONTENT AREA */}
+        {loading ? (
+          <div className="flex justify-center py-20 text-slate-400">
+            <Loader2 className="animate-spin" size={32} />
+          </div>
+        ) : (
+          <>
+            {/* --- VIEW 1: OTOMATIS (GROUPED) --- */}
+            {activeTab === "auto" && (
+              <div className="space-y-4">
+                {groupedAutoData.map((group) => {
+                  const isOpen = expandedGroups[group.contactName] || !!search;
+                  return (
+                    <div
+                      key={group.contactName}
+                      className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden"
+                    >
                       <div
-                        className={`text-slate-400 transition-transform duration-200 ${isOpen ? "rotate-180" : ""}`}
+                        onClick={() =>
+                          setExpandedGroups((prev) => ({
+                            ...prev,
+                            [group.contactName]: !prev[group.contactName],
+                          }))
+                        }
+                        className="p-4 flex items-center justify-between cursor-pointer hover:bg-slate-50"
                       >
-                        <ChevronDown size={20} />
+                        <div className="flex items-center gap-3">
+                          <ChevronDown
+                            size={20}
+                            className={`text-slate-400 transition-transform ${isOpen ? "rotate-180" : ""}`}
+                          />
+                          <div className="p-2 bg-emerald-50 text-emerald-600 rounded-lg">
+                            <Store size={20} />
+                          </div>
+                          <div>
+                            <h3 className="font-bold text-slate-800">
+                              {group.contactName}
+                            </h3>
+                            <p className="text-xs text-slate-500">
+                              {group.invoices.length} Transaksi
+                            </p>
+                          </div>
+                        </div>
+                        <div className="text-right hidden md:block">
+                          <p className="text-[10px] uppercase font-bold text-slate-400">
+                            Total
+                          </p>
+                          <p className="font-bold text-slate-800">
+                            {formatRupiah(group.totalGroupAmount)}
+                          </p>
+                        </div>
                       </div>
-                      <div className="p-2 bg-blue-50 text-blue-600 rounded-lg">
-                        <Store size={20} />
-                      </div>
-                      <div>
-                        <h3 className="font-bold text-lg text-slate-800">
-                          {group.contactName}
-                        </h3>
-                        <p className="text-xs text-slate-500 font-medium">
-                          {group.invoices.length} Transaksi
-                        </p>
-                      </div>
-                    </div>
 
-                    <div className="text-right hidden md:block">
-                      <p className="text-[10px] uppercase font-bold text-slate-400">
-                        Total Nominal
-                      </p>
-                      <p className="font-bold text-slate-800 text-lg">
-                        {formatRupiah(group.totalGroupAmount)}
-                      </p>
+                      {isOpen && (
+                        <div className="border-t border-slate-100">
+                          <table className="w-full text-left text-sm">
+                            <tbody className="divide-y divide-slate-100">
+                              {group.invoices.map((inv: any) => (
+                                <tr key={inv.id} className="hover:bg-slate-50">
+                                  <td className="p-4 font-bold text-emerald-600">
+                                    #{inv.invoice_number}
+                                  </td>
+                                  <td className="p-4 text-slate-600">
+                                    {inv.transaction_date}
+                                  </td>
+                                  <td className="p-4 text-right font-mono font-bold">
+                                    {formatRupiah(inv.total_amount)}
+                                  </td>
+                                  <td className="p-4 text-center">
+                                    <Link
+                                      href={`/invoices/receipt/${inv.id}`}
+                                      className="inline-flex items-center gap-2 bg-slate-800 text-white px-3 py-1.5 rounded text-xs font-bold hover:bg-black"
+                                    >
+                                      <Printer size={14} /> Cetak
+                                    </Link>
+                                  </td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      )}
                     </div>
-                  </div>
+                  );
+                })}
+              </div>
+            )}
 
-                  {/* BODY GROUP (LIST INVOICES) */}
-                  {isOpen && (
-                    <div className="border-t border-slate-100 bg-slate-50/50">
-                      <div className="overflow-x-auto">
-                        <table className="w-full text-left border-collapse text-sm">
-                          <thead className="bg-slate-50 border-b border-slate-200 text-slate-500">
-                            <tr>
-                              <th className="py-3 px-6 text-xs font-bold uppercase w-[25%]">
-                                Invoice
-                              </th>
-                              <th className="py-3 px-6 text-xs font-bold uppercase w-[20%]">
-                                Tanggal
-                              </th>
-                              <th className="py-3 px-6 text-xs font-bold uppercase text-right w-[25%]">
-                                Nominal
-                              </th>
-                              <th className="py-3 px-6 text-xs font-bold uppercase text-center w-[30%]">
-                                Aksi
-                              </th>
-                            </tr>
-                          </thead>
-                          <tbody className="divide-y divide-slate-100 bg-white">
-                            {group.invoices.map((item) => (
-                              <tr
-                                key={item.id}
-                                className="hover:bg-blue-50/30 transition-colors"
-                              >
-                                <td className="py-3 px-6">
-                                  <Link
-                                    href={`/invoices/view/${item.id}`}
-                                    className="font-bold text-blue-600 hover:text-blue-800 flex items-center gap-1 group w-fit"
-                                  >
-                                    #{item.invoice_number}
-                                    <ArrowUpRight
-                                      size={12}
-                                      className="opacity-0 group-hover:opacity-100 transition-opacity"
-                                    />
-                                  </Link>
-                                </td>
-                                <td className="py-3 px-6 text-slate-600">
-                                  <div className="flex items-center gap-2">
-                                    <Calendar
-                                      size={14}
-                                      className="text-slate-400"
-                                    />
-                                    {item.transaction_date}
-                                  </div>
-                                </td>
-                                <td className="py-3 px-6 text-right font-mono font-bold text-slate-700">
-                                  {formatRupiah(item.total_amount)}
-                                </td>
-                                <td className="py-3 px-6 text-center">
-                                  <Link
-                                    href={`/invoices/receipt/${item.id}`}
-                                    className="inline-flex items-center gap-2 bg-slate-800 hover:bg-slate-900 text-white px-3 py-1.5 rounded-lg text-xs font-bold transition-all shadow-sm hover:shadow hover:-translate-y-0.5"
-                                    title="Cetak Bukti Lunas"
-                                  >
-                                    <Printer size={14} />
-                                    Cetak Bukti
-                                  </Link>
-                                </td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              );
-            })
-          )}
-        </div>
+            {/* --- VIEW 2: MANUAL (TABLE) --- */}
+            {activeTab === "manual" && (
+              <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+                <table className="w-full text-left text-sm">
+                  <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase text-xs font-bold">
+                    <tr>
+                      <th className="p-4">No. Kuitansi</th>
+                      <th className="p-4">Tanggal</th>
+                      <th className="p-4">Diterima Dari</th>
+                      <th className="p-4">Keterangan</th>
+                      <th className="p-4 text-right">Nominal</th>
+                      <th className="p-4 text-center">Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {filteredManualData.length === 0 ? (
+                      <tr>
+                        <td
+                          colSpan={6}
+                          className="p-8 text-center text-slate-400"
+                        >
+                          Belum ada kuitansi manual.
+                        </td>
+                      </tr>
+                    ) : (
+                      filteredManualData.map((item) => (
+                        <tr key={item.id} className="hover:bg-slate-50">
+                          <td className="p-4 font-bold text-blue-600">
+                            {item.receipt_number}
+                          </td>
+                          <td className="p-4 text-slate-600">
+                            {item.transaction_date}
+                          </td>
+                          <td className="p-4 font-medium">
+                            {item.received_from}
+                          </td>
+                          <td className="p-4 text-slate-500 truncate max-w-[200px]">
+                            {item.description}
+                          </td>
+                          <td className="p-4 text-right font-mono font-bold text-slate-800">
+                            {formatRupiah(item.amount)}
+                          </td>
+                          <td className="p-4 flex justify-center gap-2">
+                            <Link
+                              href={`/receipts/manual/${item.id}`}
+                              className="p-2 bg-slate-100 text-slate-600 rounded hover:bg-blue-50 hover:text-blue-600 transition"
+                              title="Cetak"
+                            >
+                              <Printer size={16} />
+                            </Link>
+                            <button
+                              onClick={() => handleDeleteManual(item.id)}
+                              className="p-2 bg-slate-100 text-slate-600 rounded hover:bg-rose-50 hover:text-rose-600 transition"
+                              title="Hapus"
+                            >
+                              <Trash2 size={16} />
+                            </button>
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </>
+        )}
       </div>
     </div>
   );

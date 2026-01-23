@@ -148,6 +148,13 @@ class StockOpnameSchema(BaseModel):
     description: str
     transaction_date: str
 
+class ManualReceiptSchema(BaseModel):
+    receipt_number: str
+    transaction_date: str
+    received_from: str
+    amount: float
+    description: str
+
 # --- TAMBAHKAN ENDPOINT INI ---
 @app.get("/chart-of-accounts")
 def get_chart_of_accounts():
@@ -598,6 +605,50 @@ def delete_journal_entry(id: int):
     except Exception as e:
         logger.error(f"Delete Journal Error: {e}")
         raise HTTPException(status_code=500, detail=str(e))
+
+@app.get("/manual-receipts")
+def get_manual_receipts(limit: int = 100):
+    try:
+        return supabase.table("manual_receipts").select("*").order("transaction_date", desc=True).limit(limit).execute().data
+    except Exception as e:
+        logger.error(f"Manual Receipt Error: {e}")
+        return []
+
+@app.get("/manual-receipts/{id}")
+def get_manual_receipt_detail(id: int):
+    try:
+        res = supabase.table("manual_receipts").select("*").eq("id", id).single().execute()
+        return res.data
+    except Exception as e:
+        raise HTTPException(404, "Kuitansi manual tidak ditemukan")
+
+@app.post("/manual-receipts")
+def create_manual_receipt(payload: ManualReceiptSchema):
+    try:
+        data = payload.dict()
+        res = supabase.table("manual_receipts").insert(data).execute()
+        return res.data[0]
+    except Exception as e:
+        raise HTTPException(500, str(e))
+
+@app.delete("/manual-receipts/{id}")
+def delete_manual_receipt(id: int):
+    try:
+        supabase.table("manual_receipts").delete().eq("id", id).execute()
+        return {"status": "deleted"}
+    except Exception as e:
+        raise HTTPException(500, str(e))
+
+@app.get("/manual-receipts/next-number")
+def get_next_manual_receipt_number():
+    try:
+        # Generate nomor otomatis sederhana: M-YYYYMMDD-00X
+        today_str = date.today().strftime('%Y%m%d')
+        res = supabase.table("manual_receipts").select("*", count="exact", head=True).execute()
+        count = res.count + 1 if res.count is not None else 1
+        return {"next_number": f"M-{today_str}-{count:03d}"}
+    except:
+        return {"next_number": ""}
 
 # --- 4. DASHBOARD & LAPORAN ---
 @app.post("/inventory/adjust")

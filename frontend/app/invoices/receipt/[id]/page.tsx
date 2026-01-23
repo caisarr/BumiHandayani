@@ -170,7 +170,7 @@ export default function ReceiptPage({
                 {header.issuer_name || "Koperasi Trisakti"}
               </p>
               <p className="max-w-[200px] leading-tight mt-1">
-                {header.issuer_address || "Jakarta, Indonesia"}
+                {header.issuer_address || "Jawa Tengah, Indonesia"}
               </p>
             </div>
           </div>
@@ -223,7 +223,7 @@ export default function ReceiptPage({
             {/* TANDA TANGAN */}
             <div className="text-center">
               <p className="text-xs text-slate-500 mb-12">
-                Jakarta,{" "}
+                {" "}
                 {new Date(header.transaction_date).toLocaleDateString("id-ID", {
                   day: "numeric",
                   month: "long",
