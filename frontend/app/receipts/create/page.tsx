@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { api } from "@/lib/axios";
-import { ArrowLeft, Save, Loader2 } from "lucide-react";
+import { ArrowLeft, Save, Loader2, User } from "lucide-react"; // Tambah Icon User
 import { useRouter } from "next/navigation";
 import CurrencyInput from "@/components/CurrencyInput";
 
@@ -10,18 +10,18 @@ export default function CreateManualReceiptPage() {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
 
-  // State Form
+  // State Form (Ditambah recipient_name)
   const [form, setForm] = useState({
     receipt_number: "",
     transaction_date: new Date().toISOString().split("T")[0],
     received_from: "",
     amount: 0,
     description: "",
+    recipient_name: "Admin Keuangan", // Default Value
   });
 
   // Auto-generate number on load
   useEffect(() => {
-    // Pastikan endpoint ini ada di backend, atau bisa dihapus jika input manual
     api
       .get("/manual-receipts/next-number")
       .then((res) => {
@@ -101,7 +101,7 @@ export default function CreateManualReceiptPage() {
 
           <div>
             <label className="block text-sm font-bold text-slate-700 mb-2">
-              Diterima Dari
+              Diterima Dari (Penyetor)
             </label>
             <input
               type="text"
@@ -145,6 +145,29 @@ export default function CreateManualReceiptPage() {
                 setForm({ ...form, description: e.target.value })
               }
             />
+          </div>
+
+          {/* INPUT PENERIMA BARU */}
+          <div>
+            <label className="block text-sm font-bold text-slate-700 mb-2">
+              Nama Penerima (Admin/Kasir)
+            </label>
+            <div className="relative">
+              <User
+                className="absolute left-3 top-2.5 text-slate-400"
+                size={18}
+              />
+              <input
+                type="text"
+                required
+                placeholder="Nama Admin yang bertanda tangan"
+                className="w-full pl-10 pr-4 py-2 border border-slate-300 rounded-lg bg-slate-50 focus:bg-white transition-colors"
+                value={form.recipient_name}
+                onChange={(e) =>
+                  setForm({ ...form, recipient_name: e.target.value })
+                }
+              />
+            </div>
           </div>
 
           <div className="pt-4 flex justify-end">

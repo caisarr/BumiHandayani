@@ -154,6 +154,7 @@ class ManualReceiptSchema(BaseModel):
     received_from: str
     amount: float
     description: str
+    recipient_name: Optional[str] = "Admin Keuangan"
 
 # --- TAMBAHKAN ENDPOINT INI ---
 @app.get("/chart-of-accounts")

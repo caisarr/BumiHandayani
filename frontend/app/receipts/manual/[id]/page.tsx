@@ -151,7 +151,7 @@ export default function ManualReceiptPrintPage({
                 Rp {data.amount.toLocaleString("id-ID")}
               </p>
             </div>
-            <div className="text-center">
+            <div className="text-center min-w-[150px]">
               <p className="text-xs text-slate-500 mb-12">
                 Jakarta,{" "}
                 {new Date(data.transaction_date).toLocaleDateString("id-ID", {
@@ -160,9 +160,10 @@ export default function ManualReceiptPrintPage({
                   year: "numeric",
                 })}
               </p>
-              <div className="border-b border-slate-900 w-32 mx-auto"></div>
+              <div className="border-b border-slate-900 w-full mx-auto"></div>
+              {/* MENAMPILKAN NAMA PENERIMA DARI DATABASE */}
               <p className="text-xs font-bold text-slate-900 mt-1 uppercase">
-                Penerima
+                {data.recipient_name || "Admin Keuangan"}
               </p>
             </div>
           </div>
