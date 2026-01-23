@@ -10,6 +10,7 @@ import {
   PieChart,
   Book,
   Store,
+  FileCheck, // <--- Import icon baru ini
   LogOut,
   ChevronLeft,
   ChevronRight,
@@ -36,6 +37,7 @@ const menuItems = [
     items: [
       { name: "Riwayat Transaksi", href: "/transactions", icon: ShoppingCart },
       { name: "Rekap Per Dapur", href: "/invoices/grouped", icon: LayoutList },
+      { name: "Cetak Kuitansi", href: "/receipts", icon: FileCheck },
       { name: "Surat Jalan", href: "/delivery-notes", icon: Truck },
       // { name: "Pembelian", href: "/purchases", icon: CreditCard }, <--- DIHAPUS
       { name: "Stok Gudang", href: "/products", icon: Package },
