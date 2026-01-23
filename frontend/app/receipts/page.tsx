@@ -130,7 +130,7 @@ export default function ReceiptsPage() {
             href="/receipts/create"
             className="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg font-bold text-sm flex items-center gap-2 shadow-lg transition-all"
           >
-            <Plus size={18} /> Buat Kuitansi Manual
+            <Plus size={18} /> Buat Kuitansi Yayasan
           </Link>
         </div>
 
@@ -147,7 +147,7 @@ export default function ReceiptsPage() {
                     : "text-slate-500 hover:text-slate-700"
                 }`}
               >
-                Otomatis (Invoice)
+                Penjualan
               </button>
               <button
                 onClick={() => setActiveTab("manual")}
@@ -157,7 +157,7 @@ export default function ReceiptsPage() {
                     : "text-slate-500 hover:text-slate-700"
                 }`}
               >
-                Manual
+                Yayasan
               </button>
             </div>
 
