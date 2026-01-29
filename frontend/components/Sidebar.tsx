@@ -11,6 +11,7 @@ import {
   Book,
   Store,
   FileCheck, // <--- Import icon baru ini
+  Banknote,
   LogOut,
   ChevronLeft,
   ChevronRight,
@@ -48,6 +49,11 @@ const menuItems = [
         icon: ShieldCheck,
       },
       { name: "Kontak", href: "/contacts", icon: Users },
+      {
+        name: "Slip Gaji / Voucher",
+        href: "/salary-slips",
+        icon: Banknote, // Atau icon 'FileText'
+      },
     ],
   },
   {
