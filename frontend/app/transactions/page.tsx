@@ -18,7 +18,7 @@ import {
 import toast from "react-hot-toast";
 import Skeleton from "react-loading-skeleton";
 import "react-loading-skeleton/dist/skeleton.css";
-import Pagination from "@/components/Pagination"; // Pastikan komponen ini ada
+import Pagination from "@/components/Pagination";
 
 // Helper Format Rupiah
 const formatRupiah = (value: number) => {
@@ -41,32 +41,37 @@ interface Invoice {
   };
 }
 
-const ITEMS_PER_PAGE = 20; // Jumlah data per halaman
+const ITEMS_PER_PAGE = 20;
+
+// --- HELPER TIMEZONE ---
+const toLocalISOString = (date: Date) => {
+  const offset = date.getTimezoneOffset() * 60000;
+  return new Date(date.getTime() - offset).toISOString().split("T")[0];
+};
 
 export default function TransactionsPage() {
   const [invoices, setInvoices] = useState<Invoice[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
   const [isDeleting, setIsDeleting] = useState(false);
-
-  // --- STATE PAGINATION ---
   const [currentPage, setCurrentPage] = useState(1);
 
-  // --- STATE TANGGAL ---
+  // --- STATE TANGGAL FIXED ---
   const [filterMode, setFilterMode] = useState<"daily" | "range">("daily");
-  const [currentDate, setCurrentDate] = useState(
-    new Date().toISOString().split("T")[0]
-  );
-  const today = new Date();
-  const firstDay = new Date(today.getFullYear(), today.getMonth(), 1);
-  const [startDate, setStartDate] = useState(
-    firstDay.toISOString().split("T")[0]
-  );
-  const [endDate, setEndDate] = useState(today.toISOString().split("T")[0]);
+
+  const [currentDate, setCurrentDate] = useState(toLocalISOString(new Date()));
+
+  const [startDate, setStartDate] = useState(() => {
+    const d = new Date();
+    d.setDate(1);
+    return toLocalISOString(d);
+  });
+
+  const [endDate, setEndDate] = useState(toLocalISOString(new Date()));
 
   useEffect(() => {
     fetchData();
-  }, [currentDate, filterMode, startDate, endDate]); // Fetch ulang saat filter berubah
+  }, [currentDate, filterMode, startDate, endDate]);
 
   const fetchData = async () => {
     setLoading(true);
@@ -80,7 +85,6 @@ export default function TransactionsPage() {
         finalEnd = currentDate;
       }
 
-      // Ambil limit besar untuk client-side pagination yang responsif
       const res = await api.get(`/invoices`, {
         params: {
           limit: 2000,
@@ -101,7 +105,7 @@ export default function TransactionsPage() {
   const changeDay = (days: number) => {
     const d = new Date(currentDate);
     d.setDate(d.getDate() + days);
-    setCurrentDate(d.toISOString().split("T")[0]);
+    setCurrentDate(toLocalISOString(d));
   };
 
   // --- LOGIC FILTER & PAGINATION ---
@@ -112,7 +116,6 @@ export default function TransactionsPage() {
     return invNo.includes(query) || contactName.includes(query);
   });
 
-  // Reset halaman ke 1 jika filter berubah
   useEffect(() => {
     setCurrentPage(1);
   }, [searchQuery, filterMode, currentDate]);
@@ -120,20 +123,18 @@ export default function TransactionsPage() {
   const totalPages = Math.ceil(filteredInvoices.length / ITEMS_PER_PAGE);
   const paginatedInvoices = filteredInvoices.slice(
     (currentPage - 1) * ITEMS_PER_PAGE,
-    currentPage * ITEMS_PER_PAGE
+    currentPage * ITEMS_PER_PAGE,
   );
 
-  // Hitung Summary (Berdasarkan data yang difilter, bukan hanya halaman ini)
   const summary = filteredInvoices.reduce(
     (acc, curr) => ({
       omzet: acc.omzet + curr.total_amount,
       profit: acc.profit + (curr.total_profit || 0),
       count: acc.count + 1,
     }),
-    { omzet: 0, profit: 0, count: 0 }
+    { omzet: 0, profit: 0, count: 0 },
   );
 
-  // --- FUNGSI HAPUS ---
   const handleDelete = async (id: number, invoiceNumber: string) => {
     if (
       !confirm(`Hapus Invoice ${invoiceNumber}? Data tidak bisa dikembalikan.`)
@@ -145,7 +146,6 @@ export default function TransactionsPage() {
 
     try {
       await api.delete(`/invoices/${id}`);
-      // Optimistic update agar tidak perlu fetch ulang
       setInvoices((prev) => prev.filter((inv) => inv.id !== id));
       toast.success("Invoice berhasil dihapus.", { id: toastId });
     } catch (error) {

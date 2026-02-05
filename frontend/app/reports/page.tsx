@@ -1,9 +1,9 @@
 "use client";
 import { useState, useEffect } from "react";
 import { api } from "@/lib/axios";
-import toast from "react-hot-toast"; // Ganti alert dengan toast
-import Skeleton from "react-loading-skeleton"; // Import Skeleton
-import "react-loading-skeleton/dist/skeleton.css"; // Style default Skeleton
+import toast from "react-hot-toast";
+import Skeleton from "react-loading-skeleton";
+import "react-loading-skeleton/dist/skeleton.css";
 
 import {
   Download,
@@ -45,22 +45,29 @@ interface ReportData {
   Journal: JournalRow[];
 }
 
+// --- HELPER: TIMEZONE FIX ---
+const toLocalISOString = (date: Date) => {
+  const offset = date.getTimezoneOffset() * 60000; // offset dalam milidetik
+  return new Date(date.getTime() - offset).toISOString().split("T")[0];
+};
+
 export default function ReportsPage() {
   const [loading, setLoading] = useState(false);
   const [deletingId, setDeletingId] = useState<number | null>(null);
 
-  // --- STATE FILTER TANGGAL ---
+  // --- STATE FILTER TANGGAL (FIXED) ---
   const [filterMode, setFilterMode] = useState<"daily" | "range">("daily");
-  const [currentDate, setCurrentDate] = useState(
-    new Date().toISOString().split("T")[0]
-  );
 
-  const today = new Date();
-  const firstDay = new Date(today.getFullYear(), today.getMonth(), 1);
-  const [startDate, setStartDate] = useState(
-    firstDay.toISOString().split("T")[0]
-  );
-  const [endDate, setEndDate] = useState(today.toISOString().split("T")[0]);
+  // Gunakan toLocalISOString agar tidak mundur 1 hari
+  const [currentDate, setCurrentDate] = useState(toLocalISOString(new Date()));
+
+  const [startDate, setStartDate] = useState(() => {
+    const d = new Date();
+    d.setDate(1); // Tanggal 1 bulan ini
+    return toLocalISOString(d);
+  });
+
+  const [endDate, setEndDate] = useState(toLocalISOString(new Date()));
 
   const [reportData, setReportData] = useState<ReportData>({
     IS: [],
@@ -70,7 +77,7 @@ export default function ReportsPage() {
   });
 
   const [activeTab, setActiveTab] = useState<"IS" | "BS" | "CF" | "JOURNAL">(
-    "IS"
+    "IS",
   );
 
   // --- HELPER LOGIC ---
@@ -84,7 +91,7 @@ export default function ReportsPage() {
   const changeDay = (days: number) => {
     const d = new Date(currentDate);
     d.setDate(d.getDate() + days);
-    setCurrentDate(d.toISOString().split("T")[0]);
+    setCurrentDate(toLocalISOString(d));
   };
 
   // --- FETCH DATA ---
@@ -113,7 +120,6 @@ export default function ReportsPage() {
 
   // --- DELETE JOURNAL ---
   const handleDeleteJournal = async (journalId: number) => {
-    // Gunakan window.confirm native agar aman, tapi feedback sukses pakai Toast
     if (!confirm("Hapus transaksi jurnal ini permanen?")) return;
 
     setDeletingId(journalId);
@@ -135,11 +141,13 @@ export default function ReportsPage() {
     }
   };
 
+  // --- EFFECT: AUTO FETCH SAAT TANGGAL BERUBAH ---
   useEffect(() => {
-    if (filterMode === "daily") {
+    const timer = setTimeout(() => {
       fetchReports();
-    }
-  }, [currentDate, filterMode]);
+    }, 300); // Debounce agar tidak spam request
+    return () => clearTimeout(timer);
+  }, [filterMode, currentDate, startDate, endDate]);
 
   const downloadExcel = async () => {
     const { start, end } = getFilterParams();
@@ -171,7 +179,7 @@ export default function ReportsPage() {
     }).format(val);
   };
 
-  // --- COMPONENT: SKELETON TABLE (Agar loading lebih halus) ---
+  // --- COMPONENT: SKELETON TABLE ---
   const TableSkeleton = () => (
     <div className="p-4 space-y-4">
       {[1, 2, 3, 4, 5].map((i) => (
@@ -209,7 +217,6 @@ export default function ReportsPage() {
             const paddingLeft =
               row.Level === 0 ? "pl-4" : row.Level === 1 ? "pl-8" : "pl-12";
             let textStyle = "text-slate-600";
-            // Zebra striping (even:bg-slate-50) agar mudah dibaca
             let rowBg =
               "even:bg-slate-50 hover:bg-slate-100 transition-colors duration-150";
             let borderStyle = "border-b border-slate-50";
@@ -279,7 +286,7 @@ export default function ReportsPage() {
           const totalDebit = items.reduce((sum, i) => sum + i.debit_amount, 0);
           const totalCredit = items.reduce(
             (sum, i) => sum + i.credit_amount,
-            0
+            0,
           );
           const isBalanced = Math.abs(totalDebit - totalCredit) < 1;
 
@@ -515,11 +522,12 @@ export default function ReportsPage() {
                     className="px-3 py-2 bg-transparent text-slate-800 font-medium text-sm outline-none cursor-pointer"
                   />
                 </div>
+                {/* Tombol Tampilkan dihapus karena sudah otomatis, tapi bisa dibiarkan untuk visual */}
                 <button
                   onClick={fetchReports}
                   className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-lg font-bold text-sm flex items-center gap-2 shadow-md shadow-blue-100 transition transform active:scale-95 w-full md:w-auto justify-center"
                 >
-                  <Search size={16} /> Tampilkan
+                  <Search size={16} /> Refresh
                 </button>
               </div>
             )}

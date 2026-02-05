@@ -17,7 +17,7 @@ import {
   DollarSign,
   Wallet,
   Pencil,
-  Printer, // Import Icon Printer
+  Printer,
 } from "lucide-react";
 
 const formatRupiah = (value: number) => {
@@ -47,26 +47,33 @@ interface GroupedData {
   isExpanded: boolean;
 }
 
+// --- HELPER TIMEZONE ---
+const toLocalISOString = (date: Date) => {
+  const offset = date.getTimezoneOffset() * 60000;
+  return new Date(date.getTime() - offset).toISOString().split("T")[0];
+};
+
 export default function GroupedInvoicesPage() {
   const [groups, setGroups] = useState<GroupedData[]>([]);
   const [loading, setLoading] = useState(false);
   const [grandTotal, setGrandTotal] = useState({ amount: 0, profit: 0 });
+
+  // --- STATE TANGGAL FIXED ---
   const [filterMode, setFilterMode] = useState<"daily" | "range">("daily");
 
-  const [currentDate, setCurrentDate] = useState(
-    new Date().toISOString().split("T")[0]
-  );
+  const [currentDate, setCurrentDate] = useState(toLocalISOString(new Date()));
 
-  const today = new Date();
-  const firstDay = new Date(today.getFullYear(), today.getMonth(), 1);
-  const [startDate, setStartDate] = useState(
-    firstDay.toISOString().split("T")[0]
-  );
-  const [endDate, setEndDate] = useState(today.toISOString().split("T")[0]);
+  const [startDate, setStartDate] = useState(() => {
+    const d = new Date();
+    d.setDate(1);
+    return toLocalISOString(d);
+  });
+
+  const [endDate, setEndDate] = useState(toLocalISOString(new Date()));
 
   useEffect(() => {
     fetchData();
-  }, [currentDate, filterMode, startDate, endDate]); // Trigger fetch saat filter berubah
+  }, [currentDate, filterMode, startDate, endDate]);
 
   const fetchData = async () => {
     setLoading(true);
@@ -94,7 +101,7 @@ export default function GroupedInvoicesPage() {
       const allAmount = data.reduce((sum, inv) => sum + inv.total_amount, 0);
       const allProfit = data.reduce(
         (sum, inv) => sum + (inv.total_profit || 0),
-        0
+        0,
       );
       setGrandTotal({ amount: allAmount, profit: allProfit });
 
@@ -112,11 +119,11 @@ export default function GroupedInvoicesPage() {
         const invoices = groupedMap[key];
         const totalAmount = invoices.reduce(
           (sum, inv) => sum + (inv.total_amount || 0),
-          0
+          0,
         );
         const totalProfit = invoices.reduce(
           (sum, inv) => sum + (inv.total_profit || 0),
-          0
+          0,
         );
 
         return {
@@ -140,18 +147,17 @@ export default function GroupedInvoicesPage() {
   const toggleGroup = (index: number) => {
     setGroups((prev) =>
       prev.map((g, i) =>
-        i === index ? { ...g, isExpanded: !g.isExpanded } : g
-      )
+        i === index ? { ...g, isExpanded: !g.isExpanded } : g,
+      ),
     );
   };
 
   const changeDay = (days: number) => {
     const d = new Date(currentDate);
     d.setDate(d.getDate() + days);
-    setCurrentDate(d.toISOString().split("T")[0]);
+    setCurrentDate(toLocalISOString(d));
   };
 
-  // --- Fungsi Cetak (Trigger Browser Print) ---
   const handlePrint = () => {
     window.print();
   };
@@ -159,10 +165,6 @@ export default function GroupedInvoicesPage() {
   return (
     <div className="min-h-screen bg-slate-50 font-sans text-slate-900 print:bg-white">
       <div className="max-w-6xl mx-auto p-4 md:p-8 print:p-0 print:max-w-none">
-        {/* ======================= */}
-        {/* TAMPILAN LAYAR       */}
-        {/* ======================= */}
-
         <div className="print:hidden">
           {/* HEADER PAGE */}
           <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 mb-6">
@@ -183,7 +185,6 @@ export default function GroupedInvoicesPage() {
               </div>
             </div>
 
-            {/* TOMBOL CETAK PDF */}
             <button
               onClick={handlePrint}
               className="bg-slate-800 hover:bg-slate-900 text-white px-5 py-2.5 rounded-xl font-bold flex items-center gap-2 shadow-lg transition"
@@ -421,7 +422,7 @@ export default function GroupedInvoicesPage() {
                                       <Link
                                         href={`/invoices/edit/${inv.id}`}
                                         className="text-slate-400 hover:text-amber-600 p-1.5 rounded-md hover:bg-amber-50 transition"
-                                        title="Edit Invoice"
+                                        title="Revisi Invoice"
                                       >
                                         <Pencil size={16} />
                                       </Link>
@@ -433,43 +434,45 @@ export default function GroupedInvoicesPage() {
                           </table>
                         </div>
 
-                        {/* MOBILE CARD LIST */}
-                        <div className="md:hidden divide-y divide-slate-200 border-t border-b border-slate-200 bg-white">
+                        {/* MOBILE LIST */}
+                        <div className="md:hidden flex flex-col gap-2 p-4">
                           {group.invoices.map((inv) => (
-                            <Link
+                            <div
                               key={inv.id}
-                              href={`/invoices/view/${inv.id}`}
-                              className="block p-4 active:bg-slate-50"
+                              className="bg-white border border-slate-200 rounded-lg p-3 shadow-sm"
                             >
                               <div className="flex justify-between items-start mb-2">
-                                <span className="font-bold text-blue-600 text-sm">
+                                <Link
+                                  href={`/invoices/view/${inv.id}`}
+                                  className="font-bold text-blue-600 text-sm"
+                                >
                                   {inv.invoice_number}
-                                </span>
+                                </Link>
                                 <span className="text-xs text-slate-500">
                                   {inv.transaction_date}
                                 </span>
                               </div>
-                              <div className="flex justify-between items-center">
+                              <div className="flex justify-between items-end border-t border-slate-100 pt-2">
                                 <div>
-                                  <p className="text-[10px] text-slate-400 uppercase font-bold">
+                                  <p className="text-[10px] uppercase text-slate-400 font-bold">
                                     Total
                                   </p>
-                                  <p className="font-bold text-slate-800">
+                                  <p className="font-bold text-slate-800 text-sm">
                                     {formatRupiah(inv.total_amount)}
                                   </p>
                                 </div>
                                 <div className="text-right">
-                                  <p className="text-[10px] text-emerald-500 uppercase font-bold">
+                                  <p className="text-[10px] uppercase text-emerald-500 font-bold">
                                     Profit
                                   </p>
-                                  <p className="font-bold text-emerald-600">
+                                  <p className="font-bold text-emerald-600 text-sm">
                                     {inv.total_profit
                                       ? formatRupiah(inv.total_profit)
                                       : "-"}
                                   </p>
                                 </div>
                               </div>
-                            </Link>
+                            </div>
                           ))}
                         </div>
                       </div>
@@ -480,122 +483,7 @@ export default function GroupedInvoicesPage() {
             </div>
           )}
         </div>
-
-        {/* ======================= */}
-        {/* TAMPILAN CETAK       */}
-        {/* ======================= */}
-        <div className="hidden print:block">
-          {/* Header Kop */}
-          <div className="text-center border-b-4 border-double border-slate-800 pb-4 mb-8">
-            <h1 className="text-2xl font-black tracking-wider uppercase mb-1">
-              KOPERASI TRISAKTI BHAKTI NUSANTARA
-            </h1>
-            <h2 className="text-lg font-bold text-slate-600 uppercase">
-              Rekapitulasi Penjualan Per Dapur
-            </h2>
-            <p className="text-sm text-slate-500 mt-2 italic">
-              Periode:{" "}
-              {filterMode === "daily"
-                ? currentDate
-                : `${startDate} s/d ${endDate}`}
-            </p>
-          </div>
-
-          {/* Grand Summary */}
-          <div className="flex justify-between items-center mb-8 border border-slate-300 p-4 rounded-lg bg-slate-50">
-            <div className="text-center w-1/2 border-r border-slate-300">
-              <p className="text-xs font-bold text-slate-500 uppercase mb-1">
-                Total Penjualan
-              </p>
-              <p className="text-xl font-black text-slate-900">
-                {formatRupiah(grandTotal.amount)}
-              </p>
-            </div>
-            <div className="text-center w-1/2">
-              <p className="text-xs font-bold text-slate-500 uppercase mb-1">
-                Total Profit
-              </p>
-              <p className="text-xl font-black text-slate-900">
-                {formatRupiah(grandTotal.profit)}
-              </p>
-            </div>
-          </div>
-
-          {/* List Group */}
-          <div className="space-y-8">
-            {groups.map((group) => (
-              <div key={group.contactName} className="break-inside-avoid">
-                {/* Group Header */}
-                <div className="flex justify-between items-end border-b-2 border-slate-800 pb-1 mb-2">
-                  <h3 className="font-bold text-lg text-slate-900 uppercase">
-                    {group.contactName}
-                  </h3>
-                  <div className="text-right">
-                    <span className="text-xs font-bold text-slate-500 uppercase mr-2">
-                      Total Dapur:
-                    </span>
-                    <span className="font-bold text-slate-900">
-                      {formatRupiah(group.totalAmount)}
-                    </span>
-                  </div>
-                </div>
-
-                {/* Group Table */}
-                <table className="w-full text-sm text-left border-collapse">
-                  <thead>
-                    <tr className="border-b border-slate-300">
-                      <th className="py-1 px-2 font-bold w-[30%]">
-                        No. Invoice
-                      </th>
-                      <th className="py-1 px-2 font-bold w-[30%]">Tanggal</th>
-                      <th className="py-1 px-2 font-bold text-right w-[20%]">
-                        Total
-                      </th>
-                      <th className="py-1 px-2 font-bold text-right w-[20%]">
-                        Profit
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {group.invoices.map((inv) => (
-                      <tr key={inv.id} className="border-b border-slate-100">
-                        <td className="py-1 px-2">{inv.invoice_number}</td>
-                        <td className="py-1 px-2">{inv.transaction_date}</td>
-                        <td className="py-1 px-2 text-right font-mono">
-                          {formatRupiah(inv.total_amount)}
-                        </td>
-                        <td className="py-1 px-2 text-right font-mono">
-                          {formatRupiah(inv.total_profit || 0)}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            ))}
-          </div>
-        </div>
       </div>
-
-      {/* Global Style Print */}
-      <style jsx global>{`
-        @media print {
-          @page {
-            margin: 10mm;
-            size: auto;
-          }
-          body {
-            background: white;
-            color: black;
-          }
-          .print\\:hidden {
-            display: none !important;
-          }
-          .break-inside-avoid {
-            page-break-inside: avoid;
-          }
-        }
-      `}</style>
     </div>
   );
 }

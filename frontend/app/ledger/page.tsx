@@ -27,16 +27,26 @@ type Account = {
   account_name: string;
 };
 
+// --- HELPER TIMEZONE ---
+const toLocalISOString = (date: Date) => {
+  const offset = date.getTimezoneOffset() * 60000;
+  return new Date(date.getTime() - offset).toISOString().split("T")[0];
+};
+
 export default function LedgerPage() {
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [selectedAccount, setSelectedAccount] = useState("");
 
-  const today = new Date();
-  const firstDay = new Date(today.getFullYear(), today.getMonth(), 1);
-  const [startDate, setStartDate] = useState(
-    firstDay.toISOString().split("T")[0]
-  );
-  const [endDate, setEndDate] = useState(today.toISOString().split("T")[0]);
+  // --- INISIALISASI TANGGAL FIXED ---
+  const [startDate, setStartDate] = useState(() => {
+    const d = new Date();
+    d.setDate(1); // Tanggal 1 bulan ini
+    return toLocalISOString(d);
+  });
+
+  const [endDate, setEndDate] = useState(() => {
+    return toLocalISOString(new Date()); // Hari ini
+  });
 
   const [ledgerData, setLedgerData] = useState<Transaction[]>([]);
   const [loading, setLoading] = useState(false);
