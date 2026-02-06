@@ -216,7 +216,7 @@ def delete_product(product_id: int):
     except Exception as e:
         raise HTTPException(status_code=400, detail=f"Gagal menghapus produk: {str(e)}")
 
-# --- 2. AI ASSISTANT ENDPOINT (AUTO-DETECT MODEL) ---
+# --- 2. AI ASSISTANT ENDPOINT (DYNAMIC / NO FORCING) ---
 
 @app.post("/ai/parse-order")
 def parse_order_with_ai(payload: AIParseRequest):
@@ -226,73 +226,86 @@ def parse_order_with_ai(payload: AIParseRequest):
     try:
         # 1. Ambil Katalog Produk (Konteks)
         products = supabase.table("products").select("id, name, price, unit").eq("is_active", True).execute().data
-        catalog_str = "\n".join([f"{p['id']}|{p['name']}|{p['price']}|{p['unit']}" for p in products])
+        
+        # Buat katalog seringkas mungkin
+        catalog_str = "\n".join([f"{p['id']}:{p['name']}:{p['price']}" for p in products])
 
         # 2. Siapkan Prompt
         prompt = f"""
-        Peran: Kasir Cerdas.
-        Tugas: Cocokkan CATATAN PESANAN dengan KATALOG DATABASE.
+        Role: Kasir Cerdas.
+        Tugas: Cocokkan INPUT dengan DATA DATABASE.
 
-        KATALOG (ID|Nama|Harga|Satuan):
+        DATABASE (ID:Nama:Harga):
         {catalog_str}
 
-        CATATAN PESANAN:
+        INPUT:
         {payload.raw_text}
 
-        ATURAN:
-        1. Cocokkan produk meski typo/singkatan (bwg=bawang, mnyak=minyak).
-        2. Jika ada harga spesifik (misal "Sawi 5000"), gunakan sbg 'price'. Jika tidak, null.
-        3. Jika ada jumlah (misal "2kg", "5"), gunakan sbg 'qty'. Default 1.
+        INSTRUKSI:
+        1. Cocokkan produk. Toleransi typo/singkatan (bwg=bawang, mnyak=minyak).
+        2. Jika ada harga (misal "Sawi 5000"), pakai sbg 'price'. Jika tidak, null.
+        3. Jika ada jumlah, pakai sbg 'qty'. Default 1.
         4. Abaikan baris sampah.
         
-        OUTPUT JSON Array Murni:
+        OUTPUT JSON:
         [
             {{ "product_id": 123, "qty": 1, "price": null, "confidence": 0.9 }}
         ]
         """
 
-        # 3. AUTO-DETECT MODEL YANG TERSEDIA
-        # Kita tanya API, model apa yang boleh dipakai oleh Key ini?
-        target_model = "gemini-1.5-flash" # Default harapan kita
+        # 3. PILIH MODEL SECARA DINAMIS (Tanpa Memaksa 1.5 Flash)
+        # Kita pakai 'gemini-pro' sebagai default paling aman karena tersedia di hampir semua region.
+        # Atau kita biarkan library memilih defaultnya.
+        target_model = 'gemini-pro' 
         
         try:
-            available_models = []
-            for m in genai.list_models():
-                if 'generateContent' in m.supported_generation_methods:
-                    available_models.append(m.name)
+            # Coba ambil list model yang tersedia untuk akun ini
+            available_models = genai.list_models()
+            valid_models = [m.name for m in available_models if 'generateContent' in m.supported_generation_methods]
             
-            logger.info(f"📋 Model tersedia untuk Key ini: {available_models}")
+            logger.info(f"📋 Model tersedia: {valid_models}")
 
-            # Logika Prioritas: Cari Flash -> Cari Pro -> Ambil Pertama
-            flash_models = [m for m in available_models if 'flash' in m]
-            pro_models = [m for m in available_models if 'pro' in m]
+            # Strategi: Cari yang ada kata 'flash' (cepat), kalau gak ada cari 'pro' (standar)
+            flash = next((m for m in valid_models if 'flash' in m), None)
+            pro = next((m for m in valid_models if 'pro' in m), None)
 
-            if flash_models:
-                target_model = flash_models[0]
-            elif pro_models:
-                target_model = pro_models[0]
-            elif available_models:
-                target_model = available_models[0]
+            if flash:
+                target_model = flash
+            elif pro:
+                target_model = pro
+            elif valid_models:
+                target_model = valid_models[0] # Ambil apa aja yang ada
             
-            logger.info(f"🤖 Menggunakan Model: {target_model}")
+            logger.info(f"🤖 Memilih Model: {target_model}")
 
         except Exception as e:
-            logger.warning(f"⚠️ Gagal list models, mencoba default '{target_model}'. Error: {e}")
+            logger.warning(f"Gagal list models, menggunakan fallback '{target_model}'. Error: {e}")
 
         # 4. Generate Content
         model = genai.GenerativeModel(target_model)
-        response = model.generate_content(prompt)
+        
+        # Gunakan temperature rendah agar konsisten, tapi tidak 0.0 (biar aman untuk model lama)
+        response = model.generate_content(
+            prompt, 
+            generation_config=genai.types.GenerationConfig(temperature=0.2)
+        )
         
         # 5. Parsing JSON
         clean_json = response.text.replace("```json", "").replace("```", "").strip()
+        # Bersihkan jika ada teks tambahan di depan/belakang JSON
+        start_idx = clean_json.find('[')
+        end_idx = clean_json.rfind(']') + 1
+        if start_idx != -1 and end_idx != -1:
+            clean_json = clean_json[start_idx:end_idx]
+
         parsed_items = json.loads(clean_json)
 
         return {"status": "success", "items": parsed_items, "model_used": target_model}
 
     except Exception as e:
         logger.error(f"AI Critical Error: {e}")
-        # Tampilkan error asli agar mudah didebug
-        raise HTTPException(500, f"Gagal memproses AI: {str(e)}")
+        # Kembalikan array kosong agar frontend tidak error 500, tapi user tau gagal
+        return {"status": "error", "items": [], "message": str(e)}
 
 # --- 3. INVOICE & TRANSACTION ENDPOINTS ---
 
@@ -321,7 +334,6 @@ def create_invoice(invoice: InvoiceCreateSchema):
             
             p_data = prod.data
             
-            # Logic Modal Manual
             if item.cost and item.cost > 0:
                 current_cost = item.cost
             else:
