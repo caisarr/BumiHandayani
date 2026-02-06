@@ -41,3 +41,20 @@ body {
 .custom-scrollbar::-webkit-scrollbar-thumb:hover {
   background: #475569;
 }
+/* --- PRINT STYLES --- */
+@media print {
+  @page {
+    margin: 15mm; /* Margin kertas saat print */
+    size: auto;
+  }
+  body {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+    background-color: white !important;
+  }
+  /* Pastikan background tabel tercetak */
+  * {
+    print-color-adjust: exact !important;
+    -webkit-print-color-adjust: exact !important;
+  }
+}
