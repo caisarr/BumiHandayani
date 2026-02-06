@@ -10,7 +10,7 @@ import {
   PieChart,
   Book,
   Store,
-  FileCheck, // <--- Import icon baru ini
+  FileCheck,
   Banknote,
   LogOut,
   ChevronLeft,
@@ -21,7 +21,7 @@ import {
   LayoutList,
   ShieldCheck,
   X,
-  BookOpen, // Pastikan icon ini ada jika digunakan
+  Search, // <--- Menambahkan Import Icon Search
 } from "lucide-react";
 
 // --- MENU ITEM ---
@@ -52,7 +52,7 @@ const menuItems = [
       {
         name: "Slip Gaji / Voucher",
         href: "/salary-slips",
-        icon: Banknote, // Atau icon 'FileText'
+        icon: Banknote,
       },
     ],
   },
@@ -60,7 +60,7 @@ const menuItems = [
     category: "Laporan",
     items: [
       { name: "Laporan Keuangan", href: "/reports", icon: PieChart },
-      // { name: "Kartu Stok", href: "/reports/stock-card", icon: ClipboardList }, <--- DIHAPUS
+      { name: "Pelacakan Produk", href: "/reports/trace", icon: Search }, // <--- MENU BARU DITAMBAHKAN
     ],
   },
   {

@@ -14,7 +14,7 @@ from dotenv import load_dotenv
 import google.generativeai as genai
 
 # --- IMPORT MODULE REPORTS ---
-# Import langsung fungsinya, sehingga tidak perlu pakai prefix 'reports.' di bawah
+# Import langsung fungsinya (tanpa prefix 'reports.')
 from reports import generate_excel_bytes, generate_financial_reports 
 
 # --- SETUP & CONFIG ---
@@ -217,6 +217,95 @@ def delete_product(product_id: int):
     except Exception as e:
         raise HTTPException(status_code=400, detail=f"Gagal menghapus produk: {str(e)}")
 
+
+# --- [UPDATED] FITUR TRACKING ITEM DENGAN PROFIT ---
+
+@app.get("/reports/trace-item")
+def trace_item_by_name(name: str):
+    """
+    Endpoint khusus untuk melacak penjualan item berdasarkan NAMA.
+    Menghitung ESTIMASI KEUNTUNGAN (Price - Cost_at_time).
+    """
+    try:
+        # 1. Cari Produk berdasarkan nama (Case Insensitive)
+        res_prod = supabase.table("products")\
+            .select("id, name, unit")\
+            .ilike("name", f"%{name}%")\
+            .limit(1)\
+            .execute()
+            
+        if not res_prod.data:
+            return {
+                "found": False,
+                "message": f"Produk dengan kata kunci '{name}' tidak ditemukan.",
+                "sales_history": []
+            }
+            
+        product = res_prod.data[0]
+        pid = product['id']
+        real_name = product['name']
+        
+        # 2. Ambil History Penjualan + COST untuk hitung profit
+        # Join: invoice_items -> invoices -> contacts
+        res_sales = supabase.table("invoice_items").select(
+            "quantity, price, subtotal, cost_at_time, \
+             invoices!inner(id, invoice_number, transaction_date, \
+             contacts(name))"
+        ).eq("product_id", pid).order("invoices(transaction_date)", desc=True).execute()
+        
+        history = []
+        total_sold = 0
+        total_revenue = 0
+        total_profit = 0
+
+        if res_sales.data:
+            for item in res_sales.data:
+                inv = item.get('invoices', {})
+                contact = inv.get('contacts', {})
+                customer_name = contact.get('name') if contact else "Pelanggan Umum (Cash)"
+                
+                qty = item['quantity']
+                price = item['price']
+                subtotal = item['subtotal']
+                
+                # --- HITUNG PROFIT ---
+                cost_then = item.get('cost_at_time') or 0
+                profit = (price - cost_then) * qty
+                
+                total_sold += qty
+                total_revenue += subtotal
+                total_profit += profit
+
+                history.append({
+                    "date": inv.get('transaction_date'),
+                    "invoice_number": inv.get('invoice_number'),
+                    "customer": customer_name,
+                    "quantity": qty,
+                    "price_per_unit": price,
+                    "cost_per_unit": cost_then, # info modal saat itu
+                    "total": subtotal,
+                    "profit": profit # info profit transaksi ini
+                })
+        
+        return {
+            "found": True,
+            "product_name": real_name,
+            "product_unit": product['unit'],
+            "summary": {
+                "total_qty_sold": total_sold,
+                "total_revenue": total_revenue,
+                "total_profit": total_profit, # <--- Total Keuntungan
+                "transaction_count": len(history)
+            },
+            "sales_history": history
+        }
+
+    except Exception as e:
+        logger.error(f"Trace Item Error: {e}")
+        raise HTTPException(500, str(e))
+
+# -------------------------------------------
+
 # --- 2. AI ASSISTANT ENDPOINT (DYNAMIC / NO FORCING) ---
 
 @app.post("/ai/parse-order")
@@ -254,28 +343,20 @@ def parse_order_with_ai(payload: AIParseRequest):
         ]
         """
 
-        # 3. PILIH MODEL SECARA DINAMIS (Tanpa Memaksa 1.5 Flash)
-        # Kita pakai 'gemini-pro' sebagai default paling aman karena tersedia di hampir semua region.
-        # Atau kita biarkan library memilih defaultnya.
+        # 3. PILIH MODEL SECARA DINAMIS
         target_model = 'gemini-pro' 
         
         try:
-            # Coba ambil list model yang tersedia untuk akun ini
             available_models = genai.list_models()
             valid_models = [m.name for m in available_models if 'generateContent' in m.supported_generation_methods]
-            
             logger.info(f"📋 Model tersedia: {valid_models}")
 
-            # Strategi: Cari yang ada kata 'flash' (cepat), kalau gak ada cari 'pro' (standar)
             flash = next((m for m in valid_models if 'flash' in m), None)
             pro = next((m for m in valid_models if 'pro' in m), None)
 
-            if flash:
-                target_model = flash
-            elif pro:
-                target_model = pro
-            elif valid_models:
-                target_model = valid_models[0] # Ambil apa aja yang ada
+            if flash: target_model = flash
+            elif pro: target_model = pro
+            elif valid_models: target_model = valid_models[0]
             
             logger.info(f"🤖 Memilih Model: {target_model}")
 
@@ -285,15 +366,12 @@ def parse_order_with_ai(payload: AIParseRequest):
         # 4. Generate Content
         model = genai.GenerativeModel(target_model)
         
-        # Gunakan temperature rendah agar konsisten, tapi tidak 0.0 (biar aman untuk model lama)
         response = model.generate_content(
             prompt, 
             generation_config=genai.types.GenerationConfig(temperature=0.2)
         )
         
-        # 5. Parsing JSON
         clean_json = response.text.replace("```json", "").replace("```", "").strip()
-        # Bersihkan jika ada teks tambahan di depan/belakang JSON
         start_idx = clean_json.find('[')
         end_idx = clean_json.rfind(']') + 1
         if start_idx != -1 and end_idx != -1:
@@ -305,7 +383,6 @@ def parse_order_with_ai(payload: AIParseRequest):
 
     except Exception as e:
         logger.error(f"AI Critical Error: {e}")
-        # Kembalikan array kosong agar frontend tidak error 500, tapi user tau gagal
         return {"status": "error", "items": [], "message": str(e)}
 
 # --- 3. INVOICE & TRANSACTION ENDPOINTS ---
