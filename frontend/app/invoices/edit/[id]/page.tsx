@@ -15,8 +15,8 @@ import {
   Phone,
   FileEdit,
   Loader2,
-  DollarSign, // Icon baru
-  Edit3, // Icon baru
+  DollarSign,
+  Edit3,
 } from "lucide-react";
 import SearchableSelect from "@/components/SearchableSelect";
 import toast from "react-hot-toast";
@@ -35,7 +35,7 @@ type Row = {
   product_id: string | number;
   qty: number;
   price: number;
-  cost: number; // Field Cost untuk Modal
+  cost: number;
   subtotal: number;
 };
 
@@ -131,7 +131,6 @@ export default function EditInvoicePage() {
           product_id: item.product_id,
           qty: parseFloat(item.quantity) || 0,
           price: parseFloat(item.price) || 0,
-          // Ambil cost_at_time (history) jika ada, jika tidak ambil dari master product (fallback)
           cost: parseFloat(item.cost_at_time) || 0,
           subtotal:
             (parseFloat(item.quantity) || 0) * (parseFloat(item.price) || 0),
@@ -178,7 +177,6 @@ export default function EditInvoicePage() {
     // @ts-ignore
     newRows[index][field] = value;
 
-    // Jika ganti produk, otomatis isi Harga & Cost dari Master
     if (field === "product_id") {
       const prod = products.find((p) => String(p.id) === String(value));
       if (prod) {
@@ -187,7 +185,6 @@ export default function EditInvoicePage() {
       }
     }
 
-    // Hitung ulang subtotal
     const qty = Number(newRows[index].qty) || 0;
     const price = Number(newRows[index].price) || 0;
     newRows[index].subtotal = qty * price;
@@ -227,7 +224,7 @@ export default function EditInvoicePage() {
         product_id: Number(r.product_id),
         quantity: Number(r.qty),
         price: Number(r.price),
-        cost: Number(r.cost), // Kirim modal manual ke backend
+        cost: Number(r.cost),
       })),
     };
 
@@ -345,7 +342,7 @@ export default function EditInvoicePage() {
           </div>
 
           <div className="p-8">
-            {/* Header From / Bill To (Sama seperti sebelumnya) */}
+            {/* Header From / Bill To */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mb-10">
               <div className="p-5 rounded-xl border border-slate-100 bg-slate-50/50 hover:bg-slate-50 transition-colors">
                 <label className="text-xs font-bold text-amber-600 uppercase mb-3 flex items-center gap-2">
@@ -373,11 +370,9 @@ export default function EditInvoicePage() {
                     ))}
                   </select>
                 </div>
-                {/* ... Address info ... */}
               </div>
 
               <div className="p-5 rounded-xl border border-amber-100 bg-amber-50/30 overflow-visible relative group">
-                {/* ... Bill To Logic ... */}
                 <label className="text-xs font-bold text-slate-600 uppercase mb-3 flex items-center gap-2 relative z-10">
                   <User size={14} /> Tagihan Kepada (Bill To)
                 </label>
@@ -402,19 +397,24 @@ export default function EditInvoicePage() {
             </div>
 
             {/* TABEL ITEM */}
-            <div className="mb-10">
-              <div className="overflow-visible rounded-lg border border-slate-200">
+            <div className="mb-10 overflow-x-auto">
+              <div className="overflow-visible rounded-lg border border-slate-200 min-w-[600px]">
                 <table className="w-full text-left border-collapse overflow-visible">
                   <thead>
                     <tr className="bg-slate-50 border-b border-slate-200 text-xs font-bold text-slate-500 uppercase tracking-wider">
-                      <th className="py-3 px-4 w-[35%]">Deskripsi Barang</th>
-                      <th className="py-3 px-4 text-center w-[10%]">Qty</th>
-                      {/* Kolom Harga diperlebar untuk muat Jual & Modal */}
-                      <th className="py-3 px-4 text-right w-[25%]">
+                      <th className="py-3 px-4 w-[30%] min-w-[200px]">
+                        Deskripsi Barang
+                      </th>
+                      <th className="py-3 px-4 text-center w-[15%] min-w-[100px]">
+                        Qty
+                      </th>
+                      <th className="py-3 px-4 text-right w-[30%] min-w-[200px]">
                         Harga & Modal
                       </th>
-                      <th className="py-3 px-4 text-right w-[20%]">Subtotal</th>
-                      <th className="py-3 px-2 w-[5%]"></th>
+                      <th className="py-3 px-4 text-right w-[20%] min-w-[120px]">
+                        Subtotal
+                      </th>
+                      <th className="py-3 px-2 w-[5%] min-w-[50px]"></th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
