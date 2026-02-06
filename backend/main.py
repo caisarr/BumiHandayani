@@ -14,6 +14,7 @@ from dotenv import load_dotenv
 import google.generativeai as genai
 
 # --- IMPORT MODULE REPORTS ---
+# Import langsung fungsinya, sehingga tidak perlu pakai prefix 'reports.' di bawah
 from reports import generate_excel_bytes, generate_financial_reports 
 
 # --- SETUP & CONFIG ---
@@ -713,7 +714,7 @@ def get_dashboard_stats():
 
 @app.get("/reports/view")
 def view_reports(start_date: str, end_date: str):
-    try: return reports.generate_financial_reports(start_date, end_date)
+    try: return generate_financial_reports(start_date, end_date) # FIX: Removed 'reports.' prefix
     except Exception as e: raise HTTPException(status_code=500, detail=str(e))
 
 @app.get("/reports/stock-card")
