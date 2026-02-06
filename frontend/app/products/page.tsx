@@ -44,6 +44,7 @@ export default function ProductsPage() {
     cost_price: 0,
     stock: 0,
     opening_balance_account: "3-1100",
+    future_price: 0, // <--- FIELD BARU
   });
 
   const fetchData = async () => {
@@ -77,7 +78,7 @@ export default function ProductsPage() {
   const totalPages = Math.ceil(filteredProducts.length / ITEMS_PER_PAGE);
   const paginatedProducts = filteredProducts.slice(
     (currentPage - 1) * ITEMS_PER_PAGE,
-    currentPage * ITEMS_PER_PAGE
+    currentPage * ITEMS_PER_PAGE,
   );
 
   useEffect(() => {
@@ -93,6 +94,7 @@ export default function ProductsPage() {
       cost_price: 0,
       stock: 0,
       opening_balance_account: "3-1100",
+      future_price: 0, // <--- RESET
     });
     setIsEditing(false);
     setEditId(null);
@@ -114,6 +116,7 @@ export default function ProductsPage() {
       cost_price: product.cost_price,
       stock: 0,
       opening_balance_account: "3-1100",
+      future_price: product.future_price || 0, // <--- LOAD DATA
     });
     setEditId(product.id);
     setIsEditing(true);
@@ -138,7 +141,7 @@ export default function ProductsPage() {
     } catch (error: any) {
       toast.error(
         "Gagal: " + (error.response?.data?.detail || "Error backend"),
-        { id: toastId }
+        { id: toastId },
       );
     }
   };
@@ -275,6 +278,12 @@ export default function ProductsPage() {
                         <div className="text-xs text-slate-400 mt-0.5">
                           /{p.unit}
                         </div>
+                        {/* INDICATOR FUTURE PRICE */}
+                        {p.future_price > 0 && (
+                          <span className="text-[10px] text-orange-500 font-bold ml-1 bg-orange-50 px-1 rounded">
+                            (Next: {p.future_price.toLocaleString()})
+                          </span>
+                        )}
                       </td>
                       <td className="p-4">
                         <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-800 whitespace-nowrap">
@@ -411,7 +420,7 @@ export default function ProductsPage() {
                 </div>
                 <div>
                   <label className="block text-xs font-bold text-slate-500 uppercase mb-1">
-                    Harga Jual
+                    Harga Jual (Aktif)
                   </label>
                   <CurrencyInput
                     className="w-full border rounded-lg p-2.5 outline-none focus:ring-2 focus:ring-blue-500"
@@ -426,6 +435,28 @@ export default function ProductsPage() {
                   />
                 </div>
               </div>
+
+              {/* SECTION HARGA MINGGU DEPAN */}
+              <div className="bg-orange-50 p-4 rounded-xl border border-orange-100">
+                <label className="block text-xs font-bold text-orange-600 uppercase mb-1">
+                  Harga Minggu Depan (Pricelist)
+                </label>
+                <CurrencyInput
+                  className="w-full border border-orange-200 rounded-lg p-2.5 outline-none focus:ring-2 focus:ring-orange-500 bg-white"
+                  value={formData.future_price}
+                  onValueChange={(vals) =>
+                    setFormData((prev) => ({
+                      ...prev,
+                      future_price: vals.floatValue || 0,
+                    }))
+                  }
+                  onFocus={(e: any) => e.target.select()}
+                />
+                <p className="text-[10px] text-orange-400 mt-1">
+                  *Isi hanya jika harga akan berubah minggu depan.
+                </p>
+              </div>
+
               <button className="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 rounded-xl mt-4">
                 {isEditing ? "Simpan Perubahan" : "Simpan Produk"}
               </button>

@@ -6,3 +6,4 @@ pydantic
 pandas
 xlsxwriter
 openpyxl
+google-generativeai

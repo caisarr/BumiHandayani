@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { api } from "@/lib/axios";
+import { supabase } from "@/lib/supabase"; // Import Supabase
 import {
   LayoutDashboard,
   Package,
@@ -14,15 +15,18 @@ import {
   Book,
   Calendar,
   Loader2,
-  LayoutList, // Icon untuk Rekap
-  DollarSign, // Icon untuk Total Penjualan
+  LayoutList,
+  DollarSign,
+  RefreshCw, // Icon baru
 } from "lucide-react";
+import toast from "react-hot-toast"; // Pastikan install react-hot-toast jika belum
 
 export default function DashboardPage() {
   const [loading, setLoading] = useState(true);
   const [omzetToday, setOmzetToday] = useState(0);
-  const [profitToday, setProfitToday] = useState(0); // Ganti Unpaid jadi Profit
+  const [profitToday, setProfitToday] = useState(0);
   const [isError, setIsError] = useState(false);
+  const [applying, setApplying] = useState(false);
 
   // Helper Format Rupiah
   const formatRupiah = (value: number) => {
@@ -40,29 +44,26 @@ export default function DashboardPage() {
         setLoading(true);
 
         const timestamp = new Date().getTime();
-        const todayStr = new Date().toISOString().split("T")[0]; // YYYY-MM-DD Hari ini
+        const todayStr = new Date().toISOString().split("T")[0];
 
-        // UBAH LOGIC: Ambil data invoice hari ini langsung (seperti page Rekap)
-        // Agar sinkron real-time saat ada transaksi baru
         const res = await api.get(`/invoices`, {
           params: {
             start_date: todayStr,
             end_date: todayStr,
-            limit: 2000, // Pastikan terambil semua
+            limit: 2000,
             _t: timestamp,
           },
         });
 
         const invoices = res.data;
 
-        // Hitung manual di frontend agar sama persis dengan halaman Rekap
         const totalOmzet = invoices.reduce(
           (sum: number, inv: any) => sum + (inv.total_amount || 0),
-          0
+          0,
         );
         const totalProfit = invoices.reduce(
           (sum: number, inv: any) => sum + (inv.total_profit || 0),
-          0
+          0,
         );
 
         setOmzetToday(totalOmzet);
@@ -76,6 +77,30 @@ export default function DashboardPage() {
     };
     fetchDashboardData();
   }, []);
+
+  // --- LOGIC HARGA MINGGUAN ---
+  const handleApplyPrices = async () => {
+    const isConfirmed = confirm(
+      "Apakah hari ini HARI MINGGU?\n\nAksi ini akan memindahkan 'Harga Minggu Depan' menjadi harga aktif di kasir. Lanjutkan?",
+    );
+    if (!isConfirmed) return;
+
+    setApplying(true);
+    try {
+      // Panggil RPC Supabase
+      const { error } = await supabase.rpc("apply_future_prices");
+
+      if (error) throw error;
+
+      toast.success("Sukses! Harga baru sudah aktif di kasir.");
+      window.location.reload(); // Refresh halaman
+    } catch (error: any) {
+      console.error(error);
+      toast.error("Gagal update harga: " + error.message);
+    } finally {
+      setApplying(false);
+    }
+  };
 
   // Komponen Card Menu
   const MenuCard = ({
@@ -117,14 +142,30 @@ export default function DashboardPage() {
             </h1>
             <p className="text-slate-500 mt-1">Ringkasan aktivitas hari ini.</p>
           </div>
-          <div className="self-start md:self-auto flex items-center gap-2 text-sm font-medium text-slate-600 bg-white px-4 py-2 rounded-full border border-slate-200 shadow-sm">
-            <Calendar size={16} className="text-blue-600" />
-            {new Date().toLocaleDateString("id-ID", {
-              weekday: "long",
-              year: "numeric",
-              month: "long",
-              day: "numeric",
-            })}
+          <div className="flex gap-3">
+            {/* TOMBOL MINGGUAN */}
+            <button
+              onClick={handleApplyPrices}
+              disabled={applying}
+              className="flex items-center gap-2 text-sm font-bold text-white bg-slate-800 hover:bg-slate-900 px-4 py-2 rounded-full border border-slate-700 shadow-sm transition disabled:opacity-50"
+            >
+              {applying ? (
+                <Loader2 size={16} className="animate-spin" />
+              ) : (
+                <RefreshCw size={16} />
+              )}
+              Terapkan Harga Minggu
+            </button>
+
+            <div className="self-start md:self-auto flex items-center gap-2 text-sm font-medium text-slate-600 bg-white px-4 py-2 rounded-full border border-slate-200 shadow-sm">
+              <Calendar size={16} className="text-blue-600" />
+              {new Date().toLocaleDateString("id-ID", {
+                weekday: "long",
+                year: "numeric",
+                month: "long",
+                day: "numeric",
+              })}
+            </div>
           </div>
         </div>
 

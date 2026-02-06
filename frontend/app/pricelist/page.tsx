@@ -142,26 +142,35 @@ export default function PricelistPage() {
                       </tr>
                     </thead>
                     <tbody className="text-sm text-slate-800">
-                      {items.map((item, idx) => (
-                        <tr
-                          key={item.id}
-                          className="border-b border-slate-50 hover:bg-slate-50 print:border-slate-200"
-                        >
-                          <td className="py-1 px-1 text-center text-slate-400 font-mono text-[10px]">
-                            {idx + 1}
-                          </td>
-                          <td className="py-1 px-1 font-semibold">
-                            {item.name}
-                          </td>
-                          <td className="py-1 px-1 text-center text-[10px] uppercase text-slate-500">
-                            {item.unit}
-                          </td>
-                          {/* Angka Rata Kanan & Font Mono */}
-                          <td className="py-1 px-1 text-right font-mono font-bold tabular-nums">
-                            {formatRupiah(item.price)}
-                          </td>
-                        </tr>
-                      ))}
+                      {items.map((item, idx) => {
+                        // LOGIKA FUTURE PRICE
+                        // Jika ada harga minggu depan, pakai itu. Jika tidak, pakai harga normal.
+                        const displayPrice =
+                          item.future_price && item.future_price > 0
+                            ? item.future_price
+                            : item.price;
+
+                        return (
+                          <tr
+                            key={item.id}
+                            className="border-b border-slate-50 hover:bg-slate-50 print:border-slate-200"
+                          >
+                            <td className="py-1 px-1 text-center text-slate-400 font-mono text-[10px]">
+                              {idx + 1}
+                            </td>
+                            <td className="py-1 px-1 font-semibold">
+                              {item.name}
+                            </td>
+                            <td className="py-1 px-1 text-center text-[10px] uppercase text-slate-500">
+                              {item.unit}
+                            </td>
+                            {/* Angka Rata Kanan & Font Mono */}
+                            <td className="py-1 px-1 text-right font-mono font-bold tabular-nums">
+                              {formatRupiah(displayPrice)}
+                            </td>
+                          </tr>
+                        );
+                      })}
                     </tbody>
                   </table>
                 </div>
