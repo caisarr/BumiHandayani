@@ -154,3 +154,22 @@ body {
 .touch-scroll {
   -webkit-overflow-scrolling: touch;
 }
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 10mm;
+  }
+
+  body {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+    background: #fff;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+  }
+
+  * {
+    box-sizing: border-box !important;
+  }
+}
