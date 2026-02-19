@@ -9,18 +9,14 @@
   --sidebar-width: 240px;
 }
 
-/* Hapus block @media (prefers-color-scheme: dark) 
-   agar tampilan tidak rusak di OS Dark Mode.
-   Aplikasi kita didesain dengan tema Terang (Clean Light) 
-   dengan Sidebar Gelap.
-*/
-
 body {
   background: var(--background);
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  /* Mencegah efek mantul (bouncing) layar di iPad */
+  overscroll-behavior-y: none;
 }
 
 /* Custom Scrollbar untuk Sidebar & Tabel agar lebih elegan */
@@ -42,25 +38,7 @@ body {
   background: #475569;
 }
 
-/* --- PRINT STYLES --- */
-@media print {
-  @page {
-    margin: 15mm; /* Margin kertas saat print */
-    size: auto;
-  }
-  body {
-    -webkit-print-color-adjust: exact;
-    print-color-adjust: exact;
-    background-color: white !important;
-  }
-  /* Pastikan background tabel tercetak */
-  * {
-    print-color-adjust: exact !important;
-    -webkit-print-color-adjust: exact !important;
-  }
-}
-
-/* --- CUSTOM IPAD OPTIMIZATIONS (DITAMBAHKAN) --- */
+/* --- CUSTOM IPAD OPTIMIZATIONS --- */
 .no-select {
   -webkit-touch-callout: none;
   -webkit-user-select: none;
@@ -76,135 +54,75 @@ body {
 .touch-scroll {
   -webkit-overflow-scrolling: touch;
 }
-@import "tailwindcss";
 
-:root {
-  /* Mengunci warna dasar aplikasi agar konsisten dengan desain Slate */
-  --background: #f8fafc; /* slate-50 */
-  --foreground: #0f172a; /* slate-900 */
-
-  /* Variabel lebar sidebar default (akan diupdate oleh React) */
-  --sidebar-width: 240px;
+/* Fix tampilan input date di iOS/iPadOS */
+input[type="date"] {
+  -webkit-appearance: none;
+  min-height: 44px;
+  background-color: white;
+}
+input[type="date"]:invalid::-webkit-datetime-edit {
+  color: #94a3b8;
 }
 
-/* Hapus block @media (prefers-color-scheme: dark) 
-   agar tampilan tidak rusak di OS Dark Mode.
-   Aplikasi kita didesain dengan tema Terang (Clean Light) 
-   dengan Sidebar Gelap.
-*/
-
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-}
-
-/* Custom Scrollbar untuk Sidebar & Tabel agar lebih elegan */
-.custom-scrollbar::-webkit-scrollbar {
-  width: 5px;
-  height: 5px;
-}
-
-.custom-scrollbar::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-.custom-scrollbar::-webkit-scrollbar-thumb {
-  background: #334155;
-  border-radius: 10px;
-}
-
-.custom-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: #475569;
-}
-
-/* --- PRINT STYLES --- */
+/* =========================================================
+   GLOBAL PRINT STYLES (IPAD FIX TUNTAS) 
+   ========================================================= */
 @media print {
   @page {
-    margin: 15mm; /* Margin kertas saat print */
-    size: auto;
-  }
-  body {
-    -webkit-print-color-adjust: exact;
-    print-color-adjust: exact;
-    background-color: white !important;
-  }
-  /* Pastikan background tabel tercetak */
-  * {
-    print-color-adjust: exact !important;
-    -webkit-print-color-adjust: exact !important;
-  }
-}
-
-/* --- CUSTOM IPAD OPTIMIZATIONS (DITAMBAHKAN) --- */
-.no-select {
-  -webkit-touch-callout: none;
-  -webkit-user-select: none;
-  user-select: none;
-}
-.scrollbar-hide::-webkit-scrollbar {
-  display: none;
-}
-.scrollbar-hide {
-  -ms-overflow-style: none;
-  scrollbar-width: none;
-}
-.touch-scroll {
-  -webkit-overflow-scrolling: touch;
-}
-@media print {
-  @page {
+    /* Default ukuran kertas. Jika di halaman tertentu butuh Landscape,
+       tag <style jsx> di halaman tersebut akan menimpanya otomatis */
     size: A4 portrait;
     margin: 10mm;
   }
 
-  body {
-    -webkit-print-color-adjust: exact;
-    print-color-adjust: exact;
-    background: #fff;
-    width: 100%;
-    margin: 0;
-    padding: 0;
-  }
-
-  * {
-    box-sizing: border-box !important;
-  }
-}
-
-/* UPDATE PADA frontend/app/globals.css */
-
-@media print {
-  /* 1. Sembunyikan elemen navigasi yang bandel */
-  aside,
-  nav,
-  header,
-  .sidebar,
+  /* 1. HILANGKAN SEMUA ELEMEN NAVIGASI & TOOLTIP SECARA PAKSA */
+  aside, 
+  nav, 
+  header, 
+  footer, 
+  .sidebar, 
+  [role="dialog"], 
+  [role="tooltip"],
+  .group-hover\:opacity-100, /* Mematikan tooltip teks dari Tailwind saat print */
   .no-print {
     display: none !important;
+    visibility: hidden !important;
+    opacity: 0 !important;
+    height: 0 !important;
+    width: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    position: absolute !important;
+    pointer-events: none !important;
   }
 
-  /* 2. Paksa konten utama melebar 100% dan hapus margin sidebar */
+  /* 2. RESET MARGIN KONTEN UTAMA AGAR LAYOUT TIDAK MIRING KE KANAN */
   body,
   main,
   #root,
   #__next {
     width: 100% !important;
+    max-width: 100% !important;
     margin: 0 !important;
     padding: 0 !important;
     overflow: visible !important;
+    position: relative !important;
+    left: 0 !important;
+    margin-left: 0 !important; /* Paksa hapus margin sidebar */
   }
 
-  /* 3. Reset warna background agar hemat tinta & bersih */
+  /* 3. BERSIHKAN BACKGROUND KERTAS */
   body {
     background-color: white !important;
   }
 
-  /* 4. Pastikan teks hitam pekat */
+  /* 4. PASTIKAN WARNA TABEL TERCETAK JELAS DAN TEKS HITAM */
   * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
     color: black !important;
     text-shadow: none !important;
+    box-sizing: border-box !important;
   }
 }
