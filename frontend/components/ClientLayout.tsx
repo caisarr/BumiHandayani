@@ -29,7 +29,7 @@ export default function ClientLayout({ children }: { children: ReactNode }) {
           />
 
           {/* Main Content Wrapper */}
-          <main className="flex-1 w-full transition-all duration-300 ease-in-out">
+          <main className="flex-1 w-full transition-all duration-300 print:ml-0 print:w-full ease-in-out">
             <div
               className={`flex flex-col min-h-screen transition-all duration-300
               ${

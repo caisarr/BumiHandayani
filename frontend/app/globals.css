@@ -173,3 +173,38 @@ body {
     box-sizing: border-box !important;
   }
 }
+
+/* UPDATE PADA frontend/app/globals.css */
+
+@media print {
+  /* 1. Sembunyikan elemen navigasi yang bandel */
+  aside,
+  nav,
+  header,
+  .sidebar,
+  .no-print {
+    display: none !important;
+  }
+
+  /* 2. Paksa konten utama melebar 100% dan hapus margin sidebar */
+  body,
+  main,
+  #root,
+  #__next {
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+  }
+
+  /* 3. Reset warna background agar hemat tinta & bersih */
+  body {
+    background-color: white !important;
+  }
+
+  /* 4. Pastikan teks hitam pekat */
+  * {
+    color: black !important;
+    text-shadow: none !important;
+  }
+}
