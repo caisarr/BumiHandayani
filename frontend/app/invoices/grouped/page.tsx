@@ -391,8 +391,7 @@ export default function GroupedInvoicesPage() {
                   {/* === GROUP HEADER === */}
                   <div
                     onClick={() => toggleGroup(index)}
-                    className="p-4 cursor-pointer hover:bg-slate-50 flex flex-col sm:flex-row sm:items-center justify-between gap-4 
-                               print:bg-slate-200 print:border-y-2 print:border-slate-800 print:py-2 print:px-4 print:cursor-default"
+                    className="p-4 cursor-pointer hover:bg-slate-50 flex flex-col sm:flex-row sm:items-center justify-between gap-4 print:bg-slate-200 print:border-y-2 print:border-slate-800 print:py-2 print:px-4 print:cursor-default"
                   >
                     <div className="flex items-start gap-3 flex-1">
                       <button className="text-slate-400 mt-1 sm:mt-0 print:hidden">
