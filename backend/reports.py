@@ -1,13 +1,8 @@
 import pandas as pd
 import io
 import json
-import logging
 from database import supabase
 from datetime import datetime, timedelta
-
-# Setup Logging agar error terlihat di terminal
-logging.basicConfig(level=logging.INFO)
-logger = logging.getLogger(__name__)
 
 # --- HELPER: PEMBERSIH JSON ---
 def clean_for_json(df):
@@ -16,32 +11,66 @@ def clean_for_json(df):
     json_str = df.to_json(orient='records', date_format='iso')
     return json.loads(json_str)
 
-# --- HELPER: PAGINATION ---
+# --- HELPER BARU: PAGINATION (SOLUSI LIMIT 1000) ---
 def fetch_all_pagination(query_builder, batch_size=1000):
+    """
+    Mengambil SEMUA data dengan cara memecah request per halaman (Pagination).
+    Ini mem-bypass limit default 1000 baris dari Supabase.
+    """
     all_records = []
     start = 0
+    
     while True:
+        # Range di Supabase bersifat inklusif (0-999 = 1000 item)
+        end = start + batch_size - 1
+        
         try:
-            res = query_builder.range(start, start + batch_size - 1).execute()
+            res = query_builder.range(start, end).execute()
             data = res.data
-            if not data: break
-            all_records.extend(data)
-            if len(data) < batch_size: break
-            start += batch_size
         except Exception as e:
-            logger.error(f"Pagination Error: {e}")
+            print(f"Pagination Error at {start}-{end}: {e}")
             break
+            
+        if not data:
+            break
+            
+        all_records.extend(data)
+        
+        if len(data) < batch_size:
+            break
+            
+        start += batch_size
+        
     return all_records
+
+# --- HELPER: DETEKSI TIPE AKUN AMAN ---
+def get_safe_account_type(row):
+    # Coba ambil dari kolom database jika ada
+    if 'account_type' in row and row['account_type']:
+        return row['account_type']
+    
+    # Fallback: Deteksi otomatis berdasarkan Prefix Kode Akun
+    code = str(row.get('account_code', ''))
+    if code.startswith('1'): return 'Asset'
+    if code.startswith('2'): return 'Liability'
+    if code.startswith('3'): return 'Equity'
+    if code.startswith('4'): return 'Revenue'
+    if code.startswith('5'): return 'Expense' # HPP
+    if code.startswith('6'): return 'Expense'
+    if code.startswith('8'): return 'Revenue' # Pendapatan Lain
+    if code.startswith('9'): return 'Expense' # Beban Lain
+    return 'Other'
 
 # --- 1. CORE DATA FETCHING ---
 def get_data_for_worksheet(end_date):
+    """Mengambil saldo akhir semua akun per end_date."""
     try:
         # 1. Ambil Master Akun
         q_acc = supabase.table("chart_of_accounts").select("*").order("account_code")
         accounts = fetch_all_pagination(q_acc)
         df_acc = pd.DataFrame(accounts)
         
-        # 2. Ambil Transaksi Jurnal
+        # 2. Ambil Transaksi Jurnal (akumulatif sampai end_date)
         query_lines = supabase.table("journal_lines").select(
             "account_code, debit_amount, credit_amount, journal_entries!inner(transaction_date)"
         ).lte("journal_entries.transaction_date", end_date)
@@ -49,18 +78,15 @@ def get_data_for_worksheet(end_date):
         lines_data = fetch_all_pagination(query_lines)
         df_lines = pd.DataFrame(lines_data)
 
-        if df_acc.empty: 
-            return pd.DataFrame()
+        if df_acc.empty: return pd.DataFrame()
 
-        # --- FIX UTAMA: PASTIKAN TIPE DATA STRING AGAR BISA DI-MERGE ---
-        df_acc['account_code'] = df_acc['account_code'].astype(str)
-        
         # 3. Hitung Saldo
         if not df_lines.empty:
-            # Pastikan account_code di jurnal juga string
-            df_lines['account_code'] = df_lines['account_code'].astype(str)
-            
             grouped = df_lines.groupby('account_code')[['debit_amount', 'credit_amount']].sum().reset_index()
+            # Pastikan tipe data sama untuk merge (string vs string)
+            df_acc['account_code'] = df_acc['account_code'].astype(str)
+            grouped['account_code'] = grouped['account_code'].astype(str)
+            
             df_merged = pd.merge(df_acc, grouped, on='account_code', how='left').fillna(0)
         else:
             df_merged = df_acc.copy()
@@ -70,17 +96,19 @@ def get_data_for_worksheet(end_date):
         worksheet_rows = []
         for _, row in df_merged.iterrows():
             code = str(row['account_code'])
-            name = row.get('account_name', 'Unknown')
+            name = row.get('account_name', 'Unknown Account')
             
-            # Cek kolom account_type, jika tidak ada, tebak dari prefix
-            acc_type = row.get('account_type', '')
-            if not acc_type:
-                if code.startswith('1'): acc_type = 'Asset'
-                elif code.startswith('2'): acc_type = 'Liability'
-                elif code.startswith('3'): acc_type = 'Equity'
-                elif code.startswith('4'): acc_type = 'Revenue'
-                else: acc_type = 'Expense'
+            # SAFE GUARD: Handle nama kosong
+            if name is None: name = "Unknown"
 
+            # FIX REQUEST 5: Ubah nama akun jika mengandung teks spesifik
+            if "saldo awal kas 2026" in str(name).lower():
+                name = "Saldo Awal Modal"
+
+            # SAFE GUARD: Tentukan tipe akun dengan aman
+            acc_type = get_safe_account_type(row)
+
+            # Logika Saldo Normal
             is_debit_normal = acc_type in ['Asset', 'Expense']
             debit = float(row.get('debit_amount', 0))
             credit = float(row.get('credit_amount', 0))
@@ -96,25 +124,35 @@ def get_data_for_worksheet(end_date):
             
         return pd.DataFrame(worksheet_rows)
     except Exception as e:
-        logger.error(f"Error in get_data_for_worksheet: {e}")
-        return pd.DataFrame() # Return empty DF biar gak 500
+        print(f"Error di get_data_for_worksheet: {e}")
+        return pd.DataFrame()
 
 def get_journal_detail(start_date, end_date):
+    """Mengambil detail jurnal."""
     try:
         query_journal = supabase.table("journal_lines").select(
             "*, journal_entries!inner(id, transaction_date, invoice_number, description)"
         ).gte("journal_entries.transaction_date", start_date)\
          .lte("journal_entries.transaction_date", end_date)\
-         .order("journal_entries(transaction_date)", desc=False)
+         .order("journal_entries(transaction_date)", desc=False)\
+         .order("journal_id", desc=False)\
+         .order("id", desc=False)
          
         data_journal = fetch_all_pagination(query_journal)
+        
         if not data_journal: return pd.DataFrame()
         
         data = []
         for row in data_journal:
             inv = row['journal_entries'].get('invoice_number')
-            desc = row['journal_entries'].get('description', '')
-            file_col = f"{desc} (#{inv})" if inv else desc
+            desc_header = row['journal_entries'].get('description', '') or ''
+            
+            if "saldo awal kas 2026" in desc_header.lower():
+                desc_header = "Saldo Awal"
+
+            file_col = desc_header
+            if inv and inv != '-':
+                file_col = f"{desc_header} (#{inv})"
 
             data.append({
                 "journal_id": row['journal_id'],
@@ -122,156 +160,472 @@ def get_journal_detail(start_date, end_date):
                 "FILE": file_col,
                 "account_code": str(row['account_code']),
                 "REF": str(row['account_code']),
-                "DEBET": float(row.get('debit_amount', 0)),
-                "CREDIT": float(row.get('credit_amount', 0))
+                "DEBET": float(row['debit_amount'] or 0),
+                "CREDIT": float(row['credit_amount'] or 0)
             })
         
         df_j = pd.DataFrame(data)
         if not df_j.empty:
-            q_acc = supabase.table("chart_of_accounts").select("account_code, account_name")
-            accs = fetch_all_pagination(q_acc)
-            df_acc = pd.DataFrame(accs)
+            q_acc_names = supabase.table("chart_of_accounts").select("account_code, account_name")
+            accs = fetch_all_pagination(q_acc_names)
             
+            df_acc = pd.DataFrame(accs)
             if not df_acc.empty:
                 df_acc['account_code'] = df_acc['account_code'].astype(str)
                 df_j = pd.merge(df_j, df_acc, on="account_code", how="left")
                 df_j.rename(columns={'account_name': 'DESCRIPTION'}, inplace=True)
             else:
-                df_j['DESCRIPTION'] = df_j['account_code']
-        
+                df_j['DESCRIPTION'] = "Unknown"
+            
         return df_j
     except Exception as e:
-        logger.error(f"Error in get_journal_detail: {e}")
+        print(f"Error di get_journal_detail: {e}")
         return pd.DataFrame()
 
-# --- 2. PROCESSORS ---
+# --- 2. LOGIKA LAPORAN KEUANGAN ---
 
 def _add_row(rows, desc, amount=None, level=0, type="data", bold=False):
-    rows.append({"Deskripsi": desc, "Jumlah": amount, "Level": level, "Type": type, "Bold": bold})
+    rows.append({
+        "Deskripsi": desc, "Jumlah": amount, "Level": level, 
+        "Type": type, "Bold": bold
+    })
 
 def _process_financial_data(df_ws):
     if df_ws.empty: return pd.DataFrame(), pd.DataFrame(), 0
 
-    # Pastikan kolom code adalah string agar startswith tidak error
-    df_ws['code'] = df_ws['code'].astype(str)
+    # Helper aman untuk filter prefix
+    def get_rows(prefix): 
+        return df_ws[df_ws['code'].str.startswith(str(prefix), na=False)].sort_values('code')
 
-    def get_rows(prefix): return df_ws[df_ws['code'].str.startswith(str(prefix), na=False)].sort_values('code')
-
-    # IS (Laba Rugi)
+    # ==========================
+    # 1. LABA RUGI (INCOME STATEMENT)
+    # ==========================
     is_rows = []
-    _add_row(is_rows, "PENDAPATAN", level=0, type="header", bold=True)
+    
+    # A. PENDAPATAN USAHA (Prefix 4)
+    _add_row(is_rows, "PENDAPATAN USAHA", level=0, type="header", bold=True)
     rev_total = 0
     for _, r in get_rows('4').iterrows():
         if r['balance'] != 0: 
             _add_row(is_rows, r['name'], r['balance'], level=1)
             rev_total += r['balance']
-            
-    # Include Pendapatan Lain (8) di total Revenue jika perlu, atau pisah
-    other_rev = 0
-    for _, r in get_rows('8').iterrows():
+    _add_row(is_rows, "Total Pendapatan", rev_total, level=0, type="total", bold=True)
+    _add_row(is_rows, "", type="spacer")
+
+    # B. HARGA POKOK PENJUALAN (Prefix 5)
+    _add_row(is_rows, "HARGA POKOK PENJUALAN", level=0, type="header", bold=True)
+    cogs_total = 0
+    for _, r in get_rows('5').iterrows():
         if r['balance'] != 0:
             _add_row(is_rows, r['name'], r['balance'], level=1)
-            other_rev += r['balance']
-    
-    total_revenue = rev_total + other_rev
-    _add_row(is_rows, "Total Pendapatan", total_revenue, level=0, type="total", bold=True)
+            cogs_total += r['balance']
+    _add_row(is_rows, "Total HPP", cogs_total, level=0, type="total", bold=True)
     _add_row(is_rows, "", type="spacer")
 
-    _add_row(is_rows, "BEBAN & HPP", level=0, type="header", bold=True)
-    exp_total = 0
-    # Gabungkan 5 (HPP), 6 (Beban), 9 (Lain2)
-    for prefix in ['5', '6', '9']:
-        for _, r in get_rows(prefix).iterrows():
+    # C. LABA KOTOR
+    gross_profit = rev_total - cogs_total
+    _add_row(is_rows, "LABA KOTOR", gross_profit, level=0, type="grand_total", bold=True)
+    _add_row(is_rows, "", type="spacer")
+
+    # D. BEBAN OPERASIONAL (Prefix 6)
+    _add_row(is_rows, "BEBAN OPERASIONAL", level=0, type="header", bold=True)
+    opex_total = 0
+    for _, r in get_rows('6').iterrows():
+        if r['balance'] != 0:
+            _add_row(is_rows, r['name'], r['balance'], level=1)
+            opex_total += r['balance']
+    _add_row(is_rows, "Total Beban Operasional", opex_total, level=0, type="total", bold=True)
+    _add_row(is_rows, "", type="spacer")
+
+    # E. LABA OPERASIONAL
+    op_income = gross_profit - opex_total
+    _add_row(is_rows, "LABA OPERASIONAL", op_income, level=0, type="grand_total", bold=True)
+    _add_row(is_rows, "", type="spacer")
+    
+    # F. PENDAPATAN LAIN-LAIN (Prefix 8)
+    other_rev_total = 0
+    other_rev_rows = get_rows('8')
+    has_other_rev = not other_rev_rows.empty and other_rev_rows['balance'].sum() != 0
+    if has_other_rev:
+        _add_row(is_rows, "PENDAPATAN LAIN-LAIN", level=0, type="header", bold=True)
+        for _, r in other_rev_rows.iterrows():
             if r['balance'] != 0:
                 _add_row(is_rows, r['name'], r['balance'], level=1)
-                exp_total += r['balance']
-                
-    _add_row(is_rows, "Total Beban", exp_total, level=0, type="total", bold=True)
-    _add_row(is_rows, "", type="spacer")
+                other_rev_total += r['balance']
+        _add_row(is_rows, "Total Pendapatan Lainnya", other_rev_total, level=0, type="total", bold=True)
+        _add_row(is_rows, "", type="spacer")
 
-    net_income = total_revenue - exp_total
-    _add_row(is_rows, "LABA BERSIH", net_income, level=0, type="grand_total", bold=True)
+    # G. BEBAN LAIN-LAIN (Prefix 9)
+    other_exp_total = 0
+    other_exp_rows = get_rows('9')
+    has_other_exp = not other_exp_rows.empty and other_exp_rows['balance'].sum() != 0
+    if has_other_exp:
+        _add_row(is_rows, "BEBAN LAIN-LAIN", level=0, type="header", bold=True)
+        for _, r in other_exp_rows.iterrows():
+            if r['balance'] != 0:
+                _add_row(is_rows, r['name'], r['balance'], level=1)
+                other_exp_total += r['balance']
+        _add_row(is_rows, "Total Beban Lainnya", other_exp_total, level=0, type="total", bold=True)
+        _add_row(is_rows, "", type="spacer")
 
-    # BS (Neraca)
+    # H. LABA BERSIH
+    net_income = op_income + other_rev_total - other_exp_total
+    _add_row(is_rows, "LABA BERSIH TAHUN BERJALAN", net_income, level=0, type="grand_total", bold=True)
+
+    # ==========================
+    # 2. NERACA (BALANCE SHEET)
+    # ==========================
     bs_rows = []
+    
+    # --- ASET ---
     _add_row(bs_rows, "ASET", level=0, type="header", bold=True)
-    assets_total = 0
-    for _, r in get_rows('1').iterrows():
-        if r['balance'] != 0:
-            _add_row(bs_rows, r['name'], r['balance'], level=1)
-            assets_total += r['balance']
-    _add_row(bs_rows, "Total Aset", assets_total, level=0, type="grand_total", bold=True)
+    
+    # Aset Lancar (1-1xxx)
+    _add_row(bs_rows, "Aset Lancar", level=1, type="sub_header", bold=True)
+    curr_asset = 0
+    for _, r in get_rows('1-1').iterrows():
+        if r['balance'] != 0: 
+            _add_row(bs_rows, r['name'], r['balance'], level=2)
+            curr_asset += r['balance']
+    _add_row(bs_rows, "Total Aset Lancar", curr_asset, level=1, type="total", bold=True)
+    
+    # Aset Tetap (1-2xxx)
+    fixed_asset = 0
+    fixed_rows = get_rows('1-2')
+    if not fixed_rows.empty and fixed_rows['balance'].sum() != 0:
+        _add_row(bs_rows, "Aset Tetap", level=1, type="sub_header", bold=True)
+        for _, r in fixed_rows.iterrows():
+            if r['balance'] != 0: 
+                _add_row(bs_rows, r['name'], r['balance'], level=2)
+                fixed_asset += r['balance']
+        _add_row(bs_rows, "Total Aset Tetap", fixed_asset, level=1, type="total", bold=True)
+            
+    _add_row(bs_rows, "", type="spacer")
+    _add_row(bs_rows, "TOTAL ASET", curr_asset + fixed_asset, level=0, type="grand_total", bold=True)
     _add_row(bs_rows, "", type="spacer")
 
+    # --- KEWAJIBAN & EKUITAS ---
     _add_row(bs_rows, "KEWAJIBAN & EKUITAS", level=0, type="header", bold=True)
-    liab_total = 0
-    for _, r in get_rows('2').iterrows():
-        if r['balance'] != 0:
-            _add_row(bs_rows, r['name'], r['balance'], level=1)
-            liab_total += r['balance']
     
-    equity_total = 0
+    # Kewajiban (2-xxxx)
+    liab = 0
+    liab_rows = get_rows('2')
+    if not liab_rows.empty and liab_rows['balance'].sum() != 0:
+        _add_row(bs_rows, "Kewajiban", level=1, type="sub_header", bold=True)
+        for _, r in liab_rows.iterrows():
+            if r['balance'] != 0:
+                _add_row(bs_rows, r['name'], r['balance'], level=2)
+                liab += r['balance']
+        _add_row(bs_rows, "Total Kewajiban", liab, level=1, type="total", bold=True)
+
+    # Ekuitas (3-xxxx)
+    _add_row(bs_rows, "Ekuitas", level=1, type="sub_header", bold=True)
+    equity = 0
     for _, r in get_rows('3').iterrows():
         if r['balance'] != 0:
-            _add_row(bs_rows, r['name'], r['balance'], level=1)
-            equity_total += r['balance']
+            _add_row(bs_rows, r['name'], r['balance'], level=2)
+            equity += r['balance']
             
-    _add_row(bs_rows, "Laba Tahun Berjalan", net_income, level=1)
-    equity_total += net_income
+    _add_row(bs_rows, "Laba Tahun Berjalan", net_income, level=2)
+    equity += net_income
+    _add_row(bs_rows, "Total Ekuitas", equity, level=1, type="total", bold=True)
     
-    _add_row(bs_rows, "Total Kewajiban & Ekuitas", liab_total + equity_total, level=0, type="grand_total", bold=True)
+    _add_row(bs_rows, "TOTAL KEWAJIBAN & EKUITAS", liab + equity, level=0, type="grand_total", bold=True)
 
     return pd.DataFrame(is_rows), pd.DataFrame(bs_rows), net_income
 
 def _process_cash_flow(start_date, end_date, net_income):
-    # Simplified placeholder to prevent crash if data missing
     cf_rows = []
-    _add_row(cf_rows, "Saldo Awal Kas", 0, bold=True)
-    _add_row(cf_rows, "Perubahan Kas (Net Income)", net_income)
-    _add_row(cf_rows, "Saldo Akhir Kas", net_income, type="grand_total", bold=True)
+    
+    try:
+        start_dt = datetime.strptime(start_date, "%Y-%m-%d")
+        prev_date_str = (start_dt - timedelta(days=1)).strftime("%Y-%m-%d")
+    except:
+        prev_date_str = start_date
+
+    df_start = get_data_for_worksheet(prev_date_str)
+    df_end = get_data_for_worksheet(end_date)
+    
+    if df_start.empty and df_end.empty: return pd.DataFrame()
+
+    def to_map(df): return df.set_index('code')['balance'].to_dict() if not df.empty else {}
+    map_start = to_map(df_start)
+    map_end = to_map(df_end)
+    
+    def get_diff(code): return map_end.get(code, 0) - map_start.get(code, 0)
+    
+    all_codes = sorted(list(set(list(map_start.keys()) + list(map_end.keys()))))
+    
+    def is_cash_account(code):
+        return code.startswith('1-11') or code.startswith('1-12')
+
+    # --- 1. ARUS KAS DARI AKTIVITAS OPERASI ---
+    _add_row(cf_rows, "AKTIVITAS OPERASI", level=0, type="header", bold=True)
+    _add_row(cf_rows, "Laba Bersih", net_income, level=1)
+    op_cash = net_income
+    
+    depreciation_total = 0
+    for code in all_codes:
+        name_row = df_end[df_end['code'] == code]
+        if name_row.empty: name_row = df_start[df_start['code'] == code]
+        name = name_row.iloc[0]['name'] if not name_row.empty else ""
+
+        if "akumulasi" in str(name).lower() or "penyusutan" in str(name).lower():
+            if code.startswith('1-2'): 
+                diff = get_diff(code)
+                if diff != 0:
+                    amt = -diff 
+                    depreciation_total += amt
+
+    if depreciation_total != 0:
+         _add_row(cf_rows, "Penyesuaian: Beban Penyusutan", depreciation_total, level=1)
+         op_cash += depreciation_total
+
+    _add_row(cf_rows, "Perubahan Modal Kerja:", level=1, type="sub_header")
+    
+    for code in all_codes:
+        name_row = df_end[df_end['code'] == code]
+        if name_row.empty: name_row = df_start[df_start['code'] == code]
+        name = name_row.iloc[0]['name'] if not name_row.empty else code
+
+        diff = get_diff(code)
+        if diff == 0: continue
+
+        if code.startswith('1-1') and not is_cash_account(code):
+            cash_effect = -diff
+            _add_row(cf_rows, f"Kenaikan/Penurunan {name}", cash_effect, level=2)
+            op_cash += cash_effect
+            
+        elif code.startswith('2'):
+            cash_effect = diff
+            _add_row(cf_rows, f"Kenaikan/Penurunan {name}", cash_effect, level=2)
+            op_cash += cash_effect
+
+    _add_row(cf_rows, "Arus Kas Bersih dari Aktivitas Operasi", op_cash, level=0, type="total", bold=True)
+    _add_row(cf_rows, "", type="spacer")
+
+    # --- 2. ARUS KAS DARI AKTIVITAS INVESTASI ---
+    _add_row(cf_rows, "AKTIVITAS INVESTASI", level=0, type="header", bold=True)
+    inv_cash = 0
+    for code in all_codes:
+        if code.startswith('1-2'):
+            name_row = df_end[df_end['code'] == code]
+            if name_row.empty: name_row = df_start[df_start['code'] == code]
+            name = name_row.iloc[0]['name'] if not name_row.empty else ""
+            
+            if "akumulasi" in str(name).lower() or "penyusutan" in str(name).lower(): continue
+            
+            diff = get_diff(code)
+            if diff != 0:
+                cash_effect = -diff
+                _add_row(cf_rows, f"Perolehan/Pelepasan {name}", cash_effect, level=1)
+                inv_cash += cash_effect
+
+    _add_row(cf_rows, "Arus Kas Bersih dari Aktivitas Investasi", inv_cash, level=0, type="total", bold=True)
+    _add_row(cf_rows, "", type="spacer")
+
+    # --- 3. ARUS KAS DARI AKTIVITAS PENDANAAN ---
+    _add_row(cf_rows, "AKTIVITAS PENDANAAN", level=0, type="header", bold=True)
+    fin_cash = 0
+    for code in all_codes:
+        if code.startswith('3'):
+            name_row = df_end[df_end['code'] == code]
+            name = name_row.iloc[0]['name'] if not name_row.empty else ""
+            
+            if "laba" in str(name).lower(): continue 
+            
+            diff = get_diff(code)
+            if diff != 0:
+                cash_effect = diff
+                _add_row(cf_rows, f"Perubahan {name}", cash_effect, level=1)
+                fin_cash += cash_effect
+
+    _add_row(cf_rows, "Arus Kas Bersih dari Aktivitas Pendanaan", fin_cash, level=0, type="total", bold=True)
+    _add_row(cf_rows, "", type="spacer")
+
+    net_cash_change = op_cash + inv_cash + fin_cash
+    _add_row(cf_rows, "KENAIKAN (PENURUNAN) BERSIH KAS", net_cash_change, level=0, type="grand_total", bold=True)
+    
+    start_cash = 0
+    for code, bal in map_start.items():
+        if is_cash_account(code): start_cash += bal
+    _add_row(cf_rows, "Saldo Kas Awal Periode", start_cash, level=0, bold=True)
+    
+    end_cash = start_cash + net_cash_change
+    _add_row(cf_rows, "Saldo Kas Akhir Periode", end_cash, level=0, type="grand_total", bold=True)
+    
     return pd.DataFrame(cf_rows)
 
-# --- 3. EXPORT FUNCTIONS ---
+# --- 3. ENDPOINTS ---
 
 def generate_financial_reports(start_date, end_date):
-    logger.info(f"Generating reports for {start_date} to {end_date}")
-    try:
-        df_ws = get_data_for_worksheet(end_date)
-        df_is, df_bs, net_income = _process_financial_data(df_ws)
-        df_cf = _process_cash_flow(start_date, end_date, net_income)
-        df_journal = get_journal_detail(start_date, end_date)
-        
-        journal_json = []
-        if not df_journal.empty:
-            journal_json = df_journal.rename(columns={
-                'DATE': 'transaction_date', 'FILE': 'description_entry',
-                'REF': 'account_code', 'DESCRIPTION': 'account_name',
-                'DEBET': 'debit_amount', 'CREDIT': 'credit_amount'
-            }).to_dict(orient='records')
+    df_ws = get_data_for_worksheet(end_date)
+    df_is, df_bs, net_income = _process_financial_data(df_ws)
+    df_cf = _process_cash_flow(start_date, end_date, net_income)
+    
+    df_journal = get_journal_detail(start_date, end_date)
+    frontend_journal = []
+    if not df_journal.empty:
+        for _, row in df_journal.iterrows():
+            frontend_journal.append({
+                "journal_id": row['journal_id'],
+                "transaction_date": row['DATE'],
+                "invoice_number": "", 
+                "description_entry": row['FILE'],
+                "account_code": str(row['account_code']),
+                "account_name": row.get('DESCRIPTION', 'Unknown'),
+                "debit_amount": row['DEBET'],
+                "credit_amount": row['CREDIT']
+            })
 
-        return {
-            "IS": clean_for_json(df_is),
-            "BS": clean_for_json(df_bs),
-            "CF": clean_for_json(df_cf),
-            "Journal": journal_json
-        }
-    except Exception as e:
-        logger.error(f"FATAL REPORT ERROR: {e}", exc_info=True)
-        # Return empty structure to prevent Frontend Crash
-        return {"IS": [], "BS": [], "CF": [], "Journal": []}
+    return {
+        "IS": clean_for_json(df_is),
+        "BS": clean_for_json(df_bs),
+        "CF": clean_for_json(df_cf), 
+        "Journal": frontend_journal
+    }
 
 def generate_excel_bytes(start_date, end_date):
     output = io.BytesIO()
     try:
+        # Ambil Data
         df_ws = get_data_for_worksheet(end_date)
         df_is, df_bs, _ = _process_financial_data(df_ws)
+        df_journal = get_journal_detail(start_date, end_date)
         
         with pd.ExcelWriter(output, engine='xlsxwriter') as writer:
-            if not df_is.empty: df_is.to_excel(writer, sheet_name='Laba Rugi', index=False)
-            if not df_bs.empty: df_bs.to_excel(writer, sheet_name='Neraca', index=False)
+            workbook  = writer.book
+
+            # --- FORMATTING STYLES ---
+            header_format = workbook.add_format({
+                'bold': True, 'bg_color': '#1E293B', 'font_color': 'white',
+                'border': 1, 'align': 'center', 'valign': 'vcenter'
+            })
             
+            title_format = workbook.add_format({
+                'bold': True, 'font_size': 14, 'align': 'left'
+            })
+            
+            bold_text = workbook.add_format({'bold': True})
+            
+            # Format Rupiah (Akuntansi)
+            money_format = workbook.add_format({'num_format': '_-Rp* #,##0_-;-Rp* #,##0_-;_-Rp* "-"_-;_-@_-'})
+            money_bold = workbook.add_format({'num_format': '_-Rp* #,##0_-;-Rp* #,##0_-;_-Rp* "-"_-;_-@_-', 'bold': True})
+            money_grand_total = workbook.add_format({
+                'num_format': '_-Rp* #,##0_-;-Rp* #,##0_-;_-Rp* "-"_-;_-@_-', 
+                'bold': True, 'top': 1, 'bottom': 6 # Double underline bottom
+            })
+            
+            text_format = workbook.add_format({'align': 'left'})
+
+            # --- HELPER WRITER UNTUK IS & BS ---
+            def write_financial_sheet(df, sheet_name, title):
+                if df.empty: return
+                
+                sheet = workbook.add_worksheet(sheet_name)
+                
+                # Setup Column Widths
+                sheet.set_column('A:A', 40) # Deskripsi
+                sheet.set_column('B:B', 20) # Jumlah
+                
+                # Write Title
+                sheet.write(0, 0, title, title_format)
+                sheet.write(1, 0, f"Periode: {start_date} s/d {end_date}")
+                
+                # Write Headers
+                sheet.write(3, 0, "Keterangan Akun", header_format)
+                sheet.write(3, 1, "Jumlah (IDR)", header_format)
+                
+                # Write Data Rows
+                row_idx = 4
+                for _, r in df.iterrows():
+                    desc = r.get('Deskripsi', '')
+                    amount = r.get('Jumlah')
+                    lvl = r.get('Level', 0)
+                    r_type = r.get('Type', 'data')
+                    
+                    if r_type == 'spacer':
+                        row_idx += 1
+                        continue
+                        
+                    # Indentasi manual (tambah spasi di depan teks)
+                    indent = "    " * int(lvl)
+                    display_desc = indent + str(desc)
+                    
+                    # Tentukan Format Teks
+                    current_text_fmt = bold_text if r.get('Bold') else text_format
+                    
+                    # Tentukan Format Angka
+                    current_money_fmt = money_format
+                    if r_type in ['total', 'header']:
+                        current_money_fmt = money_bold
+                    elif r_type == 'grand_total':
+                        current_money_fmt = money_grand_total
+                        
+                    # Tulis Cell
+                    sheet.write(row_idx, 0, display_desc, current_text_fmt)
+                    if pd.notnull(amount) and amount != "":
+                        sheet.write_number(row_idx, 1, float(amount), current_money_fmt)
+                        
+                    row_idx += 1
+
+            # --- 1. SHEET LABA RUGI ---
+            write_financial_sheet(df_is, 'Laba Rugi', 'LAPORAN LABA RUGI')
+            
+            # --- 2. SHEET NERACA ---
+            write_financial_sheet(df_bs, 'Neraca', 'LAPORAN NERACA (POSISI KEUANGAN)')
+            
+            # --- 3. SHEET JURNAL UMUM (OLD EXCEL STYLE) ---
+            if not df_journal.empty:
+                sheet_j = workbook.add_worksheet('Jurnal Umum')
+                
+                # Title
+                sheet_j.write(0, 0, "BUKU JURNAL UMUM", title_format)
+                sheet_j.write(1, 0, f"Periode: {start_date} s/d {end_date}")
+                
+                # Headers Jurnal
+                headers_j = ['DATE', 'FILE', 'DESCRIPTION', 'REF', 'DEBET', 'CREDIT']
+                for col_num, data in enumerate(headers_j):
+                    sheet_j.write(3, col_num, data, header_format)
+                    
+                # Lebar Kolom Jurnal
+                sheet_j.set_column('A:A', 12) # DATE
+                sheet_j.set_column('B:B', 35) # FILE
+                sheet_j.set_column('C:C', 30) # DESCRIPTION
+                sheet_j.set_column('D:D', 10) # REF
+                sheet_j.set_column('E:F', 18) # DEBET & CREDIT
+                
+                row_idx = 4
+                for _, r in df_journal.iterrows():
+                    sheet_j.write(row_idx, 0, str(r.get('DATE', '')))
+                    sheet_j.write(row_idx, 1, str(r.get('FILE', '')))
+                    
+                    # Logika indentasi Jurnal: Jika Kredit, geser sedikit teksnya
+                    desc_j = str(r.get('DESCRIPTION', ''))
+                    credit_val = float(r.get('CREDIT', 0))
+                    if credit_val > 0:
+                        desc_j = "    " + desc_j
+                    
+                    sheet_j.write(row_idx, 2, desc_j)
+                    sheet_j.write(row_idx, 3, str(r.get('REF', '')))
+                    
+                    # Debet
+                    debet_val = float(r.get('DEBET', 0))
+                    if debet_val > 0:
+                        sheet_j.write_number(row_idx, 4, debet_val, money_format)
+                    else:
+                        sheet_j.write(row_idx, 4, "-", text_format) # Pakai strip jika kosong
+                        
+                    # Credit
+                    if credit_val > 0:
+                        sheet_j.write_number(row_idx, 5, credit_val, money_format)
+                    else:
+                        sheet_j.write(row_idx, 5, "-", text_format)
+                        
+                    row_idx += 1
+
         output.seek(0)
-        return output.getvalue() # Fixed: use getvalue() for BytesIO
+        return output.getvalue()
     except Exception as e:
-        logger.error(f"Excel Error: {e}")
+        logger.error(f"Excel Error: {e}", exc_info=True)
         return b""
