@@ -5,6 +5,7 @@ import { api } from "@/lib/axios";
 import { ArrowLeft, Printer, Pencil, Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import toast from "react-hot-toast"; // DITAMBAHKAN
 
 // --- KONSTANTA & TYPE DEFINITIONS ---
 
@@ -81,8 +82,6 @@ export default function InvoiceViewPage({
     if (id) fetchInvoice();
   }, [id, router]);
 
-  // OPTIMISASI BOTTLENECK: Gunakan useMemo untuk kalkulasi grouping
-  // Ini mencegah kalkulasi ulang array yang berat setiap kali render
   const groupedItems = useMemo(() => {
     if (!data?.items) return {};
 
@@ -98,6 +97,20 @@ export default function InvoiceViewPage({
 
     return grouped;
   }, [data?.items]);
+
+  // --- IPAD PRINT HANDLER (DITAMBAHKAN) ---
+  const handlePrint = () => {
+    const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+    if (isIOS) {
+      toast(
+        "Membuka mode cetak. Gunakan Share -> Print di Safari jika dialog tidak muncul.",
+        { duration: 4000, icon: "🖨️" },
+      );
+      setTimeout(() => window.print(), 500);
+    } else {
+      window.print();
+    }
+  };
 
   // Loading View
   if (loading) {
@@ -139,8 +152,9 @@ export default function InvoiceViewPage({
             <span className="hidden md:inline">Revisi</span>
           </Link>
 
+          {/* DIBERIKAN onClick={handlePrint} */}
           <button
-            onClick={() => window.print()}
+            onClick={handlePrint}
             className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-5 py-2 rounded-lg font-bold shadow-md transition-all hover:shadow-lg text-sm"
           >
             <Printer size={18} />{" "}
@@ -150,8 +164,8 @@ export default function InvoiceViewPage({
       </nav>
 
       {/* AREA KERTAS INVOICE */}
-      <main className="py-8 px-4 print:p-0 print:m-0">
-        <div className="mx-auto bg-white shadow-xl rounded-xl overflow-hidden print:shadow-none print:rounded-none max-w-[210mm] min-h-[297mm] relative">
+      <main className="py-8 px-4 print:p-0 print:m-0 touch-scroll overflow-x-auto">
+        <div className="mx-auto bg-white shadow-xl rounded-xl overflow-hidden print:shadow-none print:rounded-none max-w-[210mm] min-h-[297mm] relative min-w-[700px]">
           <div className="p-8 md:p-12 print:p-0">
             {/* SUB-KOMPONEN UNTUK KEMUDAHAN BACA */}
             <InvoiceHeaderSection header={data.header} />

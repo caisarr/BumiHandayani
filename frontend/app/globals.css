@@ -41,6 +41,7 @@ body {
 .custom-scrollbar::-webkit-scrollbar-thumb:hover {
   background: #475569;
 }
+
 /* --- PRINT STYLES --- */
 @media print {
   @page {
@@ -57,4 +58,99 @@ body {
     print-color-adjust: exact !important;
     -webkit-print-color-adjust: exact !important;
   }
+}
+
+/* --- CUSTOM IPAD OPTIMIZATIONS (DITAMBAHKAN) --- */
+.no-select {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.scrollbar-hide::-webkit-scrollbar {
+  display: none;
+}
+.scrollbar-hide {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.touch-scroll {
+  -webkit-overflow-scrolling: touch;
+}
+@import "tailwindcss";
+
+:root {
+  /* Mengunci warna dasar aplikasi agar konsisten dengan desain Slate */
+  --background: #f8fafc; /* slate-50 */
+  --foreground: #0f172a; /* slate-900 */
+
+  /* Variabel lebar sidebar default (akan diupdate oleh React) */
+  --sidebar-width: 240px;
+}
+
+/* Hapus block @media (prefers-color-scheme: dark) 
+   agar tampilan tidak rusak di OS Dark Mode.
+   Aplikasi kita didesain dengan tema Terang (Clean Light) 
+   dengan Sidebar Gelap.
+*/
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: Arial, Helvetica, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Custom Scrollbar untuk Sidebar & Tabel agar lebih elegan */
+.custom-scrollbar::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: #334155;
+  border-radius: 10px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: #475569;
+}
+
+/* --- PRINT STYLES --- */
+@media print {
+  @page {
+    margin: 15mm; /* Margin kertas saat print */
+    size: auto;
+  }
+  body {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+    background-color: white !important;
+  }
+  /* Pastikan background tabel tercetak */
+  * {
+    print-color-adjust: exact !important;
+    -webkit-print-color-adjust: exact !important;
+  }
+}
+
+/* --- CUSTOM IPAD OPTIMIZATIONS (DITAMBAHKAN) --- */
+.no-select {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.scrollbar-hide::-webkit-scrollbar {
+  display: none;
+}
+.scrollbar-hide {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.touch-scroll {
+  -webkit-overflow-scrolling: touch;
 }

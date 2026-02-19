@@ -4,6 +4,7 @@ import { useState, useEffect, use } from "react";
 import { api } from "@/lib/axios";
 import { ArrowLeft, Printer } from "lucide-react";
 import Link from "next/link";
+import toast from "react-hot-toast"; // DITAMBAHKAN
 
 // Tipe Data (Sama persis dengan Invoice, menjamin data sinkron)
 type InvoiceDetail = {
@@ -50,6 +51,20 @@ export default function DeliveryNoteDetailPage({
     if (id) fetchInvoice();
   }, [id]);
 
+  // --- IPAD PRINT HANDLER (DITAMBAHKAN) ---
+  const handlePrint = () => {
+    const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+    if (isIOS) {
+      toast(
+        "Membuka mode cetak. Gunakan Share -> Print di Safari jika dialog tidak muncul.",
+        { duration: 4000, icon: "🖨️" },
+      );
+      setTimeout(() => window.print(), 500);
+    } else {
+      window.print();
+    }
+  };
+
   if (!data) return <div className="p-10 text-center">Memuat...</div>;
   const { header, items } = data;
 
@@ -67,8 +82,9 @@ export default function DeliveryNoteDetailPage({
           <span className="text-slate-300">|</span>
           <h1 className="font-bold text-slate-800">Cetak Surat Jalan</h1>
         </div>
+        {/* DIBERIKAN onClick={handlePrint} */}
         <button
-          onClick={() => window.print()}
+          onClick={handlePrint}
           className="flex items-center gap-2 bg-slate-800 hover:bg-slate-900 text-white px-5 py-2 rounded-lg font-bold shadow-md transition-all"
         >
           <Printer size={18} /> Print

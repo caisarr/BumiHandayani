@@ -394,7 +394,7 @@ export default function POSPage() {
                 <X size={24} />
               </button>
             </div>
-            <div className="p-6 flex-1 overflow-y-auto">
+            <div className="p-6 flex-1 overflow-y-auto touch-scroll">
               <div className="bg-purple-50 border border-purple-100 rounded-lg p-3 mb-4 text-xs text-purple-900 flex items-start gap-2">
                 <Sparkles
                   size={20}
@@ -444,7 +444,7 @@ export default function POSPage() {
         </div>
       )}
 
-      {/* --- KOLOM KIRI: KATALOG (SAMA SEPERTI SEBELUMNYA) --- */}
+      {/* --- KOLOM KIRI: KATALOG --- */}
       <div className="flex-1 flex flex-col min-w-0">
         <div className="px-6 py-5 border-b border-slate-200 bg-white shadow-sm z-10">
           <div className="flex flex-col xl:flex-row justify-between items-start xl:items-center w-full mb-4 gap-4">
@@ -486,17 +486,19 @@ export default function POSPage() {
                   size={18}
                   className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
                 />
+                {/* IPAD FIX: text-base md:text-sm agar tidak auto zoom */}
                 <input
                   type="text"
                   placeholder="Cari nama barang..."
-                  className="bg-slate-50 border border-slate-200 rounded-xl pl-10 pr-4 py-2.5 w-full xl:w-64 text-sm font-medium focus:ring-2 focus:ring-indigo-500/20 outline-none transition-all"
+                  className="bg-slate-50 border border-slate-200 rounded-xl pl-10 pr-4 py-2.5 w-full xl:w-64 text-base md:text-sm font-medium focus:ring-2 focus:ring-indigo-500/20 outline-none transition-all"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                 />
               </div>
             </div>
           </div>
-          <div className="flex space-x-2 overflow-x-auto pb-1 scrollbar-hide">
+          {/* IPAD FIX: touch-scroll ditambahkan */}
+          <div className="flex space-x-2 overflow-x-auto pb-1 scrollbar-hide touch-scroll">
             {CATEGORIES.map((cat) => (
               <button
                 key={cat}
@@ -509,7 +511,8 @@ export default function POSPage() {
           </div>
         </div>
 
-        <div className="flex-1 overflow-y-auto p-6 custom-scrollbar bg-slate-100/50">
+        {/* IPAD FIX: touch-scroll ditambahkan */}
+        <div className="flex-1 overflow-y-auto p-6 custom-scrollbar touch-scroll bg-slate-100/50">
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4 pb-20">
             {products
               .filter((p) => {
@@ -522,10 +525,11 @@ export default function POSPage() {
                 return matchesSearch && matchesCategory;
               })
               .map((p) => (
+                // IPAD FIX: no-select, active:scale-95, active:border-indigo-500
                 <div
                   key={p.id}
                   onClick={() => addToCart(p)}
-                  className="group bg-white p-4 rounded-2xl border border-slate-200 hover:border-indigo-400 shadow-sm hover:shadow-xl cursor-pointer transition-all duration-300 relative overflow-hidden flex flex-col justify-between h-full"
+                  className="no-select group bg-white p-4 rounded-2xl border border-slate-200 hover:border-indigo-400 active:border-indigo-500 active:scale-95 shadow-sm hover:shadow-xl cursor-pointer transition-all duration-300 relative overflow-hidden flex flex-col justify-between h-full"
                 >
                   <div className="absolute inset-0 bg-indigo-50/0 group-hover:bg-indigo-50/30 transition-colors duration-300" />
                   <div className="relative z-10">
@@ -550,7 +554,7 @@ export default function POSPage() {
         </div>
       </div>
 
-      {/* --- KOLOM KANAN: KERANJANG (SAMA SEPERTI SEBELUMNYA) --- */}
+      {/* --- KOLOM KANAN: KERANJANG --- */}
       <div className="w-[420px] bg-white border-l border-slate-200 flex flex-col h-full shadow-2xl z-20 relative flex-shrink-0">
         <div className="p-5 bg-white border-b border-slate-200 space-y-4 relative z-30">
           <div className="flex justify-between items-center">
@@ -599,8 +603,8 @@ export default function POSPage() {
           </div>
         </div>
 
-        {/* List Cart Items */}
-        <div className="flex-1 overflow-y-auto p-4 space-y-4 bg-slate-50/30 relative z-0">
+        {/* List Cart Items - IPAD FIX: touch-scroll */}
+        <div className="flex-1 overflow-y-auto p-4 space-y-4 bg-slate-50/30 relative z-0 touch-scroll">
           {cart.length === 0 ? (
             <div className="h-full flex flex-col items-center justify-center text-slate-300 space-y-4 opacity-60">
               <ShoppingCart size={36} />
@@ -645,9 +649,11 @@ export default function POSPage() {
                                   <span className="text-[10px] text-slate-400 font-sans">
                                     Rp
                                   </span>
+                                  {/* IPAD FIX: type="text", inputMode="decimal", text-base md:text-xs */}
                                   <input
-                                    type="number"
-                                    className="w-20 text-xs font-bold text-slate-700 bg-transparent border-b border-dotted border-slate-300 focus:border-indigo-500 outline-none px-0 py-0.5"
+                                    type="text"
+                                    inputMode="decimal"
+                                    className="w-20 text-base md:text-xs font-bold text-slate-700 bg-transparent border-b border-dotted border-slate-300 focus:border-indigo-500 outline-none px-0 py-0.5"
                                     value={item.price}
                                     onFocus={(e) => e.target.select()}
                                     onChange={(e) =>
@@ -667,9 +673,11 @@ export default function POSPage() {
                                   <span className="text-[10px] text-slate-400 font-sans">
                                     Rp
                                   </span>
+                                  {/* IPAD FIX: type="text", inputMode="decimal", text-base md:text-xs */}
                                   <input
-                                    type="number"
-                                    className="w-20 text-xs font-medium text-slate-500 bg-slate-50 border-b border-dotted border-slate-300 focus:border-orange-500 focus:text-orange-600 focus:bg-orange-50 outline-none px-0 py-0.5 rounded"
+                                    type="text"
+                                    inputMode="decimal"
+                                    className="w-20 text-base md:text-xs font-medium text-slate-500 bg-slate-50 border-b border-dotted border-slate-300 focus:border-orange-500 focus:text-orange-600 focus:bg-orange-50 outline-none px-0 py-0.5 rounded"
                                     value={item.custom_cost}
                                     onFocus={(e) => e.target.select()}
                                     onChange={(e) =>
@@ -685,21 +693,23 @@ export default function POSPage() {
                           </div>
                           <button
                             onClick={() => removeFromCart(item.id)}
-                            className="text-slate-300 hover:text-rose-500 transition-colors"
+                            className="text-slate-300 hover:text-rose-500 transition-colors p-2"
                           >
-                            <Trash2 size={14} />
+                            <Trash2 size={16} />
                           </button>
                         </div>
                         <div className="flex items-center justify-between pt-2 border-t border-slate-50 mt-1">
                           <div className="flex items-center bg-slate-100 rounded-lg p-0.5 shadow-inner">
+                            {/* IPAD FIX: w-9 h-9, active:bg-slate-200 */}
                             <button
                               onClick={() => updateQty(item.id, item.qty - 1)}
-                              className="w-7 h-7 flex items-center justify-center bg-white rounded-md text-slate-500 shadow-sm hover:text-indigo-600"
+                              className="w-9 h-9 flex items-center justify-center bg-white rounded-md text-slate-500 shadow-sm hover:text-indigo-600 active:bg-slate-200 transition"
                             >
-                              <Minus size={12} strokeWidth={3} />
+                              <Minus size={14} strokeWidth={3} />
                             </button>
                             <input
-                              type="number"
+                              type="text"
+                              inputMode="decimal"
                               value={item.qty || ""}
                               onChange={(e) =>
                                 updateQty(
@@ -707,13 +717,14 @@ export default function POSPage() {
                                   parseFloat(e.target.value) || 0,
                                 )
                               }
-                              className="w-12 text-center text-xs font-bold text-slate-700 bg-transparent outline-none appearance-none"
+                              className="w-12 text-center text-base md:text-xs font-bold text-slate-700 bg-transparent outline-none appearance-none"
                             />
+                            {/* IPAD FIX: w-9 h-9, active:bg-slate-200 */}
                             <button
                               onClick={() => updateQty(item.id, item.qty + 1)}
-                              className="w-7 h-7 flex items-center justify-center bg-white rounded-md text-slate-500 shadow-sm hover:text-indigo-600"
+                              className="w-9 h-9 flex items-center justify-center bg-white rounded-md text-slate-500 shadow-sm hover:text-indigo-600 active:bg-slate-200 transition"
                             >
-                              <Plus size={12} strokeWidth={3} />
+                              <Plus size={14} strokeWidth={3} />
                             </button>
                           </div>
                           <div className="font-mono font-bold text-sm text-slate-800">

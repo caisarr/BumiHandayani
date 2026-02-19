@@ -4,6 +4,7 @@ import { useState, useEffect, use } from "react";
 import { api } from "@/lib/axios";
 import { ArrowLeft, Printer, Download } from "lucide-react";
 import { useRouter } from "next/navigation";
+import toast from "react-hot-toast"; // DITAMBAHKAN
 
 // --- HELPER TERBILANG (Convert Angka ke Teks) ---
 const terbilang = (angka: number): string => {
@@ -102,6 +103,20 @@ export default function ReceiptPage({
     if (id) fetchInvoice();
   }, [id, router]);
 
+  // --- IPAD PRINT HANDLER (DITAMBAHKAN) ---
+  const handlePrint = () => {
+    const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+    if (isIOS) {
+      toast(
+        "Membuka mode cetak. Gunakan Share -> Print di Safari jika dialog tidak muncul.",
+        { duration: 4000, icon: "🖨️" },
+      );
+      setTimeout(() => window.print(), 500);
+    } else {
+      window.print();
+    }
+  };
+
   if (loading) return null;
   if (!data) return null;
 
@@ -118,8 +133,9 @@ export default function ReceiptPage({
         >
           <ArrowLeft size={20} /> Kembali
         </button>
+        {/* DIBERIKAN onClick={handlePrint} */}
         <button
-          onClick={() => window.print()}
+          onClick={handlePrint}
           className="flex items-center gap-2 bg-slate-900 hover:bg-black text-white px-5 py-2 rounded-lg font-bold shadow-lg transition-all"
         >
           <Printer size={18} /> Cetak PDF

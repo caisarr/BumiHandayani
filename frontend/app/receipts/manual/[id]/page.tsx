@@ -4,6 +4,7 @@ import { useState, useEffect, use } from "react";
 import { api } from "@/lib/axios";
 import { ArrowLeft, Printer } from "lucide-react";
 import { useRouter } from "next/navigation";
+import toast from "react-hot-toast"; // DITAMBAHKAN
 
 // Helper Terbilang
 const terbilang = (angka: number): string => {
@@ -58,6 +59,20 @@ export default function ManualReceiptPrintPage({
       .catch(() => router.back());
   }, [id]);
 
+  // --- IPAD PRINT HANDLER (DITAMBAHKAN) ---
+  const handlePrint = () => {
+    const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+    if (isIOS) {
+      toast(
+        "Membuka mode cetak. Gunakan Share -> Print di Safari jika dialog tidak muncul.",
+        { duration: 4000, icon: "🖨️" },
+      );
+      setTimeout(() => window.print(), 500);
+    } else {
+      window.print();
+    }
+  };
+
   if (!data) return null;
 
   const textTerbilang = terbilang(data.amount) + " Rupiah";
@@ -71,8 +86,9 @@ export default function ManualReceiptPrintPage({
         >
           <ArrowLeft size={20} /> Kembali
         </button>
+        {/* DIBERIKAN onClick={handlePrint} */}
         <button
-          onClick={() => window.print()}
+          onClick={handlePrint}
           className="flex items-center gap-2 bg-slate-900 text-white px-5 py-2 rounded-lg font-bold shadow-lg"
         >
           <Printer size={18} /> Cetak
