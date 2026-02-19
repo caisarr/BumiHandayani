@@ -77,7 +77,7 @@ export default function PricelistPage() {
       </div>
 
       {/* KERTAS A4 (Compact Style) */}
-      <div className="max-w-[210mm] mx-auto bg-white shadow-xl min-h-[297mm] p-8 print:shadow-none print:w-full print:max-w-none print:p-0">
+      <div className="max-w-[210mm] mx-auto bg-white shadow-xl min-h-[297mm] p-8 print:shadow-none print:w-full print:max-w-none print:min-w-0 print:min-h-0 print:p-0 print:m-0">
         {/* HEADER SIMPLE & PADAT */}
         <div className="border-b-2 border-slate-800 pb-3 mb-5 flex justify-between items-end">
           <div>
@@ -190,15 +190,22 @@ export default function PricelistPage() {
       <style jsx global>{`
         @media print {
           @page {
-            size: A4;
+            size: A4 portrait;
             margin: 10mm;
           }
           body {
             background: white;
             -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+            width: 100%;
+            margin: 0;
+            padding: 0;
           }
           .print\\:hidden {
             display: none !important;
+          }
+          * {
+            box-sizing: border-box !important;
           }
         }
       `}</style>

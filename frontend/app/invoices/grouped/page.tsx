@@ -172,8 +172,8 @@ export default function GroupedInvoicesPage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 font-sans text-slate-900 print:bg-white">
-      <div className="max-w-6xl mx-auto p-4 md:p-8 print:p-0 print:max-w-none">
+    <div className="min-h-screen bg-slate-50 font-sans text-slate-900 print:bg-white print:m-0 print:p-0">
+      <div className="max-w-6xl mx-auto p-4 md:p-8 print:p-0 print:max-w-none print:w-full print:min-w-0">
         {/* === HEADER TAMPILAN WEB (Hilang saat Print) === */}
         <div className="print:hidden">
           <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 mb-6">
@@ -552,6 +552,26 @@ export default function GroupedInvoicesPage() {
             )}
           </div>
         )}
+        {/* === GLOBAL PRINT STYLES UNTUK IPAD === */}
+        <style jsx global>{`
+          @media print {
+            @page {
+              size: A4 portrait;
+              margin: 10mm;
+            }
+            body {
+              -webkit-print-color-adjust: exact;
+              print-color-adjust: exact;
+              background: white;
+              width: 100%;
+              margin: 0;
+              padding: 0;
+            }
+            * {
+              box-sizing: border-box !important;
+            }
+          }
+        `}</style>
       </div>
     </div>
   );

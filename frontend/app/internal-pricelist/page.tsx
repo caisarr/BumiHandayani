@@ -84,8 +84,7 @@ export default function InternalPricelistPage() {
       </div>
 
       {/* KERTAS LANDSCAPE */}
-      <div className="max-w-[297mm] mx-auto bg-white p-8 shadow border border-slate-200 print:shadow-none print:border-none print:p-0 print:w-full">
-        {/* HEADER LAPORAN ANALISA */}
+      <div className="max-w-[297mm] mx-auto bg-white p-8 shadow border border-slate-200 print:shadow-none print:border-none print:p-0 print:w-full print:max-w-none print:min-w-0 print:min-h-0 print:m-0">
         <div className="flex justify-between items-end border-b-4 border-slate-800 pb-4 mb-6">
           <div>
             <h1 className="text-2xl font-black uppercase tracking-widest text-slate-800">
@@ -213,9 +212,16 @@ export default function InternalPricelistPage() {
           body {
             background: white;
             -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+            width: 100%;
+            margin: 0;
+            padding: 0;
           }
           .print\\:hidden {
             display: none !important;
+          }
+          * {
+            box-sizing: border-box !important;
           }
         }
       `}</style>

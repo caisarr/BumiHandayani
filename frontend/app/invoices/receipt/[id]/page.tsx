@@ -143,7 +143,7 @@ export default function ReceiptPage({
       </nav>
 
       {/* --- KERTAS KUITANSI A5 LANDSCAPE --- */}
-      <div className="bg-white shadow-2xl print:shadow-none w-[210mm] h-[148mm] relative overflow-hidden border border-slate-200 print:border-none print:w-full print:h-full flex">
+      <div className="bg-white shadow-2xl print:shadow-none w-[210mm] h-[148mm] relative overflow-hidden border border-slate-200 print:border-none print:w-full print:max-w-none print:h-auto print:min-h-0 flex">
         {/* SIDEBAR DEKORATIF KIRI (Potongan Kuitansi) */}
         <div className="w-[15%] bg-slate-900 text-white flex flex-col justify-center items-center relative print:bg-slate-900 print:text-white">
           <div className="rotate-[-90deg] whitespace-nowrap text-xs font-mono tracking-[0.3em] opacity-50 uppercase">
@@ -256,18 +256,21 @@ export default function ReceiptPage({
       </div>
 
       {/* --- GLOBAL STYLES FOR PRINT --- */}
+      {/* --- GLOBAL STYLES FOR PRINT --- */}
       <style jsx global>{`
         @media print {
           @page {
-            size: A5 landscape; /* Kunci ukuran kertas */
-            margin: 0;
+            size: A5 landscape;
+            /* Beri sedikit margin agar garis tepi tidak hilang tertelan iPad */
+            margin: 5mm;
           }
           body {
             background: white;
-            -webkit-print-color-adjust: exact !important; /* Paksa warna background */
+            -webkit-print-color-adjust: exact !important;
             print-color-adjust: exact !important;
+            width: 100%;
+            margin: 0;
           }
-          /* Hilangkan elemen browser default jika bisa */
           nav {
             display: none !important;
           }
@@ -276,14 +279,19 @@ export default function ReceiptPage({
             display: block !important;
           }
 
-          /* Pastikan container mengisi kertas sepenuhnya */
+          /* Paksa browser me-reset ukuran milimeter kaku dari Tailwind */
           .w-\\[210mm\\] {
             width: 100% !important;
             max-width: none !important;
           }
           .h-\\[148mm\\] {
-            height: 100vh !important;
+            height: auto !important;
+            min-height: 98vh !important; /* Gunakan vh alih-alih mm untuk iPad */
             border: none !important;
+          }
+          /* Pastikan ukuran elemen menyesuaikan box */
+          * {
+            box-sizing: border-box !important;
           }
         }
       `}</style>

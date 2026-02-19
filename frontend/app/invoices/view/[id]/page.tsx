@@ -165,7 +165,8 @@ export default function InvoiceViewPage({
 
       {/* AREA KERTAS INVOICE */}
       <main className="py-8 px-4 print:p-0 print:m-0 touch-scroll overflow-x-auto">
-        <div className="mx-auto bg-white shadow-xl rounded-xl overflow-hidden print:shadow-none print:rounded-none max-w-[210mm] min-h-[297mm] relative min-w-[700px]">
+        {/* Tambahkan print:w-full print:min-w-0 print:max-w-none print:min-h-0 agar iPad otomatis menyesuaikan ukuran kertas */}
+        <div className="mx-auto bg-white shadow-xl rounded-xl overflow-hidden print:shadow-none print:rounded-none max-w-[210mm] min-h-[297mm] relative min-w-[700px] print:w-full print:min-w-0 print:max-w-none print:min-h-0">
           <div className="p-8 md:p-12 print:p-0">
             {/* SUB-KOMPONEN UNTUK KEMUDAHAN BACA */}
             <InvoiceHeaderSection header={data.header} />
@@ -182,23 +183,37 @@ export default function InvoiceViewPage({
       </main>
 
       {/* GLOBAL PRINT STYLES */}
+      {/* GLOBAL PRINT STYLES */}
       <style jsx global>{`
         @media print {
           @page {
-            size: A4;
-            margin: 0;
+            size: A4 portrait;
+            /* Beri margin 10mm agar iPad tidak memotong area paling ujung */
+            margin: 10mm;
           }
           body {
             -webkit-print-color-adjust: exact;
             print-color-adjust: exact;
             background: white;
+            /* Pastikan body tidak melebihi kertas */
+            width: 100%;
+            margin: 0;
+            padding: 0;
           }
           nav {
             display: none !important;
           }
-          /* Hapus shadow saat print */
+          /* Hapus shadow dan atasi masalah overflow scroll di iPad */
           .shadow-xl {
             box-shadow: none !important;
+          }
+          main {
+            overflow: visible !important;
+          }
+          /* Mencegah baris tabel terpotong di tengah (antara halaman 1 & 2) */
+          tr {
+            page-break-inside: avoid;
+            break-inside: avoid;
           }
         }
       `}</style>
