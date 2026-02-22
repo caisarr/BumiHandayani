@@ -21,7 +21,9 @@ import {
   LayoutList,
   ShieldCheck,
   X,
-  Search, // <--- Menambahkan Import Icon Search
+  Search,
+  CreditCard,
+  Sparkles, // <--- Menambahkan Import Icon Search
 } from "lucide-react";
 
 // --- MENU ITEM ---
@@ -40,6 +42,7 @@ const menuItems = [
       { name: "Rekap Per Dapur", href: "/invoices/grouped", icon: LayoutList },
       { name: "Cetak Kuitansi", href: "/receipts", icon: FileCheck },
       { name: "Surat Jalan", href: "/delivery-notes", icon: Truck },
+      { name: "Pengeluaran Harian", href: "/daily-expenses", icon: CreditCard },
       // { name: "Pembelian", href: "/purchases", icon: CreditCard }, <--- DIHAPUS
       { name: "Stok Gudang", href: "/products", icon: Package },
       { name: "Daftar Harga", href: "/pricelist", icon: Printer },
@@ -68,6 +71,7 @@ const menuItems = [
     items: [
       { name: "Buku Besar", href: "/ledger", icon: Book },
       { name: "Jurnal Manual", href: "/general-journal", icon: FileText },
+      { name: "Auto-Jurnal AI", href: "/auto-journal", icon: Sparkles },
     ],
   },
 ];

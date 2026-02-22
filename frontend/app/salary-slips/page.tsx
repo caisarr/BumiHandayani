@@ -1,44 +1,21 @@
 "use client";
 
-import { useState } from "react";
-import {
-  Printer,
-  RefreshCcw,
-  Copy,
-  Eraser,
-  ArrowDown,
-  ArrowUp,
-} from "lucide-react";
+import React, { useState, useEffect } from "react";
+import { Printer, Save, Banknote } from "lucide-react";
+import toast from "react-hot-toast";
+import { api } from "@/lib/axios";
 import CurrencyInput from "@/components/CurrencyInput";
 
-// --- Tipe Data ---
-type SlipData = {
-  receivedBy: string;
-  for: string;
-  amount: number;
-};
-
-type GlobalSettings = {
-  title: string;
-  subtitle: string;
-  date: string;
-  signerTitle: string;
-  signerName: string;
-};
-
-// --- Helper Format Rupiah ---
-const formatRupiah = (num: number) => {
+const formatMoney = (val: number) => {
   return new Intl.NumberFormat("id-ID", {
     style: "currency",
     currency: "IDR",
     minimumFractionDigits: 0,
-    maximumFractionDigits: 0,
-  }).format(num);
+  }).format(val || 0);
 };
 
-// --- Helper Terbilang (Untuk Profesionalitas) ---
-const terbilang = (x: number): string => {
-  const angka = [
+const terbilang = (angka: number): string => {
+  const huruf = [
     "",
     "Satu",
     "Dua",
@@ -52,400 +29,342 @@ const terbilang = (x: number): string => {
     "Sepuluh",
     "Sebelas",
   ];
-
-  if (x < 12) return " " + angka[x];
-  if (x < 20) return terbilang(x - 10) + " Belas";
-  if (x < 100)
-    return terbilang(Math.floor(x / 10)) + " Puluh" + terbilang(x % 10);
-  if (x < 200) return " Seratus" + terbilang(x - 100);
-  if (x < 1000)
-    return terbilang(Math.floor(x / 100)) + " Ratus" + terbilang(x % 100);
-  if (x < 2000) return " Seribu" + terbilang(x - 1000);
-  if (x < 1000000)
-    return terbilang(Math.floor(x / 1000)) + " Ribu" + terbilang(x % 1000);
-  if (x < 1000000000)
+  if (angka < 12) return huruf[angka];
+  if (angka < 20) return terbilang(angka - 10) + " Belas";
+  if (angka < 100)
     return (
-      terbilang(Math.floor(x / 1000000)) + " Juta" + terbilang(x % 1000000)
+      terbilang(Math.floor(angka / 10)) +
+      " Puluh " +
+      (angka % 10 > 0 ? terbilang(angka % 10) : "")
     );
-  if (x < 1000000000000)
+  if (angka < 200)
+    return "Seratus " + (angka - 100 > 0 ? terbilang(angka - 100) : "");
+  if (angka < 1000)
     return (
-      terbilang(Math.floor(x / 1000000000)) +
-      " Milyar" +
-      terbilang(x % 1000000000)
+      terbilang(Math.floor(angka / 100)) +
+      " Ratus " +
+      (angka % 100 > 0 ? terbilang(angka % 100) : "")
+    );
+  if (angka < 2000)
+    return "Seribu " + (angka - 1000 > 0 ? terbilang(angka - 1000) : "");
+  if (angka < 1000000)
+    return (
+      terbilang(Math.floor(angka / 1000)) +
+      " Ribu " +
+      (angka % 1000 > 0 ? terbilang(angka % 1000) : "")
+    );
+  if (angka < 1000000000)
+    return (
+      terbilang(Math.floor(angka / 1000000)) +
+      " Juta " +
+      (angka % 1000000 > 0 ? terbilang(angka % 1000000) : "")
     );
   return "";
 };
 
-const getTerbilang = (num: number) => {
-  if (num === 0) return "";
-  return terbilang(num).trim() + " Rupiah";
-};
+interface Account {
+  account_code: string;
+  account_name: string;
+}
 
-// --- KOMPONEN INPUT TRANSAKSI (Didefinisikan DI LUAR agar tidak re-render/bug fokus) ---
-const TransactionForm = ({
-  data,
-  setData,
-}: {
-  data: SlipData;
-  setData: (d: SlipData) => void;
-}) => {
-  return (
-    <div className="space-y-4 animate-in fade-in duration-300">
+export default function SalarySlipsPage() {
+  const [cashAccounts, setCashAccounts] = useState<Account[]>([]);
+  const [expenseAccounts, setExpenseAccounts] = useState<Account[]>([]);
+  const [cashAccount, setCashAccount] = useState("");
+  const [expenseAccount, setExpenseAccount] = useState("");
+
+  const [dateStr, setDateStr] = useState("");
+  const [slip1, setSlip1] = useState({
+    nama: "",
+    keterangan: "Gaji Bulan ",
+    nominal: 0,
+  });
+  const [slip2, setSlip2] = useState({
+    nama: "",
+    keterangan: "Gaji Bulan ",
+    nominal: 0,
+  });
+
+  useEffect(() => {
+    const today = new Date();
+    const formattedDate = today.toLocaleDateString("id-ID", {
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+    });
+    setDateStr(formattedDate);
+    fetchAccounts();
+  }, []);
+
+  const fetchAccounts = async () => {
+    try {
+      const res = await api.get("/chart-of-accounts");
+      const all: Account[] = res.data;
+      const cash = all.filter((a) => a.account_code.startsWith("1"));
+      const expenses = all.filter(
+        (a) => a.account_code.startsWith("5") || a.account_code.startsWith("6"),
+      );
+      setCashAccounts(cash);
+      setExpenseAccounts(expenses);
+      if (cash.length > 0) setCashAccount(cash[0].account_code);
+    } catch (error) {}
+  };
+
+  const handleSaveAndPrint = async () => {
+    const totalSalary = slip1.nominal + slip2.nominal;
+
+    if (totalSalary > 0) {
+      if (!cashAccount || !expenseAccount) {
+        return toast.error(
+          "Silakan pilih Sumber Dana dan Akun Beban Gaji terlebih dahulu!",
+        );
+      }
+
+      const names = [slip1.nama, slip2.nama]
+        .filter((n) => n.trim() !== "")
+        .join(", ");
+      const description = `Pembayaran Gaji: ${names || "Karyawan"}`;
+      const payload = {
+        transaction_date: new Date().toISOString().split("T")[0],
+        description: description,
+        lines: [
+          {
+            account_code: expenseAccount,
+            debit: totalSalary,
+            credit: 0,
+          },
+          {
+            account_code: cashAccount,
+            debit: 0,
+            credit: totalSalary,
+          },
+        ],
+      };
+
+      const toastId = toast.loading("Mencatat Beban Gaji ke Jurnal...");
+      try {
+        await api.post("/manual-journals", payload);
+        toast.success("Berhasil disimpan ke Laporan Keuangan!", {
+          id: toastId,
+        });
+      } catch (error) {
+        return toast.error("Gagal menyimpan ke jurnal.", { id: toastId });
+      }
+    }
+
+    // Trigger Print (iPad Safari Fix)
+    setTimeout(() => {
+      window.print();
+    }, 1000);
+  };
+
+  const SlipForm = ({ title, data, setData }: any) => (
+    <div className="print:hidden bg-white p-6 rounded-xl shadow-sm border border-slate-200 space-y-4">
+      <h3 className="font-bold text-slate-700 border-b pb-2">{title}</h3>
       <div>
-        <label className="block text-xs font-bold text-slate-500 uppercase mb-1">
+        <label className="text-xs font-bold text-slate-500">
           Nama Penerima
         </label>
         <input
           type="text"
-          placeholder="Nama Pegawai / Anggota"
-          className="w-full border border-slate-300 rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500 font-medium"
-          value={data.receivedBy}
-          onChange={(e) => setData({ ...data, receivedBy: e.target.value })}
+          value={data.nama}
+          onChange={(e) => setData({ ...data, nama: e.target.value })}
+          className="w-full text-[16px] px-3 py-2 border rounded-md"
+          placeholder="Contoh: Budi Santoso"
         />
       </div>
       <div>
-        <label className="block text-xs font-bold text-slate-500 uppercase mb-1">
-          Keterangan (Untuk)
+        <label className="text-xs font-bold text-slate-500">
+          Keterangan / Tujuan
         </label>
-        <textarea
-          rows={3}
-          placeholder="Contoh: Gaji Pokok, Tunjangan, dll..."
-          className="w-full border border-slate-300 rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500"
-          value={data.for}
-          onChange={(e) => setData({ ...data, for: e.target.value })}
+        <input
+          type="text"
+          value={data.keterangan}
+          onChange={(e) => setData({ ...data, keterangan: e.target.value })}
+          className="w-full text-[16px] px-3 py-2 border rounded-md"
         />
       </div>
       <div>
-        <label className="block text-xs font-bold text-slate-500 uppercase mb-1">
-          Nominal (Rp)
+        <label className="text-xs font-bold text-slate-500">
+          Nominal Gaji (Rp)
         </label>
-        <div className="p-1 border border-slate-300 rounded-lg focus-within:ring-2 focus-within:ring-blue-500 bg-slate-50">
-          <CurrencyInput
-            value={data.amount}
-            onValueChange={(vals) =>
-              setData({ ...data, amount: vals.floatValue || 0 })
-            }
-            className="w-full bg-transparent text-xl font-bold text-slate-800 px-2 py-1 outline-none text-right"
-          />
-        </div>
-        <p className="text-[10px] text-slate-400 mt-1 italic">
-          * Terbilang akan otomatis muncul di slip.
-        </p>
+        <CurrencyInput
+          value={data.nominal}
+          /* UBAH BARIS DI BAWAH INI */
+          onValueChange={(vals) =>
+            setData({ ...data, nominal: vals.floatValue || 0 })
+          }
+          className="w-full text-[16px] font-bold text-blue-700 px-3 py-2 border rounded-md"
+        />
       </div>
     </div>
   );
-};
 
-// --- KOMPONEN SLIP (Tampilan Preview/Cetak) ---
-const SlipComponent = ({
-  data,
-  settings,
-  label,
-}: {
-  data: SlipData;
-  settings: GlobalSettings;
-  label: string;
-}) => (
-  <div className="border-2 border-slate-900 p-6 h-[125mm] relative flex flex-col justify-between bg-white text-black">
-    {/* Label Penanda Area */}
-    <div className="absolute top-2 left-2 text-[8px] text-slate-300 font-mono select-none print:hidden uppercase tracking-widest border border-slate-100 px-1 rounded">
-      {label}
-    </div>
-
-    {/* Header Kop */}
-    <div className="text-center border-b-4 border-double border-slate-900 pb-2 mb-2">
-      <h1 className="text-xl font-black tracking-wider uppercase leading-tight font-serif text-slate-900">
-        {settings.title}
-      </h1>
-      <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-600 mt-1">
-        {settings.subtitle}
-      </p>
-    </div>
-
-    {/* Content Body */}
-    <div className="flex-1 space-y-3 px-2 py-1 font-serif text-sm">
-      {/* Tanggal */}
-      <div className="flex justify-end mb-4">
-        <p className="text-sm">
-          Semarang,{" "}
-          <span className="font-bold border-b border-black px-2 min-w-[100px] inline-block text-center">
-            {settings.date}
-          </span>
-        </p>
-      </div>
-
-      {/* Baris 1: Diterima */}
-      <div className="flex items-start">
-        <div className="w-32 font-bold shrink-0">Telah Diterima :</div>
-        <div className="flex-1 border-b border-dotted border-slate-400 pb-1 font-bold uppercase relative min-h-[1.5rem] text-slate-800">
-          {data.receivedBy}
+  const SlipPaper = ({ data }: any) => (
+    <div className="w-full h-[140mm] p-8 relative flex flex-col justify-between border-b border-dashed border-slate-300 print:border-none">
+      <div>
+        <div className="text-center border-b-2 border-black pb-4 mb-6">
+          <h1 className="text-2xl font-black uppercase tracking-widest">
+            KOPERASI TRISAKTI BHAKTI
+          </h1>
+          <p className="text-sm font-medium italic mt-1 text-slate-600">
+            Bukti Pembayaran / Voucher Keluar
+          </p>
         </div>
-      </div>
-
-      {/* Baris 2: Untuk */}
-      <div className="flex items-start">
-        <div className="w-32 font-bold shrink-0">Untuk :</div>
-        <div className="flex-1 border-b border-dotted border-slate-400 pb-1 min-h-[1.5em] whitespace-pre-wrap leading-snug text-slate-800">
-          {data.for}
-        </div>
-      </div>
-
-      {/* Baris 3: Nominal & Terbilang (TAMPILAN BARU) */}
-      <div className="mt-4">
-        <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2">
-          {/* Kotak Angka */}
-          <div className="border-2 border-slate-800 bg-slate-50 px-4 py-2 rounded-md min-w-[180px] flex items-center justify-between shadow-sm">
-            <span className="font-bold text-slate-500 text-xs mr-2">Rp</span>
-            <span className="font-black text-xl font-mono text-slate-900 tracking-tight">
-              {data.amount > 0
-                ? new Intl.NumberFormat("id-ID").format(data.amount)
-                : "-"}
+        <div className="space-y-4 text-base">
+          <div className="flex">
+            <span className="w-40 font-bold">Tanggal</span>
+            <span>: {dateStr}</span>
+          </div>
+          <div className="flex">
+            <span className="w-40 font-bold">Dibayarkan kepada</span>
+            <span className="font-bold text-lg border-b border-black flex-1 border-dotted pb-1">
+              : {data.nama || "-"}
             </span>
           </div>
+          <div className="flex">
+            <span className="w-40 font-bold">Tujuan / Keterangan</span>
+            <span className="flex-1">: {data.keterangan}</span>
+          </div>
 
-          {/* Terbilang */}
-          <div className="flex-1 w-full bg-slate-100/50 p-2 border-l-4 border-slate-300 italic text-xs text-slate-600 leading-tight">
-            <span className="font-bold not-italic text-[10px] text-slate-400 uppercase mr-1">
-              Terbilang:
-            </span>
-            {data.amount > 0 ? (
-              <span className="capitalize font-medium text-slate-800">
-                "{getTerbilang(data.amount)}"
+          {data.nominal > 0 && (
+            <div className="mt-8 bg-slate-50 border-2 border-slate-300 p-4 rounded-lg flex gap-4 items-center">
+              <span className="font-bold text-slate-500 italic shrink-0">
+                Terbilang :
               </span>
-            ) : (
-              "................................"
-            )}
+              <span className="font-bold text-lg leading-relaxed">
+                {terbilang(data.nominal)} Rupiah
+              </span>
+            </div>
+          )}
+        </div>
+      </div>
+
+      <div className="flex justify-between items-end mt-12">
+        <div className="w-64">
+          <div className="bg-white border-2 border-black p-3">
+            <span className="text-sm font-bold text-slate-500 block mb-1">
+              Total Dibayarkan
+            </span>
+            <span className="text-3xl font-black tracking-tight">
+              {data.nominal > 0 ? formatMoney(data.nominal) : ""}
+            </span>
           </div>
+        </div>
+        <div className="w-48 text-center">
+          <p className="mb-16 font-medium">Penerima,</p>
+          <div className="border-b border-black"></div>
+          <p className="text-sm mt-1">
+            {data.nama || "( .......................... )"}
+          </p>
+        </div>
+        <div className="w-48 text-center">
+          <p className="mb-16 font-medium">Pengurus,</p>
+          <div className="border-b border-black"></div>
+          <p className="text-sm mt-1">Bendahara</p>
         </div>
       </div>
     </div>
-
-    {/* Footer / Tanda Tangan */}
-    <div className="flex justify-between items-end px-4 mt-1">
-      <div className="text-center w-40">
-        <p className="text-[10px] font-bold mb-14 text-slate-500 uppercase tracking-wider">
-          Penerima
-        </p>
-        <p className="font-bold border-b border-black uppercase text-sm">
-          {data.receivedBy || "( ........................... )"}
-        </p>
-      </div>
-
-      <div className="text-center w-40">
-        <p className="text-[10px] font-bold mb-14 text-slate-500 uppercase tracking-wider">
-          {settings.signerTitle}
-        </p>
-        <p className="font-bold border-b border-black uppercase text-sm">
-          {settings.signerName}
-        </p>
-      </div>
-    </div>
-  </div>
-);
-
-// --- MAIN PAGE COMPONENT ---
-export default function SalarySlipPage() {
-  // 1. STATE PENGATURAN UMUM
-  const [settings, setSettings] = useState<GlobalSettings>({
-    title: "KOPERASI TRISAKTI BHAKTI NUSANTARA",
-    subtitle: "BUKTI PENGELUARAN KAS / SLIP GAJI",
-    date: new Date().toISOString().split("T")[0],
-    signerTitle: "Ketua Koperasi",
-    signerName: "H. Ketua Koperasi",
-  });
-
-  // 2. STATE DATA SLIP
-  const emptySlip: SlipData = { receivedBy: "", for: "", amount: 0 };
-
-  const [slipTop, setSlipTop] = useState<SlipData>({ ...emptySlip });
-  const [slipBottom, setSlipBottom] = useState<SlipData>({ ...emptySlip });
-  const [activeTab, setActiveTab] = useState<"top" | "bottom">("top");
-
-  // --- ACTIONS ---
-  const handleReset = () => {
-    if (confirm("Reset data transaksi?")) {
-      setSlipTop({ ...emptySlip });
-      setSlipBottom({ ...emptySlip });
-      setActiveTab("top");
-    }
-  };
-
-  const copyTopToBottom = () => {
-    setSlipBottom({ ...slipTop });
-    alert("Data Slip Atas berhasil disalin ke Bawah!");
-  };
+  );
 
   return (
-    <div className="min-h-screen bg-slate-100 font-sans text-slate-900 pb-20">
-      {/* HEADER CONTROL */}
-      <div className="print:hidden bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
-        <div className="max-w-7xl mx-auto px-4 py-4 flex flex-col md:flex-row justify-between items-center gap-4">
-          <div>
-            <h1 className="text-xl font-bold text-slate-800">
-              Cetak Slip Gaji
-            </h1>
-            <p className="text-xs text-slate-500">
-              Isi Data Slip Atas & Bawah, lalu Cetak (2 Slip per A4).
-            </p>
-          </div>
-          <div className="flex items-center gap-2">
-            <button
-              onClick={handleReset}
-              className="px-4 py-2 bg-slate-100 hover:bg-slate-200 rounded-lg font-bold text-sm flex items-center gap-2 transition"
-            >
-              <Eraser size={16} /> Reset
-            </button>
-            <button
-              onClick={() => window.print()}
-              className="px-6 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-bold shadow-lg flex items-center gap-2 transition"
-            >
-              <Printer size={18} /> Cetak (A4)
-            </button>
-          </div>
-        </div>
-      </div>
+    <div className="min-h-screen bg-slate-50 p-4 md:p-8">
+      <div className="max-w-4xl mx-auto space-y-6">
+        {/* HEADER & SETTING AKUN (NON-PRINT) */}
+        <div className="print:hidden">
+          <h1 className="text-2xl font-bold flex items-center gap-3 mb-6">
+            <Banknote className="text-emerald-500" /> Cetak & Catat Slip Gaji
+          </h1>
 
-      <div className="max-w-7xl mx-auto p-4 md:p-8 grid grid-cols-1 lg:grid-cols-12 gap-8 print:block print:p-0 print:m-0">
-        {/* KOLOM KIRI (INPUT) */}
-        <div className="lg:col-span-4 space-y-6 print:hidden">
-          {/* Pengaturan Kop */}
-          <div className="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
-            <h3 className="text-sm font-bold text-slate-700 mb-3 flex items-center gap-2">
-              <RefreshCcw size={14} /> Pengaturan Umum
-            </h3>
-            <div className="grid grid-cols-1 gap-3">
-              <input
-                type="date"
-                className="w-full border rounded px-2 py-1.5 text-sm"
-                value={settings.date}
-                onChange={(e) =>
-                  setSettings({ ...settings, date: e.target.value })
-                }
-              />
-              <input
-                type="text"
-                className="w-full border rounded px-2 py-1.5 text-sm"
-                placeholder="Nama Penanda Tangan"
-                value={settings.signerName}
-                onChange={(e) =>
-                  setSettings({ ...settings, signerName: e.target.value })
-                }
-              />
-            </div>
-            <details className="mt-2">
-              <summary className="text-xs text-blue-600 cursor-pointer hover:underline">
-                Edit Judul Kop...
-              </summary>
-              <div className="mt-2 space-y-2">
-                <input
-                  type="text"
-                  className="w-full border rounded px-2 py-1 text-xs"
-                  value={settings.title}
-                  onChange={(e) =>
-                    setSettings({ ...settings, title: e.target.value })
-                  }
-                />
-                <input
-                  type="text"
-                  className="w-full border rounded px-2 py-1 text-xs"
-                  value={settings.subtitle}
-                  onChange={(e) =>
-                    setSettings({ ...settings, subtitle: e.target.value })
-                  }
-                />
-              </div>
-            </details>
-          </div>
-
-          {/* Input Tabs */}
-          <div className="bg-white rounded-xl shadow-lg border border-slate-200 overflow-hidden">
-            <div className="flex border-b border-slate-100">
-              <button
-                onClick={() => setActiveTab("top")}
-                className={`flex-1 py-3 text-sm font-bold flex items-center justify-center gap-2 ${activeTab === "top" ? "bg-blue-50 text-blue-600 border-b-2 border-blue-600" : "text-slate-500 hover:bg-slate-50"}`}
+          <div className="bg-indigo-50 border border-indigo-100 p-4 rounded-xl flex flex-col md:flex-row gap-4">
+            <div className="flex-1">
+              <label className="block text-xs font-bold text-indigo-800 mb-1">
+                Ambil Uang Dari (Kas/Bank)
+              </label>
+              <select
+                value={cashAccount}
+                onChange={(e) => setCashAccount(e.target.value)}
+                className="w-full px-3 py-2 rounded-md font-bold text-sm outline-none"
               >
-                <ArrowUp size={16} /> Atas
-              </button>
-              <button
-                onClick={() => setActiveTab("bottom")}
-                className={`flex-1 py-3 text-sm font-bold flex items-center justify-center gap-2 ${activeTab === "bottom" ? "bg-blue-50 text-blue-600 border-b-2 border-blue-600" : "text-slate-500 hover:bg-slate-50"}`}
-              >
-                <ArrowDown size={16} /> Bawah
-              </button>
+                <option value="" disabled>
+                  -- Pilih Kas --
+                </option>
+                {cashAccounts.map((a) => (
+                  <option key={a.account_code} value={a.account_code}>
+                    {a.account_name}
+                  </option>
+                ))}
+              </select>
             </div>
-            <div className="p-6">
-              {activeTab === "top" ? (
-                <TransactionForm data={slipTop} setData={setSlipTop} />
-              ) : (
-                <div className="space-y-4">
-                  <button
-                    onClick={copyTopToBottom}
-                    className="w-full py-2 bg-amber-50 text-amber-700 border border-amber-200 rounded-lg text-xs font-bold flex items-center justify-center gap-2 hover:bg-amber-100 transition"
-                  >
-                    <Copy size={14} /> Salin dari Atas
-                  </button>
-                  <TransactionForm data={slipBottom} setData={setSlipBottom} />
-                </div>
-              )}
+            <div className="flex-1">
+              <label className="block text-xs font-bold text-indigo-800 mb-1">
+                Masuk Sebagai (Beban Gaji)
+              </label>
+              <select
+                value={expenseAccount}
+                onChange={(e) => setExpenseAccount(e.target.value)}
+                className="w-full px-3 py-2 rounded-md font-bold text-sm outline-none"
+              >
+                <option value="" disabled>
+                  -- Pilih Akun Biaya --
+                </option>
+                {expenseAccounts.map((a) => (
+                  <option key={a.account_code} value={a.account_code}>
+                    {a.account_name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="flex items-end">
+              <button
+                onClick={handleSaveAndPrint}
+                className="bg-emerald-600 hover:bg-emerald-700 text-white w-full px-6 py-2.5 rounded-md font-bold flex justify-center items-center gap-2 shadow-md"
+              >
+                <Save size={18} /> Simpan ke Laporan & Cetak
+              </button>
             </div>
           </div>
         </div>
 
-        {/* KOLOM KANAN (PREVIEW) */}
-        <div className="lg:col-span-8 print:w-full">
-          <div className="bg-white shadow-2xl mx-auto print:shadow-none print:mx-0 w-[210mm] min-h-[297mm] p-[10mm] print:p-0 flex flex-col items-center print:block">
-            {/* CONTAINER KHUSUS PRINT */}
-            <div className="w-full h-full flex flex-col justify-between print:h-[290mm]">
-              {/* Slip Atas */}
-              <div
-                onClick={() => setActiveTab("top")}
-                className={`cursor-pointer transition w-full ${activeTab === "top" ? "ring-2 ring-blue-500 ring-offset-4 print:ring-0" : "hover:opacity-80"}`}
-              >
-                <SlipComponent
-                  data={slipTop}
-                  settings={settings}
-                  label="Slip Atas"
-                />
-              </div>
+        {/* FORM INPUT SLIP */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 print:hidden">
+          <SlipForm
+            title="Input Slip Pertama"
+            data={slip1}
+            setData={setSlip1}
+          />
+          <SlipForm title="Input Slip Kedua" data={slip2} setData={setSlip2} />
+        </div>
 
-              {/* Garis Potong */}
-              <div className="w-full border-b border-dashed border-slate-300 relative my-2 print:my-4 flex items-center justify-center">
-                <span className="bg-white px-2 text-[8px] text-slate-400 font-mono tracking-widest absolute">
-                  GUNTING DI SINI
-                </span>
-              </div>
-
-              {/* Slip Bawah */}
-              <div
-                onClick={() => setActiveTab("bottom")}
-                className={`cursor-pointer transition w-full ${activeTab === "bottom" ? "ring-2 ring-blue-500 ring-offset-4 print:ring-0" : "hover:opacity-80"}`}
-              >
-                <SlipComponent
-                  data={slipBottom}
-                  settings={settings}
-                  label="Slip Bawah"
-                />
-              </div>
-            </div>
-          </div>
+        {/* KERTAS CETAK (A4) */}
+        <div className="w-[210mm] min-h-[297mm] mx-auto bg-white shadow-xl print:shadow-none print:w-full">
+          <SlipPaper data={slip1} />
+          <SlipPaper data={slip2} />
         </div>
       </div>
 
       <style jsx global>{`
         @media print {
           @page {
-            size: A4;
-            margin: 0mm;
+            size: A4 portrait;
+            margin: 0;
           }
           body {
             background: white;
             -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
           }
-          .print\\:hidden {
+          .print\\:hidden,
+          aside,
+          nav {
             display: none !important;
           }
-          .print\\:h-\\[290mm\\] {
-            height: 290mm !important;
+          main {
+            margin-left: 0 !important;
+            width: 100% !important;
+          }
+          * {
+            box-sizing: border-box !important;
           }
         }
       `}</style>

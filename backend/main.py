@@ -1,4 +1,5 @@
-from fastapi import FastAPI, HTTPException, Query, Depends
+from fastapi import FastAPI, HTTPException, Query, Depends, File, UploadFile, Form
+import PyPDF2
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import Response
 from pydantic import BaseModel
@@ -138,6 +139,9 @@ class ManualReceiptSchema(BaseModel):
     description: str
     recipient_name: Optional[str] = "Admin Keuangan"
 
+class AutoJournalRequest(BaseModel):
+    bank_account_code: str
+    mutation_text: str
 # --- ENDPOINTS ---
 
 @app.get("/")
@@ -707,7 +711,134 @@ def create_manual_receipt(payload: ManualReceiptSchema):
         return res.data[0]
     except Exception as e: raise HTTPException(500, str(e))
 
+@app.post("/auto-journal/analyze-file")
+async def analyze_mutations_file(
+    bank_account_code: str = Form(...),
+    analysis_mode: str = Form("all"), 
+    file: UploadFile = File(...)
+):
+    try:
+        # 1. Baca PDF
+        pdf_reader = PyPDF2.PdfReader(file.file)
+        total_pages = len(pdf_reader.pages)
+        
+        # 2. Setup Gemini AI
+        api_key = os.getenv("GEMINI_API_KEY")
+        if not api_key: raise HTTPException(status_code=500, detail="GEMINI_API_KEY belum diset.")
+        genai.configure(api_key=api_key)
+        
+        # Pilih Model Dinamis
+        target_model = 'gemini-pro'
+        try:
+            available_models = genai.list_models()
+            valid_models = [m.name for m in available_models if 'generateContent' in m.supported_generation_methods]
+            flash = next((m for m in valid_models if 'flash' in m), None)
+            pro = next((m for m in valid_models if 'pro' in m), None)
+            if flash: target_model = flash
+            elif pro: target_model = pro
+            elif valid_models: target_model = valid_models[0]
+        except Exception: pass
+
+        model = genai.GenerativeModel(target_model)
+
+        # 3. Ambil COA (Daftar Akun)
+        coa_res = supabase.table("chart_of_accounts").select("account_code, account_name").execute()
+        coa_text = "\n".join([f"{acc['account_code']} - {acc['account_name']}" for acc in coa_res.data])
+
+        # --- LOGIKA PENCARIAN & PENCOCOKAN (DENGAN TOLERANSI) ---
+        mode_instruction = ""
+        
+        if analysis_mode == "revenue":
+            # Tarik 100 Riwayat Penjualan Terakhir dari Sistem
+            inv_res = supabase.table("invoices").select("invoice_number, transaction_date, total_amount, contacts(name)").order("transaction_date", desc=True).limit(100).execute()
+            
+            system_sales_data = "RIWAYAT PENJUALAN DI SISTEM:\n"
+            if inv_res.data and len(inv_res.data) > 0:
+                for inv in inv_res.data:
+                    c_name = inv['contacts']['name'] if inv.get('contacts') else 'Umum'
+                    system_sales_data += f"- Nota: {inv['invoice_number']} | Jumlah: Rp {inv['total_amount']} | Dapur/Pelanggan: {c_name} | Tgl: {inv['transaction_date']}\n"
+            else:
+                system_sales_data += "- (Belum ada data penjualan)\n"
+
+            mode_instruction = f"""
+3. FOKUS HANYA PADA UANG MASUK (Saldo rekening bank bertambah). ABAIKAN SEMUA TRANSAKSI UANG KELUAR.
+4. Letakkan Akun Kas Bank ({bank_account_code}) di posisi DEBIT (debit_account_code).
+5. PENCOCOKAN DENGAN TOLERANSI: Bandingkan setiap nominal Uang Masuk di mutasi bank dengan Data Riwayat Penjualan di bawah ini. Anda DIIZINKAN memiliki toleransi selisih maksimal Rp 6.500 (nominal mutasi boleh lebih besar atau lebih kecil hingga Rp 6.500 dari nominal nota).
+{system_sales_data}
+6. JIKA COCOK (nominal sama persis ATAU selisihnya tidak lebih dari 6.500) dengan salah satu nota:
+   - Gunakan akun "Piutang Usaha" (1-1999) atau "Pendapatan" di KREDIT (credit_account_code).
+   - Buat deskripsi: "Penerimaan [Nomor Nota] - [Nama Dapur]".
+   - PENTING: Nilai "amount" pada JSON hasil akhir WAJIB menggunakan nominal asli dari Mutasi Bank, BUKAN nominal dari nota.
+7. JIKA TIDAK COCOK SAMA SEKALI (selisih lebih dari 6.500), tebak akun Pendapatan (awalan 4) di KREDIT, dan buat deskripsi "Setoran Masuk - [Nama Pentransfer]". Nilai "amount" tetap menggunakan nominal asli dari Mutasi Bank.
+"""
+        else:
+            mode_instruction = f"""
+3. Jika Uang Keluar (Kredit di rekening bank), Kas {bank_account_code} di KREDIT, tebak Akun Lawan di DEBIT.
+4. Jika Uang Masuk (Debit di rekening bank), Kas {bank_account_code} di DEBIT, tebak Akun Lawan di KREDIT.
+"""
+
+        all_parsed_data = []
+        chunk_size = 30 # Memproses per 10 halaman agar stabil dan tidak membuang data valid
+
+        for i in range(0, total_pages, chunk_size):
+            chunk_text = ""
+            end_page = min(i + chunk_size, total_pages)
+            for j in range(i, end_page):
+                chunk_text += pdf_reader.pages[j].extract_text() + "\n"
+            
+            if not chunk_text.strip(): continue
+
+            prompt = f"""
+Anda adalah seorang Akuntan Pencocok Data.
+Tugas Anda membaca teks ekstraksi e-Statement Bank PDF dan menjurnalnya.
+
+Daftar Akun yang valid:
+{coa_text}
+
+Teks Mutasi Bank (Halaman {i+1} - {end_page} dari {total_pages}):
+{chunk_text}
+
+INSTRUKSI WAJIB:
+1. Akun Kas/Bank mutasi ini adalah: {bank_account_code}.
+2. Ekstrak transaksi mutasi uang. Abaikan baris saldo bank.
+{mode_instruction}
+8. Format tanggal YYYY-MM-DD.
+9. OUTPUT HARUS JSON ARRAY. Jika tidak ada transaksi mutasi di halaman ini (atau halaman kosong/cover), kembalikan array kosong: []
+
+Contoh Output:
+[
+  {{ "transaction_date": "2026-01-31", "description": "Penerimaan INV-005 - MARTHEN YUNUS HARSONO", "debit_account_code": "1102", "credit_account_code": "1-1999", "amount": 19950000 }}
+]
+"""
+            try:
+                # Menggunakan temperature 0.0 agar AI bekerja sebagai mesin pencocok pasti
+                response = model.generate_content(prompt, generation_config=genai.types.GenerationConfig(temperature=0.0))
+                if not response.text: continue
+                    
+                result_text = response.text.strip()
+                if result_text.startswith("```json"): result_text = result_text[7:-3].strip()
+                elif result_text.startswith("```"): result_text = result_text[3:-3].strip()
+                    
+                if not result_text: continue
+                    
+                parsed_chunk = json.loads(result_text)
+                if isinstance(parsed_chunk, list) and len(parsed_chunk) > 0:
+                    all_parsed_data.extend(parsed_chunk)
+                    
+            except json.JSONDecodeError: continue
+            except Exception: continue 
+
+        if not all_parsed_data:
+            raise HTTPException(status_code=500, detail="AI gagal menemukan transaksi. Pastikan PDF memiliki mutasi yang sesuai.")
+
+        return {"status": "success", "data": all_parsed_data, "total_pages_processed": total_pages}
+        
+    except Exception as e:
+        logger.error(f"Auto-Journal Master Error: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+    
 @app.delete("/manual-receipts/{id}")
+
 def delete_manual_receipt(id: int):
     try:
         supabase.table("manual_receipts").delete().eq("id", id).execute()
