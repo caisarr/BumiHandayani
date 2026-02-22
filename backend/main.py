@@ -985,13 +985,36 @@ def get_ledger(account_code: str, start_date: str, end_date: str):
         return {"account_code": account_code, "transactions": transactions}
     except Exception as e: raise HTTPException(500, str(e))
 
-@app.get("/journal")
-def get_journal_list(start_date: str, end_date: str):
-    try:
-        res = supabase.table("journal_entries").select("*, journal_lines(*)").gte("transaction_date", start_date).lte("transaction_date", end_date).order("transaction_date", desc=False).order("id", desc=False).execute()
-        return res.data
-    except: return []
+from typing import Optional
 
+@app.get("/journal")
+async def get_journals(
+    start_date: str = None, 
+    end_date: str = None, 
+    limit: int = 10000
+):
+    try:
+        # PERBAIKAN FATAL: Menggunakan nama tabel yang benar yaitu 'journal_entries'
+        query = supabase.table("journal_entries").select(
+            "id, transaction_date, description, entry_type, journal_lines(*)"
+        )
+        
+        # Filter Tanggal
+        if start_date:
+            query = query.gte("transaction_date", start_date)
+        if end_date:
+            query = query.lte("transaction_date", end_date)
+            
+        # Urutkan dari yang terbaru dan terapkan limit 10.000 agar tidak terpotong
+        query = query.order("transaction_date", desc=True).limit(limit)
+        
+        res = query.execute()
+        return res.data
+        
+    except Exception as e:
+        print(f"🚨 ERROR FATAL GET /journal: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+    
 @app.get("/trial-balance")
 def get_trial_balance(end_date: str):
     try:
