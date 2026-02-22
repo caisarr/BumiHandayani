@@ -7,3 +7,4 @@ pandas
 xlsxwriter
 openpyxl
 google-generativeai
+PyPDF2==3.0.1
