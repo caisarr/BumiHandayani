@@ -68,6 +68,7 @@ class InvoiceCreateSchema(BaseModel):
     issuer_phone: Optional[str] = ""
     invoice_number: str
     transaction_date: str
+    invoice_category: Optional[str] = "BAHAN_BAKU" # <--- DITAMBAHKAN
     items: List[InvoiceItemSchema]
 
 class PurchaseItemSchema(BaseModel):
@@ -446,7 +447,8 @@ def create_invoice(invoice: InvoiceCreateSchema):
             "status": "Unpaid",
             "issuer_name": invoice.issuer_name,
             "issuer_address": invoice.issuer_address,
-            "issuer_phone": invoice.issuer_phone
+            "issuer_phone": invoice.issuer_phone,
+            "invoice_category": invoice.invoice_category # <--- DITAMBAHKAN
         }
         res_inv = supabase.table("invoices").insert(invoice_data).execute()
         
@@ -520,7 +522,8 @@ def update_invoice(invoice_id: int, payload: InvoiceCreateSchema):
             "total_profit": total_profit,
             "issuer_name": payload.issuer_name,
             "issuer_address": payload.issuer_address,
-            "issuer_phone": payload.issuer_phone
+            "issuer_phone": payload.issuer_phone,
+            "invoice_category": payload.invoice_category # <--- DITAMBAHKAN
         }).eq("id", invoice_id).execute()
 
         return {"status": "success", "message": "Revisi berhasil"}

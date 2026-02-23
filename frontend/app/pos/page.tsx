@@ -13,19 +13,15 @@ import {
   Store,
   RefreshCcw,
   Edit3,
-  Clipboard,
   X,
-  CheckCircle2,
-  AlertCircle,
-  Wand2, // Icon AI
-  Sparkles, // Icon AI cantik
+  Sparkles,
+  Wand2,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import SearchableSelect from "@/components/SearchableSelect";
 import toast from "react-hot-toast";
 
-// --- TIPE DATA ---
 type Product = {
   id: number;
   name: string;
@@ -60,41 +56,35 @@ const CATEGORIES = [
 export default function POSPage() {
   const router = useRouter();
 
-  // --- MASTER DATA ---
   const [products, setProducts] = useState<Product[]>([]);
   const [contacts, setContacts] = useState<Contact[]>([]);
   const [issuers, setIssuers] = useState<Issuer[]>([]);
 
-  // --- SELECTION STATE ---
   const [selectedContactId, setSelectedContactId] = useState<string | number>(
     "",
   );
   const [selectedIssuerId, setSelectedIssuerId] = useState<string | number>("");
   const [selectedCategory, setSelectedCategory] = useState("SEMUA");
 
-  // --- CART & FORM ---
+  const [invoiceCategory, setInvoiceCategory] = useState("BAHAN_BAKU");
+
   const [cart, setCart] = useState<CartItem[]>([]);
   const [isCartLoaded, setIsCartLoaded] = useState(false);
 
-  // --- IMPORT MODAL STATE ---
   const [isImportOpen, setIsImportOpen] = useState(false);
   const [importText, setImportText] = useState("");
-  const [isAiProcessing, setIsAiProcessing] = useState(false); // State loading AI
+  const [isAiProcessing, setIsAiProcessing] = useState(false);
 
-  // Load Cart
   useEffect(() => {
     const savedCart = localStorage.getItem("pos_cart");
     if (savedCart) {
       try {
         setCart(JSON.parse(savedCart));
-      } catch (err) {
-        console.error("Gagal load cart:", err);
-      }
+      } catch (err) {}
     }
     setIsCartLoaded(true);
   }, []);
 
-  // Save Cart
   useEffect(() => {
     if (isCartLoaded) {
       localStorage.setItem("pos_cart", JSON.stringify(cart));
@@ -109,7 +99,6 @@ export default function POSPage() {
   const [loading, setLoading] = useState(false);
   const [initialLoading, setInitialLoading] = useState(true);
 
-  // 1. Fetch Data
   const fetchData = async () => {
     try {
       const timestamp = new Date().getTime();
@@ -133,7 +122,6 @@ export default function POSPage() {
         setInvNumber(`INV-${ymd}-${hms}`);
       }
     } catch (err) {
-      console.error("Gagal load data:", err);
       toast.error("Gagal memuat data POS");
     } finally {
       setInitialLoading(false);
@@ -144,7 +132,6 @@ export default function POSPage() {
     fetchData();
   }, []);
 
-  // --- LOGIC ADD TO CART ---
   const addToCart = (
     product: Product,
     qtyToAdd: number = 1,
@@ -152,7 +139,6 @@ export default function POSPage() {
   ) => {
     const existingIdx = cart.findIndex((c) => c.id === product.id);
     let newCart = [...cart];
-
     const priceToUse = priceOverride !== null ? priceOverride : product.price;
 
     if (existingIdx >= 0) {
@@ -206,7 +192,6 @@ export default function POSPage() {
     setCart(cart.filter((c) => c.id !== id));
   };
 
-  // --- AI IMPORT HANDLER (FIXED) ---
   const handleAiImport = async () => {
     if (!importText.trim()) return;
 
@@ -214,51 +199,33 @@ export default function POSPage() {
     const toastId = toast.loading("🤖 AI sedang membaca catatan dapur...");
 
     try {
-      // Panggil endpoint AI Backend
       const res = await api.post("/ai/parse-order", { raw_text: importText });
-
-      const aiItems = res.data.items; // Isinya: [{ product_id: 1, qty: 5, price: ... }]
+      const aiItems = res.data.items;
       let count = 0;
       let currentCart = [...cart];
-
-      // Debugging: Cek apa yang dikembalikan AI di console browser
-      console.log("AI Response Items:", aiItems);
 
       if (!aiItems || !Array.isArray(aiItems)) {
         throw new Error("Format respon AI tidak valid");
       }
 
       aiItems.forEach((item: any) => {
-        // [FIX UTAMA]: Gunakan 'item.product_id', BUKAN 'item.id'
-        // Gunakan String() agar aman membandingkan angka vs string
         const product = products.find(
           (p) => String(p.id) === String(item.product_id),
         );
-
         if (product) {
           const existingIdx = currentCart.findIndex((c) => c.id === product.id);
-
-          // Logika Harga: Jika AI nemu harga khusus, pakai itu. Jika tidak, pakai harga master.
           const priceToUse =
             item.price !== null && item.price > 0 ? item.price : product.price;
-
-          // Pastikan Qty valid (minimal 1)
           const qtyToAdd = parseFloat(item.qty) || 1;
 
           if (existingIdx >= 0) {
-            // Update item yang sudah ada
             currentCart[existingIdx].qty += qtyToAdd;
-
-            // Update harga hanya jika AI membawa harga baru yang spesifik
             if (item.price !== null && item.price > 0) {
               currentCart[existingIdx].price = item.price;
             }
-
-            // Hitung ulang subtotal
             currentCart[existingIdx].subtotal =
               currentCart[existingIdx].qty * currentCart[existingIdx].price;
           } else {
-            // Tambah item baru
             currentCart.push({
               ...product,
               qty: qtyToAdd,
@@ -268,10 +235,6 @@ export default function POSPage() {
             });
           }
           count++;
-        } else {
-          console.warn(
-            `Produk ID ${item.product_id} dari AI tidak ditemukan di list produk lokal.`,
-          );
         }
       });
 
@@ -286,7 +249,6 @@ export default function POSPage() {
         });
       }
     } catch (error: any) {
-      console.error(error);
       toast.error("Gagal: " + (error.response?.data?.detail || error.message), {
         id: toastId,
       });
@@ -294,6 +256,7 @@ export default function POSPage() {
       setIsAiProcessing(false);
     }
   };
+
   const grandTotal = cart.reduce((sum, item) => sum + item.subtotal, 0);
 
   const groupedCart = cart.reduce(
@@ -306,7 +269,6 @@ export default function POSPage() {
     {} as Record<string, CartItem[]>,
   );
 
-  // 3. Checkout
   const handleCheckout = async () => {
     if (!selectedContactId) return toast.error("⚠️ Pilih Pelanggan dulu!");
     if (!selectedIssuerId) return toast.error("⚠️ Pilih Penerbit Invoice!");
@@ -332,6 +294,7 @@ export default function POSPage() {
       issuer_name: selectedIssuer.name,
       issuer_address: selectedIssuer.address,
       issuer_phone: selectedIssuer.phone,
+      invoice_category: invoiceCategory,
       items: cart.map((item) => ({
         product_id: item.id,
         quantity: item.qty,
@@ -375,7 +338,6 @@ export default function POSPage() {
 
   return (
     <div className="flex h-screen bg-slate-100 font-sans text-slate-900 overflow-hidden relative">
-      {/* --- IMPORT MODAL --- */}
       {isImportOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-in fade-in">
           <div className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl overflow-hidden flex flex-col max-h-[90vh]">
@@ -426,7 +388,6 @@ export default function POSPage() {
               >
                 Batal
               </button>
-
               <button
                 onClick={handleAiImport}
                 disabled={isAiProcessing}
@@ -444,66 +405,63 @@ export default function POSPage() {
         </div>
       )}
 
-      {/* --- KOLOM KIRI: KATALOG --- */}
+      {/* --- KOLOM KIRI: KATALOG BARANG --- */}
       <div className="flex-1 flex flex-col min-w-0">
-        <div className="px-6 py-5 border-b border-slate-200 bg-white shadow-sm z-10">
-          <div className="flex flex-col xl:flex-row justify-between items-start xl:items-center w-full mb-4 gap-4">
-            <div className="flex items-center gap-4 w-full xl:w-auto">
+        <div className="px-6 py-4 border-b border-slate-200 bg-white shadow-sm z-10">
+          <div className="flex flex-col xl:flex-row justify-between items-start xl:items-center w-full mb-3 gap-3">
+            <div className="flex items-center gap-3 w-full xl:w-auto">
               <Link
                 href="/"
-                className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-500 hover:bg-indigo-50 hover:text-indigo-600 transition-all shadow-sm"
+                className="p-2 rounded-xl bg-slate-50 border border-slate-200 text-slate-500 hover:bg-indigo-50 hover:text-indigo-600 transition-all shadow-sm"
               >
-                <ArrowLeft size={20} />
+                <ArrowLeft size={18} />
               </Link>
               <div>
-                <h1 className="text-xl font-black text-slate-800 flex items-center gap-2">
-                  <Store className="text-indigo-600" size={24} /> POS System
+                <h1 className="text-lg font-black text-slate-800 flex items-center gap-2">
+                  <Store className="text-indigo-600" size={20} /> POS System
                 </h1>
               </div>
             </div>
-            <div className="flex items-center gap-3 w-full xl:w-auto">
-              {/* TOMBOL IMPORT EXCEL */}
+            <div className="flex items-center gap-2 w-full xl:w-auto">
               <button
                 onClick={() => setIsImportOpen(true)}
-                className="flex items-center gap-2 px-4 py-2.5 bg-slate-800 text-white hover:bg-slate-900 rounded-xl font-bold text-sm shadow-md transition group"
+                className="flex items-center gap-1.5 px-3 py-2 bg-slate-800 text-white hover:bg-slate-900 rounded-lg font-bold text-xs shadow-md transition group"
                 title="Paste dari Excel"
               >
                 <Sparkles
-                  size={16}
+                  size={14}
                   className="text-yellow-400 group-hover:animate-pulse"
                 />{" "}
-                Import (AI)
+                AI Import
               </button>
-
               <button
                 onClick={() => fetchData()}
-                className="p-2.5 text-slate-400 hover:text-indigo-600 hover:bg-slate-100 rounded-xl transition"
+                className="p-2 text-slate-400 hover:text-indigo-600 hover:bg-slate-100 rounded-lg transition"
               >
-                <RefreshCcw size={18} />
+                <RefreshCcw size={16} />
               </button>
               <div className="relative group w-full xl:w-auto">
                 <Search
-                  size={18}
+                  size={16}
                   className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
                 />
-                {/* IPAD FIX: text-base md:text-sm agar tidak auto zoom */}
                 <input
                   type="text"
-                  placeholder="Cari nama barang..."
-                  className="bg-slate-50 border border-slate-200 rounded-xl pl-10 pr-4 py-2.5 w-full xl:w-64 text-base md:text-sm font-medium focus:ring-2 focus:ring-indigo-500/20 outline-none transition-all"
+                  placeholder="Cari barang..."
+                  className="bg-slate-50 border border-slate-200 rounded-lg pl-9 pr-3 py-2 w-full xl:w-64 text-sm font-medium focus:ring-2 focus:ring-indigo-500/20 outline-none transition-all"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                 />
               </div>
             </div>
           </div>
-          {/* IPAD FIX: touch-scroll ditambahkan */}
+
           <div className="flex space-x-2 overflow-x-auto pb-1 scrollbar-hide touch-scroll">
             {CATEGORIES.map((cat) => (
               <button
                 key={cat}
                 onClick={() => setSelectedCategory(cat)}
-                className={`px-4 py-2 rounded-lg text-xs font-bold whitespace-nowrap transition-all border ${selectedCategory === cat ? "bg-slate-800 text-white border-slate-800" : "bg-white text-slate-500 border-slate-200 hover:bg-indigo-50"}`}
+                className={`px-3 py-1.5 rounded-lg text-[11px] font-bold whitespace-nowrap transition-all border ${selectedCategory === cat ? "bg-slate-800 text-white border-slate-800" : "bg-white text-slate-500 border-slate-200 hover:bg-indigo-50"}`}
               >
                 {cat}
               </button>
@@ -511,9 +469,9 @@ export default function POSPage() {
           </div>
         </div>
 
-        {/* IPAD FIX: touch-scroll ditambahkan */}
-        <div className="flex-1 overflow-y-auto p-6 custom-scrollbar touch-scroll bg-slate-100/50">
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4 pb-20">
+        {/* --- DAFTAR PRODUK SUPER SIMPEL --- */}
+        <div className="flex-1 overflow-y-auto p-4 custom-scrollbar touch-scroll bg-slate-100/50">
+          <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7 2xl:grid-cols-8 gap-2.5 pb-20">
             {products
               .filter((p) => {
                 const matchesSearch = p.name
@@ -525,30 +483,18 @@ export default function POSPage() {
                 return matchesSearch && matchesCategory;
               })
               .map((p) => (
-                // IPAD FIX: no-select, active:scale-95, active:border-indigo-500
-                <div
+                <button
                   key={p.id}
                   onClick={() => addToCart(p)}
-                  className="no-select group bg-white p-4 rounded-2xl border border-slate-200 hover:border-indigo-400 active:border-indigo-500 active:scale-95 shadow-sm hover:shadow-xl cursor-pointer transition-all duration-300 relative overflow-hidden flex flex-col justify-between h-full"
+                  className="bg-white border border-slate-200 p-3 rounded-xl text-left hover:border-indigo-400 hover:shadow-sm active:border-indigo-600 active:bg-indigo-50 active:scale-[0.97] transition-all flex flex-col justify-between min-h-[85px] w-full"
                 >
-                  <div className="absolute inset-0 bg-indigo-50/0 group-hover:bg-indigo-50/30 transition-colors duration-300" />
-                  <div className="relative z-10">
-                    <span className="text-[10px] font-bold text-slate-400 bg-slate-100 px-2 py-1 rounded-md uppercase mb-2 inline-block">
-                      {p.unit}
-                    </span>
-                    <h3 className="font-bold text-slate-700 text-sm leading-snug mb-1 line-clamp-2">
-                      {p.name}
-                    </h3>
-                  </div>
-                  <div className="relative z-10 mt-3 pt-3 border-t border-slate-100 flex items-center justify-between">
-                    <p className="text-slate-800 font-black text-sm">
-                      Rp {p.price.toLocaleString()}
-                    </p>
-                    <div className="w-6 h-6 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center group-hover:bg-indigo-600 group-hover:text-white transition-all">
-                      <Plus size={14} strokeWidth={3} />
-                    </div>
-                  </div>
-                </div>
+                  <span className="font-bold text-slate-700 text-[11px] md:text-xs leading-tight line-clamp-2">
+                    {p.name}
+                  </span>
+                  <span className="font-black text-slate-900 text-xs md:text-sm mt-1">
+                    Rp {p.price.toLocaleString()}
+                  </span>
+                </button>
               ))}
           </div>
         </div>
@@ -565,6 +511,22 @@ export default function POSPage() {
               {invNumber}
             </div>
           </div>
+
+          <div className="flex bg-slate-100 p-1 rounded-lg border border-slate-200">
+            <button
+              onClick={() => setInvoiceCategory("BAHAN_BAKU")}
+              className={`flex-1 py-1.5 text-xs font-bold rounded-md transition-all ${invoiceCategory === "BAHAN_BAKU" ? "bg-white text-indigo-600 shadow-sm border border-slate-200" : "text-slate-500 hover:text-slate-700"}`}
+            >
+              Bahan Baku
+            </button>
+            <button
+              onClick={() => setInvoiceCategory("OPERASIONAL")}
+              className={`flex-1 py-1.5 text-xs font-bold rounded-md transition-all ${invoiceCategory === "OPERASIONAL" ? "bg-white text-rose-600 shadow-sm border border-slate-200" : "text-slate-500 hover:text-slate-700"}`}
+            >
+              Operasional
+            </button>
+          </div>
+
           <div className="grid grid-cols-2 gap-3">
             <div className="relative z-40">
               <label className="text-[10px] font-bold text-slate-400 uppercase mb-1 block">
@@ -603,7 +565,6 @@ export default function POSPage() {
           </div>
         </div>
 
-        {/* List Cart Items - IPAD FIX: touch-scroll */}
         <div className="flex-1 overflow-y-auto p-4 space-y-4 bg-slate-50/30 relative z-0 touch-scroll">
           {cart.length === 0 ? (
             <div className="h-full flex flex-col items-center justify-center text-slate-300 space-y-4 opacity-60">
@@ -639,7 +600,6 @@ export default function POSPage() {
                             <h4 className="font-bold text-sm text-slate-800 line-clamp-1">
                               {item.name}
                             </h4>
-
                             <div className="flex items-center gap-4 mt-2">
                               <div>
                                 <label className="text-[9px] font-bold text-indigo-400 uppercase block mb-0.5">
@@ -649,7 +609,6 @@ export default function POSPage() {
                                   <span className="text-[10px] text-slate-400 font-sans">
                                     Rp
                                   </span>
-                                  {/* IPAD FIX: type="text", inputMode="decimal", text-base md:text-xs */}
                                   <input
                                     type="text"
                                     inputMode="decimal"
@@ -673,7 +632,6 @@ export default function POSPage() {
                                   <span className="text-[10px] text-slate-400 font-sans">
                                     Rp
                                   </span>
-                                  {/* IPAD FIX: type="text", inputMode="decimal", text-base md:text-xs */}
                                   <input
                                     type="text"
                                     inputMode="decimal"
@@ -700,7 +658,6 @@ export default function POSPage() {
                         </div>
                         <div className="flex items-center justify-between pt-2 border-t border-slate-50 mt-1">
                           <div className="flex items-center bg-slate-100 rounded-lg p-0.5 shadow-inner">
-                            {/* IPAD FIX: w-9 h-9, active:bg-slate-200 */}
                             <button
                               onClick={() => updateQty(item.id, item.qty - 1)}
                               className="w-9 h-9 flex items-center justify-center bg-white rounded-md text-slate-500 shadow-sm hover:text-indigo-600 active:bg-slate-200 transition"
@@ -719,7 +676,6 @@ export default function POSPage() {
                               }
                               className="w-12 text-center text-base md:text-xs font-bold text-slate-700 bg-transparent outline-none appearance-none"
                             />
-                            {/* IPAD FIX: w-9 h-9, active:bg-slate-200 */}
                             <button
                               onClick={() => updateQty(item.id, item.qty + 1)}
                               className="w-9 h-9 flex items-center justify-center bg-white rounded-md text-slate-500 shadow-sm hover:text-indigo-600 active:bg-slate-200 transition"
@@ -758,14 +714,16 @@ export default function POSPage() {
           <button
             onClick={handleCheckout}
             disabled={loading || cart.length === 0}
-            className="w-full bg-slate-900 hover:bg-indigo-600 text-white font-bold py-4 rounded-xl shadow-xl hover:shadow-indigo-200 transition-all active:scale-[0.98] disabled:bg-slate-200 disabled:text-slate-400 flex justify-center items-center gap-3"
+            className={`w-full text-white font-bold py-4 rounded-xl shadow-xl transition-all active:scale-[0.98] disabled:bg-slate-200 disabled:text-slate-400 flex justify-center items-center gap-3 ${invoiceCategory === "OPERASIONAL" ? "bg-rose-600 hover:bg-rose-700 hover:shadow-rose-200" : "bg-slate-900 hover:bg-indigo-600 hover:shadow-indigo-200"}`}
           >
             {loading ? (
               <Loader2 className="animate-spin" size={20} />
             ) : (
               <Save size={20} />
             )}{" "}
-            {loading ? "Memproses Transaksi..." : "BAYAR & SIMPAN"}
+            {loading
+              ? "Memproses..."
+              : `SIMPAN (${invoiceCategory.replace("_", " ")})`}
           </button>
         </div>
       </div>

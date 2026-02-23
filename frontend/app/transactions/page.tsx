@@ -20,7 +20,6 @@ import Skeleton from "react-loading-skeleton";
 import "react-loading-skeleton/dist/skeleton.css";
 import Pagination from "@/components/Pagination";
 
-// Helper Format Rupiah
 const formatRupiah = (value: number) => {
   return new Intl.NumberFormat("id-ID", {
     style: "currency",
@@ -33,6 +32,7 @@ interface Invoice {
   id: number;
   invoice_number: string;
   transaction_date: string;
+  invoice_category?: string; // TAMBAHAN KATEGORI
   total_amount: number;
   total_profit?: number;
   status: string;
@@ -43,7 +43,6 @@ interface Invoice {
 
 const ITEMS_PER_PAGE = 20;
 
-// --- HELPER TIMEZONE ---
 const toLocalISOString = (date: Date) => {
   const offset = date.getTimezoneOffset() * 60000;
   return new Date(date.getTime() - offset).toISOString().split("T")[0];
@@ -56,17 +55,13 @@ export default function TransactionsPage() {
   const [isDeleting, setIsDeleting] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
 
-  // --- STATE TANGGAL FIXED ---
   const [filterMode, setFilterMode] = useState<"daily" | "range">("daily");
-
   const [currentDate, setCurrentDate] = useState(toLocalISOString(new Date()));
-
   const [startDate, setStartDate] = useState(() => {
     const d = new Date();
     d.setDate(1);
     return toLocalISOString(d);
   });
-
   const [endDate, setEndDate] = useState(toLocalISOString(new Date()));
 
   useEffect(() => {
@@ -108,7 +103,6 @@ export default function TransactionsPage() {
     setCurrentDate(toLocalISOString(d));
   };
 
-  // --- LOGIC FILTER & PAGINATION ---
   const filteredInvoices = invoices.filter((inv) => {
     const query = searchQuery.toLowerCase();
     const invNo = inv.invoice_number.toLowerCase();
@@ -126,13 +120,19 @@ export default function TransactionsPage() {
     currentPage * ITEMS_PER_PAGE,
   );
 
+  // --- LOGIKA PEMISAHAN OMZET ---
   const summary = filteredInvoices.reduce(
-    (acc, curr) => ({
-      omzet: acc.omzet + curr.total_amount,
-      profit: acc.profit + (curr.total_profit || 0),
-      count: acc.count + 1,
-    }),
-    { omzet: 0, profit: 0, count: 0 },
+    (acc, curr) => {
+      acc.count += 1;
+      acc.profit += curr.total_profit || 0;
+      if (curr.invoice_category === "OPERASIONAL") {
+        acc.operasional += curr.total_amount;
+      } else {
+        acc.bahanBaku += curr.total_amount;
+      }
+      return acc;
+    },
+    { bahanBaku: 0, operasional: 0, profit: 0, count: 0 },
   );
 
   const handleDelete = async (id: number, invoiceNumber: string) => {
@@ -159,7 +159,6 @@ export default function TransactionsPage() {
   return (
     <div className="min-h-screen bg-slate-50 p-4 md:p-8 font-sans text-slate-900">
       <div className="max-w-6xl mx-auto">
-        {/* HEADER */}
         <div className="flex flex-col md:flex-row items-start md:items-center gap-4 mb-6">
           <Link
             href="/"
@@ -177,7 +176,6 @@ export default function TransactionsPage() {
           </div>
         </div>
 
-        {/* --- FILTER SECTION --- */}
         <div className="bg-white p-4 rounded-xl shadow-sm border border-slate-200 mb-6 space-y-4">
           <div className="flex flex-col md:flex-row gap-4">
             <div className="relative flex-1">
@@ -274,37 +272,44 @@ export default function TransactionsPage() {
           </div>
         </div>
 
-        {/* SUMMARY CARD */}
+        {/* --- SUMMARY CARD DENGAN PEMISAHAN KATEGORI --- */}
         {!loading && (
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
-            <div className="bg-blue-50 p-3 rounded-xl border border-blue-100">
-              <p className="text-[10px] uppercase font-bold text-blue-400">
+            <div className="bg-slate-50 p-3 rounded-xl border border-slate-200">
+              <p className="text-[10px] uppercase font-bold text-slate-400">
                 Total Transaksi
               </p>
-              <p className="text-lg font-black text-blue-700">
+              <p className="text-lg font-black text-slate-700">
                 {summary.count}
               </p>
             </div>
-            <div className="bg-emerald-50 p-3 rounded-xl border border-emerald-100 col-span-2 md:col-span-1">
-              <p className="text-[10px] uppercase font-bold text-emerald-400">
-                Total Omzet
+            <div className="bg-indigo-50 p-3 rounded-xl border border-indigo-100">
+              <p className="text-[10px] uppercase font-bold text-indigo-500">
+                Bahan Baku
               </p>
-              <p className="text-lg font-black text-emerald-700">
-                {formatRupiah(summary.omzet)}
+              <p className="text-lg font-black text-indigo-700">
+                {formatRupiah(summary.bahanBaku)}
               </p>
             </div>
-            <div className="bg-amber-50 p-3 rounded-xl border border-amber-100 col-span-2 md:col-span-1">
-              <p className="text-[10px] uppercase font-bold text-amber-400">
-                Estimasi Profit
+            <div className="bg-rose-50 p-3 rounded-xl border border-rose-100">
+              <p className="text-[10px] uppercase font-bold text-rose-500">
+                Operasional
               </p>
-              <p className="text-lg font-black text-amber-700">
+              <p className="text-lg font-black text-rose-700">
+                {formatRupiah(summary.operasional)}
+              </p>
+            </div>
+            <div className="bg-emerald-50 p-3 rounded-xl border border-emerald-100">
+              <p className="text-[10px] uppercase font-bold text-emerald-500">
+                Total Profit
+              </p>
+              <p className="text-lg font-black text-emerald-700">
                 {formatRupiah(summary.profit)}
               </p>
             </div>
           </div>
         )}
 
-        {/* TABLE CONTENT */}
         {loading || isDeleting ? (
           <div className="bg-white border border-slate-200 rounded-xl p-4">
             <div className="hidden md:block">
@@ -336,12 +341,12 @@ export default function TransactionsPage() {
           </div>
         ) : (
           <div className="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm flex flex-col">
-            {/* DESKTOP VIEW */}
             <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-sm text-left">
                 <thead className="bg-slate-50 text-slate-500 font-semibold border-b border-slate-200 text-xs uppercase">
                   <tr>
                     <th className="p-4">Invoice</th>
+                    <th className="p-4">Kategori</th>
                     <th className="p-4">Tanggal</th>
                     <th className="p-4">Pelanggan</th>
                     <th className="p-4 text-right">Total</th>
@@ -362,6 +367,17 @@ export default function TransactionsPage() {
                         >
                           {inv.invoice_number}
                         </Link>
+                      </td>
+                      <td className="p-4">
+                        {inv.invoice_category === "OPERASIONAL" ? (
+                          <span className="bg-rose-100 text-rose-700 text-[10px] font-bold px-2 py-1 rounded">
+                            OPS
+                          </span>
+                        ) : (
+                          <span className="bg-indigo-100 text-indigo-700 text-[10px] font-bold px-2 py-1 rounded">
+                            BAHAN
+                          </span>
+                        )}
                       </td>
                       <td className="p-4 text-slate-600">
                         {inv.transaction_date}
@@ -410,7 +426,6 @@ export default function TransactionsPage() {
               </table>
             </div>
 
-            {/* MOBILE VIEW */}
             <div className="md:hidden divide-y divide-slate-200">
               {paginatedInvoices.map((inv) => (
                 <div key={inv.id} className="block p-4 active:bg-slate-50">
@@ -423,6 +438,15 @@ export default function TransactionsPage() {
                         {inv.transaction_date}
                       </span>
                     </div>
+                    {inv.invoice_category === "OPERASIONAL" ? (
+                      <span className="bg-rose-100 text-rose-700 text-[10px] font-bold px-2 py-1 rounded">
+                        OPS
+                      </span>
+                    ) : (
+                      <span className="bg-indigo-100 text-indigo-700 text-[10px] font-bold px-2 py-1 rounded">
+                        BAHAN
+                      </span>
+                    )}
                   </div>
                   <div className="mb-3">
                     <p className="text-sm font-medium text-slate-800">
@@ -473,7 +497,6 @@ export default function TransactionsPage() {
               ))}
             </div>
 
-            {/* Pagination Control */}
             <Pagination
               currentPage={currentPage}
               totalPages={totalPages}
