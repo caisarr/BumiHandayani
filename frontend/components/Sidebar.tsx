@@ -23,7 +23,7 @@ import {
   X,
   Search,
   CreditCard,
-  Sparkles, // <--- Menambahkan Import Icon Search
+  Sparkles,
 } from "lucide-react";
 
 // --- MENU ITEM ---
@@ -43,7 +43,6 @@ const menuItems = [
       { name: "Cetak Kuitansi", href: "/receipts", icon: FileCheck },
       { name: "Surat Jalan", href: "/delivery-notes", icon: Truck },
       { name: "Pengeluaran Harian", href: "/daily-expenses", icon: CreditCard },
-      // { name: "Pembelian", href: "/purchases", icon: CreditCard }, <--- DIHAPUS
       { name: "Stok Gudang", href: "/products", icon: Package },
       { name: "Daftar Harga", href: "/pricelist", icon: Printer },
       {
@@ -63,7 +62,8 @@ const menuItems = [
     category: "Laporan",
     items: [
       { name: "Laporan Keuangan", href: "/reports", icon: PieChart },
-      { name: "Pelacakan Produk", href: "/reports/trace", icon: Search }, // <--- MENU BARU DITAMBAHKAN
+      { name: "Pelacakan Produk", href: "/reports/trace", icon: Search },
+      { name: "Cek Nominal", href: "/cek-invoice", icon: Search },
     ],
   },
   {
