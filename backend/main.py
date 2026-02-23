@@ -15,7 +15,6 @@ from dotenv import load_dotenv
 import google.generativeai as genai
 
 # --- IMPORT MODULE REPORTS ---
-# Import langsung fungsinya (tanpa prefix 'reports.')
 from reports import generate_excel_bytes, generate_financial_reports 
 
 # --- SETUP & CONFIG ---
@@ -68,6 +67,7 @@ class InvoiceCreateSchema(BaseModel):
     issuer_phone: Optional[str] = ""
     invoice_number: str
     transaction_date: str
+    invoice_category: Optional[str] = "BAHAN_BAKU" 
     items: List[InvoiceItemSchema]
 
 class PurchaseItemSchema(BaseModel):
@@ -226,12 +226,7 @@ def delete_product(product_id: int):
 
 @app.get("/reports/trace-item")
 def trace_item_by_name(name: str):
-    """
-    Endpoint khusus untuk melacak penjualan item berdasarkan NAMA.
-    Menghitung ESTIMASI KEUNTUNGAN (Price - Cost_at_time).
-    """
     try:
-        # 1. Cari Produk berdasarkan nama (Case Insensitive)
         res_prod = supabase.table("products")\
             .select("id, name, unit")\
             .ilike("name", f"%{name}%")\
@@ -249,8 +244,6 @@ def trace_item_by_name(name: str):
         pid = product['id']
         real_name = product['name']
         
-        # 2. Ambil History Penjualan + COST untuk hitung profit
-        # Join: invoice_items -> invoices -> contacts
         res_sales = supabase.table("invoice_items").select(
             "quantity, price, subtotal, cost_at_time, \
              invoices!inner(id, invoice_number, transaction_date, \
@@ -272,7 +265,6 @@ def trace_item_by_name(name: str):
                 price = item['price']
                 subtotal = item['subtotal']
                 
-                # --- HITUNG PROFIT ---
                 cost_then = item.get('cost_at_time') or 0
                 profit = (price - cost_then) * qty
                 
@@ -286,9 +278,9 @@ def trace_item_by_name(name: str):
                     "customer": customer_name,
                     "quantity": qty,
                     "price_per_unit": price,
-                    "cost_per_unit": cost_then, # info modal saat itu
+                    "cost_per_unit": cost_then, 
                     "total": subtotal,
-                    "profit": profit # info profit transaksi ini
+                    "profit": profit 
                 })
         
         return {
@@ -298,7 +290,7 @@ def trace_item_by_name(name: str):
             "summary": {
                 "total_qty_sold": total_sold,
                 "total_revenue": total_revenue,
-                "total_profit": total_profit, # <--- Total Keuntungan
+                "total_profit": total_profit, 
                 "transaction_count": len(history)
             },
             "sales_history": history
@@ -308,7 +300,6 @@ def trace_item_by_name(name: str):
         logger.error(f"Trace Item Error: {e}")
         raise HTTPException(500, str(e))
 
-# -------------------------------------------
 
 # --- 2. AI ASSISTANT ENDPOINT (DYNAMIC / NO FORCING) ---
 
@@ -318,13 +309,9 @@ def parse_order_with_ai(payload: AIParseRequest):
         raise HTTPException(500, "API Key AI belum disetting di .env backend.")
 
     try:
-        # 1. Ambil Katalog Produk (Konteks)
         products = supabase.table("products").select("id, name, price, unit").eq("is_active", True).execute().data
-        
-        # Buat katalog seringkas mungkin
         catalog_str = "\n".join([f"{p['id']}:{p['name']}:{p['price']}" for p in products])
 
-        # 2. Siapkan Prompt
         prompt = f"""
         Role: Kasir Cerdas.
         Tugas: Cocokkan INPUT dengan DATA DATABASE.
@@ -347,7 +334,6 @@ def parse_order_with_ai(payload: AIParseRequest):
         ]
         """
 
-        # 3. PILIH MODEL SECARA DINAMIS
         target_model = 'gemini-pro' 
         
         try:
@@ -367,7 +353,6 @@ def parse_order_with_ai(payload: AIParseRequest):
         except Exception as e:
             logger.warning(f"Gagal list models, menggunakan fallback '{target_model}'. Error: {e}")
 
-        # 4. Generate Content
         model = genai.GenerativeModel(target_model)
         
         response = model.generate_content(
@@ -446,7 +431,8 @@ def create_invoice(invoice: InvoiceCreateSchema):
             "status": "Unpaid",
             "issuer_name": invoice.issuer_name,
             "issuer_address": invoice.issuer_address,
-            "issuer_phone": invoice.issuer_phone
+            "issuer_phone": invoice.issuer_phone,
+            "invoice_category": invoice.invoice_category
         }
         res_inv = supabase.table("invoices").insert(invoice_data).execute()
         
@@ -520,7 +506,8 @@ def update_invoice(invoice_id: int, payload: InvoiceCreateSchema):
             "total_profit": total_profit,
             "issuer_name": payload.issuer_name,
             "issuer_address": payload.issuer_address,
-            "issuer_phone": payload.issuer_phone
+            "issuer_phone": payload.issuer_phone,
+            "invoice_category": payload.invoice_category
         }).eq("id", invoice_id).execute()
 
         return {"status": "success", "message": "Revisi berhasil"}
@@ -746,7 +733,8 @@ async def analyze_mutations_file(
 
         # 3. Ambil COA (Daftar Akun)
         coa_res = supabase.table("chart_of_accounts").select("account_code, account_name").execute()
-        coa_text = "\n".join([f"{acc['account_code']} - {acc['account_name']}" for acc in coa_res.data])
+        coa_data = coa_res.data
+        coa_text = "\n".join([f"{acc['account_code']} - {acc['account_name']}" for acc in coa_data])
 
         # --- LOGIKA PENCARIAN & PENCOCOKAN ---
         mode_instruction = ""
@@ -761,6 +749,8 @@ async def analyze_mutations_file(
 """
         else:
             mode_instruction = f"""
+Daftar Akun:
+{coa_text}
 3. Jika Uang Keluar (Kredit di rekening bank), Kas {bank_account_code} di KREDIT, tebak Akun Lawan di DEBIT.
 4. Jika Uang Masuk (Debit di rekening bank), Kas {bank_account_code} di DEBIT, tebak Akun Lawan di KREDIT.
 """
@@ -779,9 +769,6 @@ async def analyze_mutations_file(
             prompt = f"""
 Anda adalah seorang Akuntan Pencocok Data.
 Tugas Anda membaca teks ekstraksi e-Statement Bank PDF dan menjurnalnya.
-
-Daftar Akun yang valid:
-{coa_text}
 
 Teks Mutasi Bank (Halaman {i+1} - {end_page} dari {total_pages}):
 {chunk_text}
@@ -820,7 +807,7 @@ Contoh Output:
         # =========================================================================
         if analysis_mode == "revenue" and all_parsed_data:
             # Tarik SELURUH data invoice beserta sales_account_code kontak
-            all_invoices = supabase.table("invoices").select("invoice_number, total_amount, contacts(name, sales_account_code)").execute().data
+            all_invoices = supabase.table("invoices").select("invoice_number, transaction_date, total_amount, contacts(name, sales_account_code)").execute().data
             
             filtered_data = []
             for item in all_parsed_data:
@@ -834,13 +821,14 @@ Contoh Output:
                     # ✅ JIKA NOMINAL COCOK DENGAN INVOICE TERTENTU
                     inv = matched_invoices[0]
                     contact = inv.get('contacts')
-                    c_name = contact['name'] if contact else 'Umum'
+                    c_name = contact['name'] if contact else 'UMUM'
+                    inv_date = inv.get('transaction_date', '')
                     
                     specific_account = contact.get('sales_account_code') if contact else None
                     
                     # Jika di data pelanggan belum diset akun pendapatannya, cari otomatis dari COA Pendapatan (Awalan 4)
                     if not specific_account:
-                        for acc in coa_res.data:
+                        for acc in coa_data:
                             if acc['account_code'].startswith('4-') and acc['account_code'] != '4-1100':
                                 # Bersihkan nama, contoh "Pendapatan - Senenan" menjadi "senenan"
                                 acc_keyword = re.sub(r'pendapatan\s*-\s*', '', acc['account_name'], flags=re.IGNORECASE).strip().lower()
@@ -855,13 +843,13 @@ Contoh Output:
                     if not specific_account:
                         specific_account = "4-1100" 
                         
-                    item['description'] = f"Pendapatan Nota {inv['invoice_number']} - {c_name} (Auto-Matched)"
+                    item['description'] = f"PEMBAYARAN INVOICE {c_name.upper()} TANGGAL {inv_date}"
                     item['credit_account_code'] = specific_account
                 else:
                     # ❌ JIKA NOMINAL TIDAK COCOK DENGAN NOTA MANAPUN
                     item['credit_account_code'] = "4-1100" # Pendapatan Penjualan Umum
                     original_desc = item.get('description', 'Uang Masuk').replace('Pendapatan lain-lain', '')
-                    item['description'] = f"Pendapatan Mutasi: {original_desc}"
+                    item['description'] = f"PENDAPATAN MUTASI: {original_desc.upper()}"
                     
                 filtered_data.append(item)
                 
@@ -961,7 +949,7 @@ def get_dashboard_stats():
 
 @app.get("/reports/view")
 def view_reports(start_date: str, end_date: str):
-    try: return generate_financial_reports(start_date, end_date) # FIX: Removed 'reports.' prefix
+    try: return generate_financial_reports(start_date, end_date)
     except Exception as e: raise HTTPException(status_code=500, detail=str(e))
 
 @app.get("/reports/stock-card")
@@ -1023,8 +1011,6 @@ def get_ledger(account_code: str, start_date: str, end_date: str):
             })
         return {"account_code": account_code, "transactions": transactions}
     except Exception as e: raise HTTPException(500, str(e))
-
-from typing import Optional
 
 @app.get("/journal")
 async def get_journals(
