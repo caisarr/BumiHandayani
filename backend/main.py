@@ -15,7 +15,6 @@ from dotenv import load_dotenv
 import google.generativeai as genai
 
 # --- IMPORT MODULE REPORTS ---
-# Import langsung fungsinya (tanpa prefix 'reports.')
 from reports import generate_excel_bytes, generate_financial_reports 
 
 # --- SETUP & CONFIG ---
@@ -68,7 +67,7 @@ class InvoiceCreateSchema(BaseModel):
     issuer_phone: Optional[str] = ""
     invoice_number: str
     transaction_date: str
-    invoice_category: Optional[str] = "BAHAN_BAKU" # <--- DITAMBAHKAN
+    invoice_category: Optional[str] = "BAHAN_BAKU" 
     items: List[InvoiceItemSchema]
 
 class PurchaseItemSchema(BaseModel):
@@ -143,6 +142,7 @@ class ManualReceiptSchema(BaseModel):
 class AutoJournalRequest(BaseModel):
     bank_account_code: str
     mutation_text: str
+
 # --- ENDPOINTS ---
 
 @app.get("/")
@@ -223,16 +223,9 @@ def delete_product(product_id: int):
         raise HTTPException(status_code=400, detail=f"Gagal menghapus produk: {str(e)}")
 
 
-# --- [UPDATED] FITUR TRACKING ITEM DENGAN PROFIT ---
-
 @app.get("/reports/trace-item")
 def trace_item_by_name(name: str):
-    """
-    Endpoint khusus untuk melacak penjualan item berdasarkan NAMA.
-    Menghitung ESTIMASI KEUNTUNGAN (Price - Cost_at_time).
-    """
     try:
-        # 1. Cari Produk berdasarkan nama (Case Insensitive)
         res_prod = supabase.table("products")\
             .select("id, name, unit")\
             .ilike("name", f"%{name}%")\
@@ -250,8 +243,6 @@ def trace_item_by_name(name: str):
         pid = product['id']
         real_name = product['name']
         
-        # 2. Ambil History Penjualan + COST untuk hitung profit
-        # Join: invoice_items -> invoices -> contacts
         res_sales = supabase.table("invoice_items").select(
             "quantity, price, subtotal, cost_at_time, \
              invoices!inner(id, invoice_number, transaction_date, \
@@ -273,7 +264,6 @@ def trace_item_by_name(name: str):
                 price = item['price']
                 subtotal = item['subtotal']
                 
-                # --- HITUNG PROFIT ---
                 cost_then = item.get('cost_at_time') or 0
                 profit = (price - cost_then) * qty
                 
@@ -287,9 +277,9 @@ def trace_item_by_name(name: str):
                     "customer": customer_name,
                     "quantity": qty,
                     "price_per_unit": price,
-                    "cost_per_unit": cost_then, # info modal saat itu
+                    "cost_per_unit": cost_then, 
                     "total": subtotal,
-                    "profit": profit # info profit transaksi ini
+                    "profit": profit 
                 })
         
         return {
@@ -299,7 +289,7 @@ def trace_item_by_name(name: str):
             "summary": {
                 "total_qty_sold": total_sold,
                 "total_revenue": total_revenue,
-                "total_profit": total_profit, # <--- Total Keuntungan
+                "total_profit": total_profit, 
                 "transaction_count": len(history)
             },
             "sales_history": history
@@ -309,9 +299,7 @@ def trace_item_by_name(name: str):
         logger.error(f"Trace Item Error: {e}")
         raise HTTPException(500, str(e))
 
-# -------------------------------------------
-
-# --- 2. AI ASSISTANT ENDPOINT (DYNAMIC / NO FORCING) ---
+# --- 2. AI ASSISTANT ENDPOINT ---
 
 @app.post("/ai/parse-order")
 def parse_order_with_ai(payload: AIParseRequest):
@@ -319,13 +307,9 @@ def parse_order_with_ai(payload: AIParseRequest):
         raise HTTPException(500, "API Key AI belum disetting di .env backend.")
 
     try:
-        # 1. Ambil Katalog Produk (Konteks)
         products = supabase.table("products").select("id, name, price, unit").eq("is_active", True).execute().data
-        
-        # Buat katalog seringkas mungkin
         catalog_str = "\n".join([f"{p['id']}:{p['name']}:{p['price']}" for p in products])
 
-        # 2. Siapkan Prompt
         prompt = f"""
         Role: Kasir Cerdas.
         Tugas: Cocokkan INPUT dengan DATA DATABASE.
@@ -348,27 +332,18 @@ def parse_order_with_ai(payload: AIParseRequest):
         ]
         """
 
-        # 3. PILIH MODEL SECARA DINAMIS
         target_model = 'gemini-pro' 
-        
         try:
             available_models = genai.list_models()
             valid_models = [m.name for m in available_models if 'generateContent' in m.supported_generation_methods]
-            logger.info(f"📋 Model tersedia: {valid_models}")
-
             flash = next((m for m in valid_models if 'flash' in m), None)
             pro = next((m for m in valid_models if 'pro' in m), None)
-
             if flash: target_model = flash
             elif pro: target_model = pro
             elif valid_models: target_model = valid_models[0]
-            
-            logger.info(f"🤖 Memilih Model: {target_model}")
-
         except Exception as e:
             logger.warning(f"Gagal list models, menggunakan fallback '{target_model}'. Error: {e}")
 
-        # 4. Generate Content
         model = genai.GenerativeModel(target_model)
         
         response = model.generate_content(
@@ -383,7 +358,6 @@ def parse_order_with_ai(payload: AIParseRequest):
             clean_json = clean_json[start_idx:end_idx]
 
         parsed_items = json.loads(clean_json)
-
         return {"status": "success", "items": parsed_items, "model_used": target_model}
 
     except Exception as e:
@@ -448,7 +422,7 @@ def create_invoice(invoice: InvoiceCreateSchema):
             "issuer_name": invoice.issuer_name,
             "issuer_address": invoice.issuer_address,
             "issuer_phone": invoice.issuer_phone,
-            "invoice_category": invoice.invoice_category # <--- DITAMBAHKAN
+            "invoice_category": invoice.invoice_category 
         }
         res_inv = supabase.table("invoices").insert(invoice_data).execute()
         
@@ -523,7 +497,7 @@ def update_invoice(invoice_id: int, payload: InvoiceCreateSchema):
             "issuer_name": payload.issuer_name,
             "issuer_address": payload.issuer_address,
             "issuer_phone": payload.issuer_phone,
-            "invoice_category": payload.invoice_category # <--- DITAMBAHKAN
+            "invoice_category": payload.invoice_category 
         }).eq("id", invoice_id).execute()
 
         return {"status": "success", "message": "Revisi berhasil"}
@@ -714,6 +688,9 @@ def create_manual_receipt(payload: ManualReceiptSchema):
         return res.data[0]
     except Exception as e: raise HTTPException(500, str(e))
 
+# =====================================================================
+# 🔥 FUNGSI AUTO JURNAL AI (DIPERBARUI) 🔥
+# =====================================================================
 @app.post("/auto-journal/analyze-file")
 async def analyze_mutations_file(
     bank_account_code: str = Form(...),
@@ -730,7 +707,6 @@ async def analyze_mutations_file(
         if not api_key: raise HTTPException(status_code=500, detail="GEMINI_API_KEY belum diset.")
         genai.configure(api_key=api_key)
         
-        # Pilih Model Dinamis
         target_model = 'gemini-pro'
         try:
             available_models = genai.list_models()
@@ -744,20 +720,20 @@ async def analyze_mutations_file(
 
         model = genai.GenerativeModel(target_model)
 
-        # 3. Ambil COA (Daftar Akun)
+        # 3. Ambil COA
         coa_res = supabase.table("chart_of_accounts").select("account_code, account_name").execute()
         coa_text = "\n".join([f"{acc['account_code']} - {acc['account_name']}" for acc in coa_res.data])
 
-        # --- AI KINI HANYA FOKUS MEMBACA MUTASI, TIDAK PERLU MENEBAK INVOICE ---
+        # --- DOKTRIN AI YANG JAUH LEBIH TEGAS ---
         mode_instruction = ""
         
         if analysis_mode == "revenue":
             mode_instruction = f"""
 3. FOKUS HANYA PADA UANG MASUK (Saldo rekening bank bertambah). ABAIKAN SEMUA TRANSAKSI UANG KELUAR.
 4. Letakkan Akun Kas Bank ({bank_account_code}) di posisi DEBIT.
-5. Letakkan Akun Lawan di posisi KREDIT (Gunakan akun 1-1999 atau 4-1100).
-6. Tuliskan deskripsi sumber dana berdasarkan teks mutasi bank.
-7. PENTING: Nilai "amount" pada JSON WAJIB menggunakan nominal asli dari Mutasi Bank.
+5. Untuk Akun Lawan di KREDIT, WAJIB gunakan "4-1100" (Pendapatan Penjualan) ATAU "1-1999" (Piutang Usaha).
+6. WAJIB tulis deskripsi dengan format: "Pendapatan Dapur - [Nama Pentransfer atau Keterangan Mutasi]". JANGAN PERNAH menggunakan kata "Pendapatan lain-lain".
+7. PENTING: Nilai "amount" pada JSON WAJIB menggunakan nominal asli dari Mutasi Bank tanpa titik atau koma.
 """
         else:
             mode_instruction = f"""
@@ -794,11 +770,10 @@ INSTRUKSI WAJIB:
 
 Contoh Output:
 [
-  {{ "transaction_date": "2026-01-31", "description": "Transfer masuk", "debit_account_code": "{bank_account_code}", "credit_account_code": "1-1999", "amount": 19950000 }}
+  {{ "transaction_date": "2026-01-31", "description": "Pendapatan Dapur - Bpk Budi", "debit_account_code": "{bank_account_code}", "credit_account_code": "4-1100", "amount": 19950000 }}
 ]
 """
             try:
-                # Temperature 0.0 agar AI bekerja akurat layaknya robot scanner
                 response = model.generate_content(prompt, generation_config=genai.types.GenerationConfig(temperature=0.0))
                 if not response.text: continue
                     
@@ -814,26 +789,22 @@ Contoh Output:
                     
             except Exception: continue 
 
-        # =========================================================================
-        # 🔥 FITUR BARU: INJEKSI LOGIKA "CEK NOMINAL INVOICE" OTOMATIS KE HASIL AI
-        # =========================================================================
+        # --- FITUR AUTO-MATCHING INVOICE (MESIN PENCARI) ---
         if analysis_mode == "revenue" and all_parsed_data:
-            # Tarik SELURUH data invoice tanpa batas limit 100 (Sama persis seperti page Cek Nominal)
             all_invoices = supabase.table("invoices").select("invoice_number, total_amount, contacts(name)").execute().data
             
             for item in all_parsed_data:
                 amt = float(item.get('amount', 0))
                 
-                # Mesin Pencari: Cari nota dengan toleransi selisih biaya admin bank maksimal Rp 6.500
+                # Toleransi selisih 6.500 (Biaya admin bank)
                 matched_invoices = [inv for inv in all_invoices if abs(float(inv['total_amount']) - amt) <= 6500]
                 
                 if matched_invoices:
-                    # Jika ketemu, timpa hasil tebakan AI dengan Data Valid dari Database
                     inv = matched_invoices[0]
                     c_name = inv['contacts']['name'] if inv.get('contacts') else 'Umum'
                     
                     item['description'] = f"Penerimaan {inv['invoice_number']} - {c_name} (Auto-Matched)"
-                    item['credit_account_code'] = "1-1999" # Paksa masuk ke akun Piutang
+                    item['credit_account_code'] = "1-1999" # Masuk ke akun Piutang karena melunasi Invoice
 
         if not all_parsed_data:
             raise HTTPException(status_code=500, detail="AI gagal menemukan transaksi. Pastikan PDF memiliki mutasi yang sesuai.")
@@ -843,9 +814,8 @@ Contoh Output:
     except Exception as e:
         logger.error(f"Auto-Journal Master Error: {e}")
         raise HTTPException(status_code=500, detail=str(e))
-    
+        
 @app.delete("/manual-receipts/{id}")
-
 def delete_manual_receipt(id: int):
     try:
         supabase.table("manual_receipts").delete().eq("id", id).execute()
@@ -929,7 +899,7 @@ def get_dashboard_stats():
 
 @app.get("/reports/view")
 def view_reports(start_date: str, end_date: str):
-    try: return generate_financial_reports(start_date, end_date) # FIX: Removed 'reports.' prefix
+    try: return generate_financial_reports(start_date, end_date)
     except Exception as e: raise HTTPException(status_code=500, detail=str(e))
 
 @app.get("/reports/stock-card")
@@ -992,32 +962,15 @@ def get_ledger(account_code: str, start_date: str, end_date: str):
         return {"account_code": account_code, "transactions": transactions}
     except Exception as e: raise HTTPException(500, str(e))
 
-from typing import Optional
-
 @app.get("/journal")
-async def get_journals(
-    start_date: str = None, 
-    end_date: str = None, 
-    limit: int = 10000
-):
+async def get_journals(start_date: str = None, end_date: str = None, limit: int = 10000):
     try:
-        # PERBAIKAN FATAL: Menggunakan nama tabel yang benar yaitu 'journal_entries'
-        query = supabase.table("journal_entries").select(
-            "id, transaction_date, description, entry_type, journal_lines(*)"
-        )
-        
-        # Filter Tanggal
-        if start_date:
-            query = query.gte("transaction_date", start_date)
-        if end_date:
-            query = query.lte("transaction_date", end_date)
-            
-        # Urutkan dari yang terbaru dan terapkan limit 10.000 agar tidak terpotong
+        query = supabase.table("journal_entries").select("id, transaction_date, description, entry_type, journal_lines(*)")
+        if start_date: query = query.gte("transaction_date", start_date)
+        if end_date: query = query.lte("transaction_date", end_date)
         query = query.order("transaction_date", desc=True).limit(limit)
-        
         res = query.execute()
         return res.data
-        
     except Exception as e:
         print(f"🚨 ERROR FATAL GET /journal: {e}")
         raise HTTPException(status_code=500, detail=str(e))

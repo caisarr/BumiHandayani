@@ -124,11 +124,10 @@ export default function AutoJournalPage() {
     try {
       const res = await api.post("/auto-journal/analyze-file", formData, {
         headers: { "Content-Type": "multipart/form-data" },
-        timeout: 300000, // Beri waktu 5 menit untuk AI membaca
+        timeout: 300000,
       });
 
       if (res.data && res.data.data) {
-        // Tambahkan ID unik untuk kebutuhan rendering React
         const dataWithIds = res.data.data.map((item: any) => ({
           ...item,
           id: Math.random().toString(36).substr(2, 9),
@@ -164,7 +163,6 @@ export default function AutoJournalPage() {
   const handleSaveAll = async () => {
     if (results.length === 0) return;
 
-    // Validasi singkat
     const invalid = results.find(
       (r) =>
         !r.debit_account_code ||
@@ -213,7 +211,7 @@ export default function AutoJournalPage() {
         `${successCount} transaksi berhasil disimpan ke Buku Besar!`,
         { id: toastId },
       );
-      setResults([]); // Kosongkan layar setelah sukses
+      setResults([]);
       setFile(null);
     } catch (error) {
       toast.error(
@@ -280,7 +278,6 @@ export default function AutoJournalPage() {
       )}
 
       <div className="max-w-7xl mx-auto">
-        {/* HEADER */}
         <div className="flex items-center gap-4 mb-8">
           <Link
             href="/"
@@ -299,11 +296,7 @@ export default function AutoJournalPage() {
         </div>
 
         {results.length === 0 ? (
-          /* ==================================================
-             MODE 1: TAMPILAN UPLOAD & KONFIGURASI
-             ================================================== */
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 animate-in fade-in zoom-in-95 duration-500">
-            {/* KOLOM KIRI: KONFIGURASI */}
             <div className="lg:col-span-1 space-y-6">
               <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
                 <h3 className="font-bold text-slate-800 mb-4 flex items-center gap-2">
@@ -344,8 +337,8 @@ export default function AutoJournalPage() {
                       </span>
                     </div>
                     <span className="text-xs text-slate-500 pl-7">
-                      Fokus mencari uang masuk. Jika nominal cocok, AI akan
-                      otomatis mengaitkannya ke Nomor Invoice pelanggan!
+                      Fokus mencari uang masuk. Jika nominal cocok, AI otomatis
+                      mengaitkannya ke Nomor Invoice pelanggan!
                     </span>
                   </label>
 
@@ -374,7 +367,6 @@ export default function AutoJournalPage() {
               </div>
             </div>
 
-            {/* KOLOM KANAN: DROPZONE UPLOAD */}
             <div className="lg:col-span-2 bg-white rounded-2xl shadow-sm border border-slate-200 p-8 flex flex-col justify-center">
               <h3 className="font-bold text-slate-800 mb-4 text-center">
                 3. Unggah File Mutasi (PDF)
@@ -443,11 +435,7 @@ export default function AutoJournalPage() {
             </div>
           </div>
         ) : (
-          /* ==================================================
-             MODE 2: TAMPILAN HASIL (REVIEW & EDIT)
-             ================================================== */
           <div className="bg-white rounded-2xl shadow-sm border border-slate-200 flex flex-col h-[80vh] overflow-hidden animate-in slide-in-from-bottom-8 duration-500">
-            {/* HEADER HASIL */}
             <div className="px-6 py-4 bg-slate-900 text-white flex flex-col sm:flex-row justify-between items-center gap-4 shrink-0">
               <div>
                 <h2 className="text-lg font-bold flex items-center gap-2">
@@ -467,7 +455,6 @@ export default function AutoJournalPage() {
               </button>
             </div>
 
-            {/* TABEL RESPONSIF (EDITABLE) */}
             <div className="flex-1 overflow-auto custom-scrollbar bg-slate-50">
               <table className="w-full text-sm text-left">
                 <thead className="bg-slate-100 text-slate-500 font-bold uppercase text-[10px] tracking-wider sticky top-0 z-10 shadow-sm">
@@ -476,7 +463,7 @@ export default function AutoJournalPage() {
                     <th className="p-4">Keterangan / Pelanggan</th>
                     <th className="p-4 w-48">Akun Debit</th>
                     <th className="p-4 w-48">Akun Kredit</th>
-                    <th className="p-4 w-40 text-right">Nominal (Rp)</th>
+                    <th className="p-4 w-48 text-right">Nominal (Rp)</th>
                     <th className="p-4 w-16 text-center">Hapus</th>
                   </tr>
                 </thead>
@@ -561,19 +548,31 @@ export default function AutoJournalPage() {
                           ))}
                         </select>
                       </td>
+                      {/* KOLOM NOMINAL DENGAN FORMAT RUPIAH OTOMATIS */}
                       <td className="p-2">
-                        <input
-                          type="number"
-                          value={row.amount}
-                          onChange={(e) =>
-                            handleUpdateRow(
-                              row.id,
-                              "amount",
-                              parseFloat(e.target.value) || 0,
-                            )
-                          }
-                          className="w-full bg-transparent p-2 rounded-md font-mono font-bold text-slate-800 text-right outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition"
-                        />
+                        <div className="relative">
+                          <span className="absolute left-2 top-1/2 -translate-y-1/2 text-slate-400 font-bold text-xs pointer-events-none">
+                            Rp
+                          </span>
+                          <input
+                            type="text"
+                            inputMode="numeric"
+                            value={
+                              row.amount
+                                ? row.amount.toLocaleString("id-ID")
+                                : ""
+                            }
+                            onChange={(e) => {
+                              const val = e.target.value.replace(/\D/g, ""); // Hanya izinkan angka
+                              handleUpdateRow(
+                                row.id,
+                                "amount",
+                                Number(val) || 0,
+                              );
+                            }}
+                            className="w-full bg-transparent py-2 pl-8 pr-2 rounded-md font-mono font-bold text-slate-800 text-right outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition"
+                          />
+                        </div>
                       </td>
                       <td className="p-2 text-center">
                         <button
@@ -589,7 +588,6 @@ export default function AutoJournalPage() {
               </table>
             </div>
 
-            {/* FOOTER ACTION */}
             <div className="p-4 md:p-6 bg-white border-t border-slate-200 shrink-0 flex flex-col md:flex-row justify-between items-center gap-4 z-20 shadow-[0_-10px_20px_rgba(0,0,0,0.03)]">
               <div className="flex gap-8">
                 <div>
