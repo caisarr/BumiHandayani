@@ -1,30 +1,23 @@
 "use client";
 
 import React, { useState, useEffect, useRef } from "react";
-import { api } from "@/lib/axios";
-import Link from "next/link";
 import {
-  ArrowLeft,
-  UploadCloud,
-  FileText,
-  Loader2,
   Sparkles,
-  CheckCircle2,
-  AlertTriangle,
-  Trash2,
   Save,
-  X,
-  Banknote,
+  Trash2,
+  FileUp,
+  RefreshCw,
+  FileText,
 } from "lucide-react";
+import { api } from "@/lib/axios";
 import toast from "react-hot-toast";
+import CurrencyInput from "@/components/CurrencyInput";
 
 interface Account {
   account_code: string;
   account_name: string;
 }
-
-interface JournalResult {
-  id: string; // ID unik sementara untuk UI
+interface AIJournalRow {
   transaction_date: string;
   description: string;
   debit_account_code: string;
@@ -33,33 +26,20 @@ interface JournalResult {
 }
 
 export default function AutoJournalPage() {
-  const [accounts, setAccounts] = useState<Account[]>([]);
+  const [coa, setCoa] = useState<Account[]>([]);
   const [cashAccounts, setCashAccounts] = useState<Account[]>([]);
+  const [selectedBank, setSelectedBank] = useState("");
 
-  // Form State
-  const [file, setFile] = useState<File | null>(null);
-  const [bankAccount, setBankAccount] = useState("");
-  const [mode, setMode] = useState("revenue");
+  // STATE MODE ANALISIS AI (Untuk memilih Uang Masuk / Keluar)
+  const [analysisMode, setAnalysisMode] = useState("all");
 
-  // Process State
-  const [isProcessing, setIsProcessing] = useState(false);
-  const [isSaving, setIsSaving] = useState(false);
-  const [results, setResults] = useState<JournalResult[]>([]);
-  const [isDragging, setIsDragging] = useState(false);
-
+  // State untuk File Upload
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // Mencegah user menutup tab saat AI sedang bekerja
-  useEffect(() => {
-    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
-      if (isProcessing || isSaving) {
-        e.preventDefault();
-        e.returnValue = "";
-      }
-    };
-    window.addEventListener("beforeunload", handleBeforeUnload);
-    return () => window.removeEventListener("beforeunload", handleBeforeUnload);
-  }, [isProcessing, isSaving]);
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [parsedData, setParsedData] = useState<AIJournalRow[]>([]);
 
   useEffect(() => {
     fetchAccounts();
@@ -68,516 +48,358 @@ export default function AutoJournalPage() {
   const fetchAccounts = async () => {
     try {
       const res = await api.get("/chart-of-accounts");
-      setAccounts(res.data);
-      const cash = res.data.filter((a: Account) =>
-        a.account_code.startsWith("1"),
-      );
+      const all: Account[] = res.data;
+      setCoa(all);
+      const cash = all.filter((a) => a.account_code.startsWith("1"));
       setCashAccounts(cash);
-      if (cash.length > 0) setBankAccount(cash[0].account_code);
+      if (cash.length > 0) setSelectedBank(cash[0].account_code);
     } catch (error) {
-      toast.error("Gagal memuat daftar akun");
+      toast.error("Gagal memuat Daftar Akun");
     }
   };
 
-  // --- FILE HANDLING ---
-  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files.length > 0) {
-      setFile(e.target.files[0]);
-    }
-  };
-
-  const handleDragOver = (e: React.DragEvent) => {
-    e.preventDefault();
-    setIsDragging(true);
-  };
-  const handleDragLeave = (e: React.DragEvent) => {
-    e.preventDefault();
-    setIsDragging(false);
-  };
-  const handleDrop = (e: React.DragEvent) => {
-    e.preventDefault();
-    setIsDragging(false);
-    if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
-      const droppedFile = e.dataTransfer.files[0];
-      if (droppedFile.type === "application/pdf") {
-        setFile(droppedFile);
-      } else {
-        toast.error("Mohon unggah file dengan format PDF.");
+      const file = e.target.files[0];
+      if (file.type !== "application/pdf") {
+        return toast.error("Hanya menerima file PDF e-Statement!");
       }
+      setSelectedFile(file);
     }
   };
 
-  // --- PROSES AI ---
-  const handleProcess = async () => {
-    if (!file)
-      return toast.error("Pilih file PDF e-Statement terlebih dahulu!");
-    if (!bankAccount) return toast.error("Pilih Akun Bank sumber mutasi!");
+  // Kirim File ke AI Backend
+  const handleAnalyzeFile = async () => {
+    if (!selectedBank) return toast.error("Pilih Akun Kas/Bank dulu!");
+    if (!selectedFile)
+      return toast.error("Silakan upload file e-Statement PDF!");
 
-    const formData = new FormData();
-    formData.append("file", file);
-    formData.append("bank_account_code", bankAccount);
-    formData.append("analysis_mode", mode);
-
-    setIsProcessing(true);
-    setResults([]);
+    setIsAnalyzing(true);
+    const toastId = toast.loading(
+      "AI sedang membaca dan menganalisis PDF Anda...",
+    );
 
     try {
+      const formData = new FormData();
+      formData.append("bank_account_code", selectedBank);
+      formData.append("analysis_mode", analysisMode); // Mengirim mode uang keluar/masuk ke backend
+      formData.append("file", selectedFile);
+
       const res = await api.post("/auto-journal/analyze-file", formData, {
         headers: { "Content-Type": "multipart/form-data" },
-        timeout: 300000,
       });
 
       if (res.data && res.data.data) {
-        const dataWithIds = res.data.data.map((item: any) => ({
-          ...item,
-          id: Math.random().toString(36).substr(2, 9),
-        }));
-        setResults(dataWithIds);
-        toast.success(`Berhasil mengekstrak ${dataWithIds.length} transaksi!`);
+        setParsedData(res.data.data);
+        toast.success("Berhasil! Silakan periksa hasil bacaan AI.", {
+          id: toastId,
+        });
       }
     } catch (error: any) {
-      const errMsg =
-        error.response?.data?.detail || "Terjadi kesalahan saat memproses PDF.";
-      toast.error(errMsg, { duration: 5000 });
+      toast.error(error.response?.data?.detail || "Gagal dianalisis oleh AI", {
+        id: toastId,
+      });
     } finally {
-      setIsProcessing(false);
+      setIsAnalyzing(false);
     }
   };
 
-  // --- EDIT HASIL INLINE ---
-  const handleUpdateRow = (
-    id: string,
-    field: keyof JournalResult,
-    value: any,
-  ) => {
-    setResults(
-      results.map((r) => (r.id === id ? { ...r, [field]: value } : r)),
-    );
+  const updateRow = (index: number, field: keyof AIJournalRow, value: any) => {
+    const newData = [...parsedData];
+    newData[index] = { ...newData[index], [field]: value };
+    setParsedData(newData);
   };
 
-  const handleRemoveRow = (id: string) => {
-    setResults(results.filter((r) => r.id !== id));
+  const removeRow = (index: number) => {
+    setParsedData(parsedData.filter((_, i) => i !== index));
   };
 
-  // --- SIMPAN KE DATABASE ---
-  const handleSaveAll = async () => {
-    if (results.length === 0) return;
+  const handleSave = async () => {
+    if (parsedData.length === 0)
+      return toast.error("Tidak ada data untuk disimpan.");
 
-    const invalid = results.find(
-      (r) =>
-        !r.debit_account_code ||
-        !r.credit_account_code ||
-        !r.amount ||
-        !r.transaction_date,
-    );
-    if (invalid)
-      return toast.error(
-        "Ada baris yang datanya belum lengkap. Mohon periksa kembali.",
-      );
+    for (let i = 0; i < parsedData.length; i++) {
+      const row = parsedData[i];
+      if (
+        !row.debit_account_code ||
+        !row.credit_account_code ||
+        row.amount <= 0
+      ) {
+        return toast.error(`Baris ke-${i + 1} belum lengkap atau nominal 0!`);
+      }
+    }
 
-    setIsSaving(true);
-    let successCount = 0;
+    setIsSubmitting(true);
     const toastId = toast.loading(
-      `Menyimpan 0 / ${results.length} transaksi...`,
+      `Menyimpan ${parsedData.length} transaksi...`,
     );
 
     try {
-      for (const item of results) {
+      for (const row of parsedData) {
         const payload = {
-          transaction_date: item.transaction_date,
-          description: item.description,
+          transaction_date: row.transaction_date,
+          description: row.description,
           lines: [
             {
-              account_code: item.debit_account_code,
-              debit: Number(item.amount),
+              account_code: row.debit_account_code,
+              debit: row.amount,
               credit: 0,
             },
             {
-              account_code: item.credit_account_code,
+              account_code: row.credit_account_code,
               debit: 0,
-              credit: Number(item.amount),
+              credit: row.amount,
             },
           ],
         };
         await api.post("/manual-journals", payload);
-        successCount++;
-        toast.loading(
-          `Menyimpan ${successCount} / ${results.length} transaksi...`,
-          { id: toastId },
-        );
       }
 
-      toast.success(
-        `${successCount} transaksi berhasil disimpan ke Buku Besar!`,
-        { id: toastId },
-      );
-      setResults([]);
-      setFile(null);
+      toast.success("Semua transaksi berhasil dijurnal!", { id: toastId });
+      setParsedData([]);
+      setSelectedFile(null); // Reset file
+      if (fileInputRef.current) fileInputRef.current.value = "";
     } catch (error) {
-      toast.error(
-        `Gagal menyimpan. Berhasil menyimpan ${successCount} transaksi.`,
-        { id: toastId },
-      );
+      toast.error("Gagal menyimpan beberapa transaksi.", { id: toastId });
     } finally {
-      setIsSaving(false);
+      setIsSubmitting(false);
     }
   };
 
-  const formatRupiah = (val: number) =>
-    new Intl.NumberFormat("id-ID", {
-      style: "currency",
-      currency: "IDR",
-      minimumFractionDigits: 0,
-    }).format(val);
-  const totalAmount = results.reduce(
-    (sum, item) => sum + Number(item.amount || 0),
+  const totalAmount = parsedData.reduce(
+    (sum, row) => sum + (row.amount || 0),
     0,
   );
 
   return (
-    <div className="min-h-screen bg-slate-50 p-4 md:p-8 font-sans text-slate-900 pb-32">
-      {/* 🔒 OVERLAY PROCESSING (ANTI-CANCEL) 🔒 */}
-      {(isProcessing || isSaving) && (
-        <div className="fixed inset-0 z-[999] bg-slate-900/80 backdrop-blur-md flex flex-col items-center justify-center p-4 animate-in fade-in duration-300">
-          <div className="bg-white rounded-3xl p-8 max-w-md w-full text-center shadow-2xl relative overflow-hidden">
-            <div className="absolute top-0 left-0 w-full h-1.5 bg-slate-100">
-              <div className="h-full bg-blue-600 animate-pulse w-full"></div>
+    <div className="min-h-screen bg-slate-50 p-4 md:p-8 pb-32">
+      <div className="max-w-6xl mx-auto space-y-6">
+        {/* HEADER */}
+        <div>
+          <h1 className="text-3xl font-bold text-slate-800 flex items-center gap-3">
+            <Sparkles className="text-purple-500" size={32} /> Auto-Jurnal AI
+            (PDF Reader)
+          </h1>
+          <p className="text-slate-500 text-sm mt-1">
+            Unggah file e-Statement PDF dari Bank Anda. AI akan mengekstrak
+            otomatis semua transaksinya.
+          </p>
+        </div>
+
+        {/* INPUT SECTION */}
+        <div className="bg-white p-6 rounded-xl shadow-sm border border-slate-200 grid grid-cols-1 md:grid-cols-2 gap-8">
+          <div className="space-y-6">
+            {/* 1. PILIH AKUN BANK */}
+            <div>
+              <label className="block text-xs font-bold text-slate-500 mb-2 uppercase">
+                Akun Bank Mutasi
+              </label>
+              <select
+                value={selectedBank}
+                onChange={(e) => setSelectedBank(e.target.value)}
+                className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 font-bold outline-none focus:border-purple-400"
+              >
+                <option value="" disabled>
+                  -- Pilih Kas/Bank --
+                </option>
+                {cashAccounts.map((acc) => (
+                  <option key={acc.account_code} value={acc.account_code}>
+                    {acc.account_code} - {acc.account_name}
+                  </option>
+                ))}
+              </select>
             </div>
 
-            <div className="relative">
-              <div className="w-24 h-24 mx-auto bg-blue-50 rounded-full flex items-center justify-center mb-6 shadow-inner">
-                {isProcessing ? (
-                  <Sparkles
-                    size={40}
-                    className="text-blue-600 animate-bounce"
-                  />
-                ) : (
-                  <Save size={40} className="text-emerald-600 animate-pulse" />
-                )}
-              </div>
+            {/* 2. PILIH MODE ANALISIS (UANG MASUK / KELUAR) */}
+            <div>
+              <label className="block text-xs font-bold text-slate-500 mb-2 uppercase text-purple-600">
+                Mode Analisis AI
+              </label>
+              <select
+                value={analysisMode}
+                onChange={(e) => setAnalysisMode(e.target.value)}
+                className="w-full px-4 py-3 bg-purple-50 border border-purple-200 rounded-lg text-purple-900 font-bold outline-none focus:border-purple-500 transition-colors shadow-sm cursor-pointer"
+              >
+                <option value="all">Semua Transaksi (Masuk & Keluar)</option>
+                <option value="revenue">Hanya Uang Masuk (Penerimaan)</option>
+                <option value="expense">Hanya Uang Keluar (Pengeluaran)</option>
+              </select>
+            </div>
 
-              <h2 className="text-2xl font-black text-slate-800 mb-2">
-                {isProcessing ? "AI Sedang Membaca" : "Menyimpan Data"}
-              </h2>
-
-              <p className="text-slate-500 text-sm font-medium leading-relaxed mb-6">
-                {isProcessing
-                  ? "Robot akuntan sedang membedah PDF Bank Anda baris demi baris. Ini memakan waktu 1-2 menit."
-                  : "Sedang mencatat transaksi ke dalam buku besar. Jangan tutup halaman."}
+            <div className="bg-slate-50 p-4 rounded-lg border border-slate-200">
+              <h4 className="font-bold text-slate-700 text-sm mb-2 flex items-center gap-2">
+                <FileText size={16} className="text-slate-400" /> Dukungan File:
+              </h4>
+              <p className="text-xs text-slate-500 leading-relaxed">
+                Fitur ini dirancang khusus untuk membaca{" "}
+                <b>e-Statement berformat PDF</b> (seperti dari Livin Mandiri,
+                KlikBCA, dll). Pastikan file PDF tidak dikunci password
+                (password-protected).
               </p>
-
-              <div className="bg-amber-50 border border-amber-200 text-amber-700 px-4 py-3 rounded-xl flex items-start gap-3 text-left">
-                <AlertTriangle size={20} className="shrink-0 mt-0.5" />
-                <span className="text-xs font-bold uppercase tracking-wide">
-                  Mohon JANGAN refresh atau menutup halaman ini!
-                </span>
-              </div>
             </div>
           </div>
-        </div>
-      )}
 
-      <div className="max-w-7xl mx-auto">
-        <div className="flex items-center gap-4 mb-8">
-          <Link
-            href="/"
-            className="bg-white p-2.5 rounded-xl border border-slate-200 hover:bg-slate-100 transition text-slate-500 shadow-sm"
-          >
-            <ArrowLeft size={20} />
-          </Link>
-          <div>
-            <h1 className="text-2xl md:text-3xl font-black text-slate-800 flex items-center gap-2">
-              <Sparkles className="text-blue-600" /> Auto-Jurnal AI
-            </h1>
-            <p className="text-slate-500 text-sm mt-1">
-              Ubah Mutasi Bank PDF menjadi Jurnal Keuangan secara otomatis.
-            </p>
-          </div>
-        </div>
+          <div className="flex flex-col">
+            <label className="block text-xs font-bold text-slate-500 mb-2 uppercase">
+              Upload File e-Statement (PDF)
+            </label>
 
-        {results.length === 0 ? (
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 animate-in fade-in zoom-in-95 duration-500">
-            <div className="lg:col-span-1 space-y-6">
-              <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
-                <h3 className="font-bold text-slate-800 mb-4 flex items-center gap-2">
-                  <Banknote size={18} /> 1. Pilih Rekening Bank
-                </h3>
-                <select
-                  value={bankAccount}
-                  onChange={(e) => setBankAccount(e.target.value)}
-                  className="w-full bg-slate-50 border border-slate-200 px-4 py-3 rounded-xl text-slate-800 font-semibold outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all appearance-none"
-                >
-                  {cashAccounts.map((acc) => (
-                    <option key={acc.account_code} value={acc.account_code}>
-                      {acc.account_code} - {acc.account_name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
-                <h3 className="font-bold text-slate-800 mb-4 flex items-center gap-2">
-                  <Sparkles size={18} /> 2. Mode Kepintaran AI
-                </h3>
-                <div className="space-y-3">
-                  <label
-                    className={`flex flex-col p-4 rounded-xl border-2 cursor-pointer transition-all ${mode === "revenue" ? "border-blue-500 bg-blue-50/50" : "border-slate-100 hover:border-slate-300"}`}
-                  >
-                    <div className="flex items-center gap-3 mb-1">
-                      <input
-                        type="radio"
-                        name="mode"
-                        value="revenue"
-                        checked={mode === "revenue"}
-                        onChange={() => setMode("revenue")}
-                        className="w-4 h-4 text-blue-600 focus:ring-blue-500"
-                      />
-                      <span className="font-bold text-slate-800 text-sm">
-                        Mode Omzet (Otomatis)
-                      </span>
-                    </div>
-                    <span className="text-xs text-slate-500 pl-7">
-                      Fokus mencari uang masuk. Jika nominal cocok, AI otomatis
-                      mengaitkannya ke Nomor Invoice pelanggan!
-                    </span>
-                  </label>
-
-                  <label
-                    className={`flex flex-col p-4 rounded-xl border-2 cursor-pointer transition-all ${mode === "all" ? "border-blue-500 bg-blue-50/50" : "border-slate-100 hover:border-slate-300"}`}
-                  >
-                    <div className="flex items-center gap-3 mb-1">
-                      <input
-                        type="radio"
-                        name="mode"
-                        value="all"
-                        checked={mode === "all"}
-                        onChange={() => setMode("all")}
-                        className="w-4 h-4 text-blue-600 focus:ring-blue-500"
-                      />
-                      <span className="font-bold text-slate-800 text-sm">
-                        Semua Transaksi (Manual)
-                      </span>
-                    </div>
-                    <span className="text-xs text-slate-500 pl-7">
-                      Membaca uang masuk & keluar, lalu menebak kategori
-                      akunnya.
-                    </span>
-                  </label>
+            <div
+              onClick={() => fileInputRef.current?.click()}
+              className={`flex-1 border-2 border-dashed rounded-xl flex flex-col items-center justify-center p-6 cursor-pointer transition ${selectedFile ? "border-purple-500 bg-purple-50" : "border-slate-300 hover:border-purple-400 hover:bg-slate-50"}`}
+            >
+              <FileUp
+                size={48}
+                className={
+                  selectedFile ? "text-purple-600 mb-4" : "text-slate-400 mb-4"
+                }
+              />
+              {selectedFile ? (
+                <div className="text-center">
+                  <p className="font-bold text-purple-700">
+                    {selectedFile.name}
+                  </p>
+                  <p className="text-xs text-purple-500 mt-1">
+                    {(selectedFile.size / 1024).toFixed(1)} KB
+                  </p>
                 </div>
-              </div>
+              ) : (
+                <div className="text-center">
+                  <p className="font-bold text-slate-600">
+                    Klik untuk memilih file PDF
+                  </p>
+                  <p className="text-xs text-slate-400 mt-1">Maksimal 5MB</p>
+                </div>
+              )}
             </div>
 
-            <div className="lg:col-span-2 bg-white rounded-2xl shadow-sm border border-slate-200 p-8 flex flex-col justify-center">
-              <h3 className="font-bold text-slate-800 mb-4 text-center">
-                3. Unggah File Mutasi (PDF)
-              </h3>
+            <input
+              type="file"
+              accept=".pdf"
+              ref={fileInputRef}
+              onChange={handleFileChange}
+              className="hidden"
+            />
 
-              <div
-                onDragOver={handleDragOver}
-                onDragLeave={handleDragLeave}
-                onDrop={handleDrop}
-                onClick={() => fileInputRef.current?.click()}
-                className={`border-2 border-dashed rounded-3xl p-10 text-center cursor-pointer transition-all duration-300 flex flex-col items-center justify-center min-h-[300px]
-                  ${isDragging ? "border-blue-500 bg-blue-50" : file ? "border-emerald-500 bg-emerald-50" : "border-slate-300 hover:border-blue-400 hover:bg-slate-50"}
-                `}
-              >
-                <input
-                  type="file"
-                  accept="application/pdf"
-                  className="hidden"
-                  ref={fileInputRef}
-                  onChange={handleFileSelect}
-                />
-
-                {file ? (
-                  <div className="animate-in zoom-in duration-300 flex flex-col items-center">
-                    <div className="w-20 h-20 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mb-4">
-                      <FileText size={40} />
-                    </div>
-                    <h4 className="text-lg font-bold text-emerald-700 mb-1">
-                      File Siap Diproses!
-                    </h4>
-                    <p className="text-sm font-medium text-emerald-600/70 mb-4 px-4 py-1 bg-emerald-100 rounded-full">
-                      {file.name}
-                    </p>
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setFile(null);
-                      }}
-                      className="text-xs font-bold text-slate-400 hover:text-rose-500 flex items-center gap-1"
-                    >
-                      <X size={14} /> Ganti File
-                    </button>
-                  </div>
-                ) : (
-                  <div className="flex flex-col items-center opacity-70">
-                    <UploadCloud size={60} className="text-blue-500 mb-4" />
-                    <h4 className="text-lg font-bold text-slate-700 mb-2">
-                      Tarik & Lepas PDF di Sini
-                    </h4>
-                    <p className="text-sm text-slate-500">
-                      Atau klik untuk memilih file dari komputer
-                    </p>
-                  </div>
-                )}
-              </div>
-
-              <div className="mt-8 flex justify-end">
-                <button
-                  onClick={handleProcess}
-                  disabled={!file || isProcessing}
-                  className="w-full md:w-auto bg-blue-600 hover:bg-blue-700 disabled:bg-slate-300 text-white px-10 py-4 rounded-xl font-bold text-lg transition-all shadow-lg shadow-blue-200 flex items-center justify-center gap-2 active:scale-95"
-                >
-                  <Sparkles size={20} /> Analisa Sekarang
-                </button>
-              </div>
-            </div>
+            <button
+              onClick={handleAnalyzeFile}
+              disabled={isAnalyzing || !selectedFile}
+              className="mt-4 bg-purple-600 hover:bg-purple-700 disabled:bg-slate-300 text-white px-6 py-3 rounded-xl font-bold flex items-center justify-center gap-2 shadow-lg shadow-purple-200 transition transform active:scale-95 w-full"
+            >
+              {isAnalyzing ? (
+                <RefreshCw className="animate-spin" size={18} />
+              ) : (
+                <Sparkles size={18} />
+              )}
+              Mulai Analisis PDF
+            </button>
           </div>
-        ) : (
-          <div className="bg-white rounded-2xl shadow-sm border border-slate-200 flex flex-col h-[80vh] overflow-hidden animate-in slide-in-from-bottom-8 duration-500">
-            <div className="px-6 py-4 bg-slate-900 text-white flex flex-col sm:flex-row justify-between items-center gap-4 shrink-0">
-              <div>
-                <h2 className="text-lg font-bold flex items-center gap-2">
-                  <CheckCircle2 className="text-emerald-400" /> {results.length}{" "}
-                  Data Berhasil Diekstrak
-                </h2>
-                <p className="text-slate-400 text-xs mt-1">
-                  Periksa kembali akun dan nominalnya. Anda bisa mengeditnya
-                  langsung di tabel.
-                </p>
-              </div>
-              <button
-                onClick={() => setResults([])}
-                className="text-slate-400 hover:text-white text-sm font-medium px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 transition"
-              >
-                Batal / Mulai Ulang
-              </button>
+        </div>
+
+        {/* PREVIEW SECTION */}
+        {parsedData.length > 0 && (
+          <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden animate-in fade-in duration-500">
+            <div className="bg-slate-100 px-4 py-3 border-b border-slate-200 flex justify-between items-center">
+              <span className="font-bold text-slate-700 text-sm">
+                Pratinjau Hasil Jurnal (Bisa Diedit)
+              </span>
+              <span className="text-xs bg-purple-100 text-purple-700 px-2 py-1 rounded font-bold">
+                {parsedData.length} Transaksi Terdeteksi
+              </span>
             </div>
 
-            <div className="flex-1 overflow-auto custom-scrollbar bg-slate-50">
-              <table className="w-full text-sm text-left">
-                <thead className="bg-slate-100 text-slate-500 font-bold uppercase text-[10px] tracking-wider sticky top-0 z-10 shadow-sm">
+            <div className="overflow-x-auto touch-scroll custom-scrollbar">
+              <table className="w-full text-sm text-left whitespace-nowrap">
+                <thead className="bg-slate-50 text-xs text-slate-500 border-b border-slate-100">
                   <tr>
-                    <th className="p-4 w-32">Tanggal</th>
-                    <th className="p-4">Keterangan / Pelanggan</th>
-                    <th className="p-4 w-48">Akun Debit</th>
-                    <th className="p-4 w-48">Akun Kredit</th>
-                    <th className="p-4 w-48 text-right">Nominal (Rp)</th>
-                    <th className="p-4 w-16 text-center">Hapus</th>
+                    <th className="p-3 w-[120px]">Tanggal</th>
+                    <th className="p-3 min-w-[350px]">Keterangan</th>
+                    <th className="p-3 w-[200px]">Akun Debit</th>
+                    <th className="p-3 w-[200px]">Akun Kredit</th>
+                    <th className="p-3 text-right w-[150px]">Nominal (Rp)</th>
+                    <th className="p-3 text-center w-[60px]">Aksi</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-200">
-                  {results.map((row) => (
+                <tbody>
+                  {parsedData.map((row, idx) => (
                     <tr
-                      key={row.id}
-                      className="bg-white hover:bg-blue-50/30 transition-colors group"
+                      key={idx}
+                      className="border-b border-slate-50 hover:bg-slate-50/50 align-top"
                     >
                       <td className="p-2">
                         <input
                           type="date"
                           value={row.transaction_date}
                           onChange={(e) =>
-                            handleUpdateRow(
-                              row.id,
-                              "transaction_date",
-                              e.target.value,
-                            )
+                            updateRow(idx, "transaction_date", e.target.value)
                           }
-                          className="w-full bg-transparent p-2 rounded-md font-medium text-slate-700 outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition"
+                          className="w-full px-2 py-1.5 border border-slate-200 rounded outline-none focus:border-purple-400"
                         />
                       </td>
-                      <td className="p-2">
-                        <input
-                          type="text"
+
+                      {/* KOLOM KETERANGAN TEXTAREA */}
+                      <td className="p-2 min-w-[350px]">
+                        <textarea
+                          rows={2}
                           value={row.description}
                           onChange={(e) =>
-                            handleUpdateRow(
-                              row.id,
-                              "description",
-                              e.target.value,
-                            )
+                            updateRow(idx, "description", e.target.value)
                           }
-                          className={`w-full bg-transparent p-2 rounded-md font-bold outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition
-                            ${row.description.includes("(Auto-Matched)") ? "text-emerald-600" : "text-slate-800"}`}
+                          className="w-full px-3 py-2 border border-slate-200 rounded outline-none focus:border-purple-400 resize-y min-h-[44px] text-sm leading-relaxed whitespace-normal"
+                          placeholder="Ketik keterangan jurnal..."
                         />
                       </td>
-                      <td className="p-2">
+
+                      <td className="p-2 min-w-[200px]">
                         <select
                           value={row.debit_account_code}
                           onChange={(e) =>
-                            handleUpdateRow(
-                              row.id,
-                              "debit_account_code",
-                              e.target.value,
-                            )
+                            updateRow(idx, "debit_account_code", e.target.value)
                           }
-                          className="w-full bg-transparent p-2 rounded-md text-xs font-medium text-slate-700 outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition cursor-pointer"
+                          className={`w-full px-2 py-2 border border-slate-200 rounded outline-none font-medium focus:border-purple-400 ${row.debit_account_code.startsWith("1") ? "text-emerald-700 bg-emerald-50" : ""}`}
                         >
                           <option value="">-- Pilih --</option>
-                          {accounts.map((acc) => (
-                            <option
-                              key={acc.account_code}
-                              value={acc.account_code}
-                            >
-                              {acc.account_code} - {acc.account_name}
+                          {coa.map((a) => (
+                            <option key={a.account_code} value={a.account_code}>
+                              {a.account_name}
                             </option>
                           ))}
                         </select>
                       </td>
-                      <td className="p-2">
+                      <td className="p-2 min-w-[200px]">
                         <select
                           value={row.credit_account_code}
                           onChange={(e) =>
-                            handleUpdateRow(
-                              row.id,
+                            updateRow(
+                              idx,
                               "credit_account_code",
                               e.target.value,
                             )
                           }
-                          className="w-full bg-transparent p-2 rounded-md text-xs font-medium text-slate-700 outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition cursor-pointer"
+                          className={`w-full px-2 py-2 border border-slate-200 rounded outline-none font-medium focus:border-purple-400 ${row.credit_account_code.startsWith("1") ? "text-emerald-700 bg-emerald-50" : ""}`}
                         >
                           <option value="">-- Pilih --</option>
-                          {accounts.map((acc) => (
-                            <option
-                              key={acc.account_code}
-                              value={acc.account_code}
-                            >
-                              {acc.account_code} - {acc.account_name}
+                          {coa.map((a) => (
+                            <option key={a.account_code} value={a.account_code}>
+                              {a.account_name}
                             </option>
                           ))}
                         </select>
                       </td>
-                      {/* KOLOM NOMINAL DENGAN FORMAT RUPIAH OTOMATIS */}
-                      <td className="p-2">
-                        <div className="relative">
-                          <span className="absolute left-2 top-1/2 -translate-y-1/2 text-slate-400 font-bold text-xs pointer-events-none">
-                            Rp
-                          </span>
-                          <input
-                            type="text"
-                            inputMode="numeric"
-                            value={
-                              row.amount
-                                ? row.amount.toLocaleString("id-ID")
-                                : ""
-                            }
-                            onChange={(e) => {
-                              const val = e.target.value.replace(/\D/g, ""); // Hanya izinkan angka
-                              handleUpdateRow(
-                                row.id,
-                                "amount",
-                                Number(val) || 0,
-                              );
-                            }}
-                            className="w-full bg-transparent py-2 pl-8 pr-2 rounded-md font-mono font-bold text-slate-800 text-right outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition"
-                          />
-                        </div>
+                      <td className="p-2 w-32">
+                        <CurrencyInput
+                          value={row.amount}
+                          onValueChange={(vals: any) =>
+                            updateRow(idx, "amount", vals.floatValue || 0)
+                          }
+                          className="w-full px-2 py-2 border border-slate-200 rounded outline-none text-right font-bold text-slate-700 focus:border-purple-400"
+                        />
                       </td>
-                      <td className="p-2 text-center">
+                      <td className="p-2 text-center pt-3">
                         <button
-                          onClick={() => handleRemoveRow(row.id)}
-                          className="p-2 text-slate-300 hover:text-rose-500 hover:bg-rose-50 rounded-lg transition opacity-0 group-hover:opacity-100"
+                          onClick={() => removeRow(idx)}
+                          className="p-1.5 text-slate-400 hover:text-red-500 rounded transition"
+                          title="Hapus Baris"
                         >
                           <Trash2 size={18} />
                         </button>
@@ -588,32 +410,26 @@ export default function AutoJournalPage() {
               </table>
             </div>
 
-            <div className="p-4 md:p-6 bg-white border-t border-slate-200 shrink-0 flex flex-col md:flex-row justify-between items-center gap-4 z-20 shadow-[0_-10px_20px_rgba(0,0,0,0.03)]">
-              <div className="flex gap-8">
-                <div>
-                  <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
-                    Total Item
-                  </p>
-                  <p className="text-xl font-black text-slate-800">
-                    {results.length} Baris
-                  </p>
-                </div>
-                <div>
-                  <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
-                    Total Nominal
-                  </p>
-                  <p className="text-xl font-black text-blue-600">
-                    {formatRupiah(totalAmount)}
-                  </p>
-                </div>
+            <div className="bg-white border-t border-slate-200 p-4 flex flex-col md:flex-row justify-between items-center gap-4">
+              <div className="flex flex-col">
+                <span className="text-xs font-bold text-slate-500 uppercase">
+                  Total Nominal
+                </span>
+                <span className="text-2xl font-black text-slate-800">
+                  Rp {totalAmount.toLocaleString("id-ID")}
+                </span>
               </div>
-
               <button
-                onClick={handleSaveAll}
-                disabled={isSaving || results.length === 0}
-                className="w-full md:w-auto bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 text-white px-10 py-3.5 rounded-xl font-bold transition-all shadow-lg shadow-emerald-200 flex items-center justify-center gap-2 active:scale-95"
+                onClick={handleSave}
+                disabled={isSubmitting}
+                className="w-full md:w-auto bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 text-white px-8 py-3 rounded-xl font-bold flex items-center justify-center gap-2 shadow-lg shadow-emerald-200 transition transform active:scale-95"
               >
-                <Save size={20} /> Simpan ke Buku Besar
+                {isSubmitting ? (
+                  <RefreshCw className="animate-spin" size={20} />
+                ) : (
+                  <Save size={20} />
+                )}
+                Simpan ke Laporan Keuangan
               </button>
             </div>
           </div>

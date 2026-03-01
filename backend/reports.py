@@ -3,6 +3,9 @@ import io
 import json
 from database import supabase
 from datetime import datetime, timedelta
+import logging
+
+logger = logging.getLogger(__name__)
 
 # --- HELPER: PEMBERSIH JSON ---
 def clean_for_json(df):
@@ -62,8 +65,8 @@ def get_safe_account_type(row):
     return 'Other'
 
 # --- 1. CORE DATA FETCHING ---
-def get_data_for_worksheet(end_date):
-    """Mengambil saldo akhir semua akun per end_date."""
+def get_data_for_worksheet(end_date, start_date=None):
+    """Mengambil saldo akhir semua akun per end_date (opsional difilter dari start_date untuk periodik)."""
     try:
         # 1. Ambil Master Akun
         q_acc = supabase.table("chart_of_accounts").select("*").order("account_code")
@@ -74,6 +77,10 @@ def get_data_for_worksheet(end_date):
         query_lines = supabase.table("journal_lines").select(
             "account_code, debit_amount, credit_amount, journal_entries!inner(transaction_date)"
         ).lte("journal_entries.transaction_date", end_date)
+        
+        # JIKA start_date ADA, FILTER UNTUK LABA RUGI PERIODIK
+        if start_date:
+            query_lines = query_lines.gte("journal_entries.transaction_date", start_date)
         
         lines_data = fetch_all_pagination(query_lines)
         df_lines = pd.DataFrame(lines_data)
@@ -459,9 +466,15 @@ def _process_cash_flow(start_date, end_date, net_income):
 # --- 3. ENDPOINTS ---
 
 def generate_financial_reports(start_date, end_date):
-    df_ws = get_data_for_worksheet(end_date)
-    df_is, df_bs, net_income = _process_financial_data(df_ws)
-    df_cf = _process_cash_flow(start_date, end_date, net_income)
+    # Laba Rugi (Periodik)
+    df_ws_period = get_data_for_worksheet(end_date, start_date)
+    df_is, _, net_income_period = _process_financial_data(df_ws_period)
+    
+    # Neraca (Akumulatif)
+    df_ws_accum = get_data_for_worksheet(end_date)
+    _, df_bs, _ = _process_financial_data(df_ws_accum)
+    
+    df_cf = _process_cash_flow(start_date, end_date, net_income_period)
     
     df_journal = get_journal_detail(start_date, end_date)
     frontend_journal = []
@@ -489,8 +502,12 @@ def generate_excel_bytes(start_date, end_date):
     output = io.BytesIO()
     try:
         # Ambil Data
-        df_ws = get_data_for_worksheet(end_date)
-        df_is, df_bs, _ = _process_financial_data(df_ws)
+        df_ws_period = get_data_for_worksheet(end_date, start_date)
+        df_is, _, _ = _process_financial_data(df_ws_period)
+        
+        df_ws_accum = get_data_for_worksheet(end_date)
+        _, df_bs, _ = _process_financial_data(df_ws_accum)
+        
         df_journal = get_journal_detail(start_date, end_date)
         
         with pd.ExcelWriter(output, engine='xlsxwriter') as writer:

@@ -30,6 +30,9 @@ export default function AutoJournalPage() {
   const [cashAccounts, setCashAccounts] = useState<Account[]>([]);
   const [selectedBank, setSelectedBank] = useState("");
 
+  // STATE MODE ANALISIS AI (Untuk memilih Uang Masuk / Keluar)
+  const [analysisMode, setAnalysisMode] = useState("all");
+
   // State untuk File Upload
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -79,6 +82,7 @@ export default function AutoJournalPage() {
     try {
       const formData = new FormData();
       formData.append("bank_account_code", selectedBank);
+      formData.append("analysis_mode", analysisMode); // Mengirim mode uang keluar/masuk ke backend
       formData.append("file", selectedFile);
 
       const res = await api.post("/auto-journal/analyze-file", formData, {
@@ -185,6 +189,7 @@ export default function AutoJournalPage() {
         {/* INPUT SECTION */}
         <div className="bg-white p-6 rounded-xl shadow-sm border border-slate-200 grid grid-cols-1 md:grid-cols-2 gap-8">
           <div className="space-y-6">
+            {/* 1. PILIH AKUN BANK */}
             <div>
               <label className="block text-xs font-bold text-slate-500 mb-2 uppercase">
                 Akun Bank Mutasi
@@ -205,11 +210,27 @@ export default function AutoJournalPage() {
               </select>
             </div>
 
-            <div className="bg-purple-50 p-4 rounded-lg border border-purple-100">
-              <h4 className="font-bold text-purple-800 text-sm mb-2 flex items-center gap-2">
-                <FileText size={16} /> Dukungan File:
+            {/* 2. PILIH MODE ANALISIS (UANG MASUK / KELUAR) */}
+            <div>
+              <label className="block text-xs font-bold text-slate-500 mb-2 uppercase text-purple-600">
+                Mode Analisis AI
+              </label>
+              <select
+                value={analysisMode}
+                onChange={(e) => setAnalysisMode(e.target.value)}
+                className="w-full px-4 py-3 bg-purple-50 border border-purple-200 rounded-lg text-purple-900 font-bold outline-none focus:border-purple-500 transition-colors shadow-sm"
+              >
+                <option value="all">Semua Transaksi (Masuk & Keluar)</option>
+                <option value="revenue">Hanya Uang Masuk (Penerimaan)</option>
+                <option value="expense">Hanya Uang Keluar (Pengeluaran)</option>
+              </select>
+            </div>
+
+            <div className="bg-slate-50 p-4 rounded-lg border border-slate-200">
+              <h4 className="font-bold text-slate-700 text-sm mb-2 flex items-center gap-2">
+                <FileText size={16} className="text-slate-400" /> Dukungan File:
               </h4>
-              <p className="text-xs text-purple-700 leading-relaxed">
+              <p className="text-xs text-slate-500 leading-relaxed">
                 Fitur ini dirancang khusus untuk membaca{" "}
                 <b>e-Statement berformat PDF</b> (seperti dari Livin Mandiri,
                 KlikBCA, dll). Pastikan file PDF tidak dikunci password
@@ -287,23 +308,23 @@ export default function AutoJournalPage() {
               </span>
             </div>
 
-            <div className="overflow-x-auto touch-scroll">
+            <div className="overflow-x-auto touch-scroll custom-scrollbar">
               <table className="w-full text-sm text-left whitespace-nowrap">
                 <thead className="bg-slate-50 text-xs text-slate-500 border-b border-slate-100">
                   <tr>
-                    <th className="p-3">Tanggal</th>
-                    <th className="p-3">Keterangan</th>
-                    <th className="p-3">Akun Debit</th>
-                    <th className="p-3">Akun Kredit</th>
-                    <th className="p-3 text-right">Nominal (Rp)</th>
-                    <th className="p-3 text-center">Aksi</th>
+                    <th className="p-3 w-[120px]">Tanggal</th>
+                    <th className="p-3 min-w-[350px]">Keterangan</th>
+                    <th className="p-3 w-[200px]">Akun Debit</th>
+                    <th className="p-3 w-[200px]">Akun Kredit</th>
+                    <th className="p-3 text-right w-[150px]">Nominal (Rp)</th>
+                    <th className="p-3 text-center w-[60px]">Aksi</th>
                   </tr>
                 </thead>
                 <tbody>
                   {parsedData.map((row, idx) => (
                     <tr
                       key={idx}
-                      className="border-b border-slate-50 hover:bg-slate-50/50"
+                      className="border-b border-slate-50 hover:bg-slate-50/50 align-top"
                     >
                       <td className="p-2">
                         <input
@@ -312,26 +333,30 @@ export default function AutoJournalPage() {
                           onChange={(e) =>
                             updateRow(idx, "transaction_date", e.target.value)
                           }
-                          className="w-full px-2 py-1.5 border rounded outline-none"
+                          className="w-full px-2 py-1.5 border border-slate-200 rounded outline-none focus:border-purple-400"
                         />
                       </td>
-                      <td className="p-2 min-w-[200px]">
-                        <input
-                          type="text"
+
+                      {/* KOLOM KETERANGAN (Bisa diedit manual, otomatis memanjang ke bawah) */}
+                      <td className="p-2 min-w-[350px]">
+                        <textarea
+                          rows={2}
                           value={row.description}
                           onChange={(e) =>
                             updateRow(idx, "description", e.target.value)
                           }
-                          className="w-full px-2 py-1.5 border rounded outline-none"
+                          className="w-full px-3 py-2 border border-slate-200 rounded outline-none focus:border-purple-400 resize-y min-h-[44px] text-sm leading-relaxed whitespace-normal"
+                          placeholder="Ketik keterangan jurnal..."
                         />
                       </td>
+
                       <td className="p-2 min-w-[200px]">
                         <select
                           value={row.debit_account_code}
                           onChange={(e) =>
                             updateRow(idx, "debit_account_code", e.target.value)
                           }
-                          className={`w-full px-2 py-1.5 border rounded outline-none font-medium ${row.debit_account_code.startsWith("1") ? "text-emerald-700 bg-emerald-50" : ""}`}
+                          className={`w-full px-2 py-2 border border-slate-200 rounded outline-none font-medium focus:border-purple-400 ${row.debit_account_code.startsWith("1") ? "text-emerald-700 bg-emerald-50" : ""}`}
                         >
                           <option value="">-- Pilih --</option>
                           {coa.map((a) => (
@@ -351,7 +376,7 @@ export default function AutoJournalPage() {
                               e.target.value,
                             )
                           }
-                          className={`w-full px-2 py-1.5 border rounded outline-none font-medium ${row.credit_account_code.startsWith("1") ? "text-emerald-700 bg-emerald-50" : ""}`}
+                          className={`w-full px-2 py-2 border border-slate-200 rounded outline-none font-medium focus:border-purple-400 ${row.credit_account_code.startsWith("1") ? "text-emerald-700 bg-emerald-50" : ""}`}
                         >
                           <option value="">-- Pilih --</option>
                           {coa.map((a) => (
@@ -367,15 +392,16 @@ export default function AutoJournalPage() {
                           onValueChange={(vals: any) =>
                             updateRow(idx, "amount", vals.floatValue || 0)
                           }
-                          className="w-full px-2 py-1.5 border rounded outline-none text-right font-bold text-slate-700"
+                          className="w-full px-2 py-2 border border-slate-200 rounded outline-none text-right font-bold text-slate-700 focus:border-purple-400"
                         />
                       </td>
-                      <td className="p-2 text-center">
+                      <td className="p-2 text-center pt-3">
                         <button
                           onClick={() => removeRow(idx)}
                           className="p-1.5 text-slate-400 hover:text-red-500 rounded transition"
+                          title="Hapus Baris"
                         >
-                          <Trash2 size={16} />
+                          <Trash2 size={18} />
                         </button>
                       </td>
                     </tr>

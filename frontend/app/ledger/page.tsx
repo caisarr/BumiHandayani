@@ -1,17 +1,11 @@
 "use client";
 import { useState, useEffect } from "react";
 import { api } from "@/lib/axios";
-import {
-  ArrowLeft,
-  Book,
-  Calendar,
-  Filter,
-  ArrowRight,
-  Wallet,
-} from "lucide-react";
+import { ArrowLeft, Book, Calendar, Filter, Wallet } from "lucide-react";
 import Link from "next/link";
 import Skeleton from "react-loading-skeleton";
 import "react-loading-skeleton/dist/skeleton.css";
+import SearchableSelect from "@/components/SearchableSelect"; // <-- Import Komponen Searchable
 
 type Transaction = {
   date: string;
@@ -100,59 +94,61 @@ export default function LedgerPage() {
     fetchLedger();
   }, [selectedAccount, startDate, endDate]);
 
+  // Transform data accounts agar sesuai dengan prop 'options' di SearchableSelect
+  const accountOptions = accounts.map((a) => ({
+    value: a.account_code,
+    label: `${a.account_code} - ${a.account_name}`,
+  }));
+
   return (
-    <div className="min-h-screen bg-slate-50 font-sans text-slate-800 p-6 md:p-8">
-      <div className="max-w-6xl mx-auto">
+    <div className="min-h-screen bg-slate-50/50 font-sans text-slate-800 p-4 md:p-8">
+      <div className="max-w-6xl mx-auto space-y-6">
         {/* HEADER */}
-        <div className="flex flex-col md:flex-row items-start md:items-center gap-4 mb-8">
-          <Link
-            href="/"
-            className="p-2.5 bg-white rounded-xl shadow-sm border border-slate-200 hover:bg-slate-50 text-slate-500 transition"
-          >
-            <ArrowLeft size={20} />
-          </Link>
-          <div>
-            <h1 className="text-2xl md:text-3xl font-bold text-slate-900 flex items-center gap-3">
-              <Book className="text-blue-600" /> Buku Besar
-            </h1>
-            <p className="text-slate-500 text-sm mt-1">
-              Detail mutasi dan histori saldo per akun.
-            </p>
+        <div className="flex flex-col md:flex-row items-start md:items-center gap-4 mb-2">
+          <div className="flex items-center gap-4">
+            <Link
+              href="/"
+              className="p-2.5 bg-white rounded-xl shadow-sm border border-slate-200 hover:bg-slate-50 text-slate-600 transition group"
+            >
+              <ArrowLeft
+                size={20}
+                className="group-hover:-translate-x-1 transition-transform"
+              />
+            </Link>
+            <div>
+              <h1 className="text-2xl md:text-3xl font-bold text-slate-900 flex items-center gap-3">
+                <Book className="text-blue-600" size={28} /> Buku Besar
+              </h1>
+              <p className="text-slate-500 text-sm mt-1">
+                Pantau detail mutasi dan histori saldo per akun
+              </p>
+            </div>
           </div>
         </div>
 
         {/* CONTROLS CARD */}
-        <div className="bg-white p-5 rounded-2xl shadow-sm border border-slate-200 mb-6 flex flex-col lg:flex-row gap-6 items-end">
-          {/* PILIH AKUN */}
-          <div className="w-full lg:flex-1">
-            <label className="text-xs font-bold text-slate-400 uppercase block mb-2 flex items-center gap-1">
-              <Wallet size={14} /> Pilih Akun
+        <div className="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 flex flex-col lg:flex-row gap-4 items-end z-20 relative">
+          {/* PILIH AKUN DENGAN SEARCHABLE SELECT */}
+          <div className="w-full lg:flex-1 relative z-30">
+            <label className="text-[11px] font-bold text-slate-500 uppercase flex items-center gap-1.5 mb-2 ml-1">
+              <Wallet size={14} /> Pilih Akun (Ketik untuk cari)
             </label>
-            <div className="relative">
-              <select
-                className="w-full appearance-none bg-slate-50 border border-slate-200 p-3 pl-4 pr-10 rounded-xl outline-none focus:ring-2 focus:ring-blue-500 font-medium text-slate-700 transition"
-                value={selectedAccount}
-                onChange={(e) => setSelectedAccount(e.target.value)}
-              >
-                {accounts.map((a) => (
-                  <option key={a.account_code} value={a.account_code}>
-                    {a.account_code} - {a.account_name}
-                  </option>
-                ))}
-              </select>
-              <div className="absolute inset-y-0 right-0 flex items-center px-3 pointer-events-none text-slate-400">
-                <ArrowRight size={16} className="rotate-90" />
-              </div>
-            </div>
+            <SearchableSelect
+              options={accountOptions}
+              value={selectedAccount}
+              onChange={(val) => setSelectedAccount(String(val))}
+              placeholder="Ketik kode atau nama akun..."
+              className="w-full shadow-sm"
+            />
           </div>
 
           {/* PILIH TANGGAL */}
-          <div className="w-full lg:w-auto flex flex-col md:flex-row gap-2 md:items-center bg-slate-50 p-1.5 rounded-xl border border-slate-200">
-            <div className="flex items-center gap-2 px-2 py-1 flex-1">
-              <Calendar size={18} className="text-slate-400" />
+          <div className="w-full lg:w-auto flex items-center bg-slate-50 p-1.5 rounded-xl border border-slate-200 overflow-hidden relative z-10">
+            <div className="flex items-center gap-2 px-3 py-1.5 hover:bg-white rounded-lg transition">
+              <Calendar size={18} className="text-slate-400 shrink-0" />
               <div className="flex flex-col">
-                <span className="text-[10px] font-bold text-slate-400 uppercase leading-none">
-                  Dari
+                <span className="text-[10px] font-bold text-slate-400 uppercase leading-none mb-1">
+                  Dari Tanggal
                 </span>
                 <input
                   type="date"
@@ -163,18 +159,18 @@ export default function LedgerPage() {
               </div>
             </div>
 
-            <div className="hidden md:block w-px h-8 bg-slate-200"></div>
+            <div className="w-px h-8 bg-slate-200 mx-1 shrink-0"></div>
 
-            <div className="flex items-center gap-2 px-2 py-1 flex-1">
-              <div className="flex flex-col items-end w-full">
-                <span className="text-[10px] font-bold text-slate-400 uppercase leading-none text-right w-full">
-                  Sampai
+            <div className="flex items-center gap-2 px-3 py-1.5 hover:bg-white rounded-lg transition">
+              <div className="flex flex-col">
+                <span className="text-[10px] font-bold text-slate-400 uppercase leading-none mb-1">
+                  Sampai Tanggal
                 </span>
                 <input
                   type="date"
                   value={endDate}
                   onChange={(e) => setEndDate(e.target.value)}
-                  className="bg-transparent text-sm font-bold text-slate-700 outline-none text-right w-full cursor-pointer"
+                  className="bg-transparent text-sm font-bold text-slate-700 outline-none w-full cursor-pointer"
                 />
               </div>
             </div>
@@ -182,10 +178,10 @@ export default function LedgerPage() {
         </div>
 
         {/* DATA TABLE */}
-        <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden min-h-[400px]">
-          <div className="overflow-x-auto">
+        <div className="bg-white rounded-2xl shadow-sm border border-slate-200 flex flex-col overflow-hidden">
+          <div className="overflow-x-auto max-h-[60vh] relative custom-scrollbar">
             <table className="w-full text-sm text-left">
-              <thead className="bg-slate-100 text-slate-500 font-bold uppercase text-xs border-b border-slate-200">
+              <thead className="bg-slate-50/90 backdrop-blur-md text-slate-500 font-bold uppercase text-[11px] tracking-wider border-b border-slate-200 sticky top-0 z-10 shadow-sm">
                 <tr>
                   <th className="p-4 whitespace-nowrap w-[15%]">Tanggal</th>
                   <th className="p-4 whitespace-nowrap w-[10%]">Ref</th>
@@ -196,41 +192,48 @@ export default function LedgerPage() {
                   <th className="p-4 text-right whitespace-nowrap w-[13%]">
                     Kredit
                   </th>
-                  <th className="p-4 text-right whitespace-nowrap w-[14%] bg-slate-200/50">
+                  <th className="p-4 text-right whitespace-nowrap w-[14%] bg-slate-100/50">
                     Saldo
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-50">
+              <tbody className="divide-y divide-slate-100 text-slate-600">
                 {loading ? (
                   // Skeleton Loading
                   [1, 2, 3, 4, 5].map((i) => (
                     <tr key={i}>
                       <td className="p-4">
-                        <Skeleton width={100} />
+                        <Skeleton width={80} />
                       </td>
                       <td className="p-4">
-                        <Skeleton width={60} />
+                        <Skeleton width={50} />
                       </td>
                       <td className="p-4">
-                        <Skeleton width={200} />
+                        <Skeleton width={220} />
                       </td>
                       <td className="p-4 text-right">
-                        <Skeleton width={100} />
+                        <Skeleton width={90} />
                       </td>
                       <td className="p-4 text-right">
-                        <Skeleton width={100} />
+                        <Skeleton width={90} />
                       </td>
                       <td className="p-4 text-right bg-slate-50/50">
-                        <Skeleton width={120} />
+                        <Skeleton width={110} />
                       </td>
                     </tr>
                   ))
                 ) : ledgerData.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="p-20 text-center text-slate-400">
-                      <Filter className="mx-auto mb-3 opacity-20" size={48} />
-                      <p>Tidak ada transaksi pada periode ini.</p>
+                    <td colSpan={6} className="p-16 text-center text-slate-400">
+                      <div className="bg-slate-50 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4 border border-slate-100">
+                        <Filter className="text-slate-300" size={32} />
+                      </div>
+                      <p className="font-medium text-slate-500">
+                        Tidak ada transaksi pada periode ini.
+                      </p>
+                      <p className="text-xs mt-1">
+                        Coba sesuaikan rentang tanggal pencarian.
+                      </p>
                     </td>
                   </tr>
                 ) : (
@@ -242,47 +245,51 @@ export default function LedgerPage() {
                     return (
                       <tr
                         key={idx}
-                        className={`even:bg-slate-50 hover:bg-blue-50/30 transition ${
-                          isOpeningBalance ? "bg-amber-50/50" : ""
+                        className={`hover:bg-blue-50/30 transition-colors duration-150 ${
+                          isOpeningBalance
+                            ? "bg-indigo-50/40"
+                            : "even:bg-slate-50/50"
                         }`}
                       >
-                        <td className="p-4 text-slate-600 font-medium whitespace-nowrap">
+                        <td className="p-4 font-medium whitespace-nowrap text-slate-700">
                           {formatTanggal(row.date)}
                         </td>
                         <td className="p-4">
-                          {row.ref ? (
-                            <span className="inline-block px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-slate-100 text-slate-500 border border-slate-200">
+                          {row.ref && row.ref !== "-" ? (
+                            <span className="inline-block px-2 py-0.5 rounded text-[11px] font-mono font-bold bg-white text-slate-500 border border-slate-200 shadow-sm">
                               {row.ref}
                             </span>
                           ) : (
-                            "-"
+                            <span className="text-slate-300">-</span>
                           )}
                         </td>
                         <td className="p-4 text-slate-800">
                           <span
                             className={
-                              isOpeningBalance ? "font-bold text-amber-700" : ""
+                              isOpeningBalance
+                                ? "font-bold text-indigo-700 text-xs uppercase tracking-wide"
+                                : ""
                             }
                           >
                             {row.description}
                           </span>
                         </td>
-                        <td className="p-4 text-right font-mono text-slate-500">
+                        <td className="p-4 text-right font-mono font-medium">
                           {row.debit > 0 ? (
-                            <span className="text-emerald-600 font-medium">
+                            <span className="text-emerald-600">
                               {formatRupiah(row.debit)}
                             </span>
                           ) : (
-                            "-"
+                            <span className="text-slate-300">-</span>
                           )}
                         </td>
-                        <td className="p-4 text-right font-mono text-slate-500">
+                        <td className="p-4 text-right font-mono font-medium">
                           {row.credit > 0 ? (
-                            <span className="text-rose-600 font-medium">
+                            <span className="text-rose-600">
                               {formatRupiah(row.credit)}
                             </span>
                           ) : (
-                            "-"
+                            <span className="text-slate-300">-</span>
                           )}
                         </td>
                         <td className="p-4 text-right font-mono font-bold text-slate-800 bg-slate-50/50">

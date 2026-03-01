@@ -747,6 +747,14 @@ async def analyze_mutations_file(
 6. Ambil deskripsi asli dari mutasi bank.
 7. PENTING: Nilai "amount" pada JSON hasil akhir WAJIB menggunakan nominal asli dari Mutasi Bank (angka murni tanpa titik).
 """
+        elif analysis_mode == "expense":
+            mode_instruction = f"""
+3. FOKUS HANYA PADA UANG KELUAR (Saldo rekening bank berkurang). ABAIKAN SEMUA TRANSAKSI UANG MASUK.
+4. Letakkan Akun Kas Bank ({bank_account_code}) di posisi KREDIT (credit_account_code).
+5. KOSONGKAN Akun Lawan di DEBIT (debit_account_code), biarkan sistem/user yang akan memprosesnya.
+6. Ambil deskripsi asli dari mutasi bank.
+7. PENTING: Nilai "amount" pada JSON hasil akhir WAJIB menggunakan nominal asli dari Mutasi Bank (angka murni tanpa titik).
+"""
         else:
             mode_instruction = f"""
 Daftar Akun:
@@ -756,7 +764,8 @@ Daftar Akun:
 """
 
         all_parsed_data = []
-        chunk_size = 30 # Memproses per 30 halaman agar stabil dan tidak membuang data valid
+        chunk_size = 10
+         # Memproses per 30 halaman agar stabil dan tidak membuang data valid
 
         for i in range(0, total_pages, chunk_size):
             chunk_text = ""
