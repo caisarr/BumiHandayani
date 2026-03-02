@@ -8,6 +8,7 @@ import {
   FileUp,
   RefreshCw,
   FileText,
+  AlertTriangle,
 } from "lucide-react";
 import { api } from "@/lib/axios";
 import toast from "react-hot-toast";
@@ -23,17 +24,16 @@ interface AIJournalRow {
   debit_account_code: string;
   credit_account_code: string;
   amount: number;
+  is_duplicate?: boolean; // <-- Tambahan penanda duplikat
+  duplicate_message?: string; // <-- Pesan peringatan
 }
 
 export default function AutoJournalPage() {
   const [coa, setCoa] = useState<Account[]>([]);
   const [cashAccounts, setCashAccounts] = useState<Account[]>([]);
   const [selectedBank, setSelectedBank] = useState("");
-
-  // STATE MODE ANALISIS AI (Untuk memilih Uang Masuk / Keluar)
   const [analysisMode, setAnalysisMode] = useState("all");
 
-  // State untuk File Upload
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -68,7 +68,6 @@ export default function AutoJournalPage() {
     }
   };
 
-  // Kirim File ke AI Backend
   const handleAnalyzeFile = async () => {
     if (!selectedBank) return toast.error("Pilih Akun Kas/Bank dulu!");
     if (!selectedFile)
@@ -82,7 +81,7 @@ export default function AutoJournalPage() {
     try {
       const formData = new FormData();
       formData.append("bank_account_code", selectedBank);
-      formData.append("analysis_mode", analysisMode); // Mengirim mode uang keluar/masuk ke backend
+      formData.append("analysis_mode", analysisMode);
       formData.append("file", selectedFile);
 
       const res = await api.post("/auto-journal/analyze-file", formData, {
@@ -157,7 +156,7 @@ export default function AutoJournalPage() {
 
       toast.success("Semua transaksi berhasil dijurnal!", { id: toastId });
       setParsedData([]);
-      setSelectedFile(null); // Reset file
+      setSelectedFile(null);
       if (fileInputRef.current) fileInputRef.current.value = "";
     } catch (error) {
       toast.error("Gagal menyimpan beberapa transaksi.", { id: toastId });
@@ -170,15 +169,14 @@ export default function AutoJournalPage() {
     (sum, row) => sum + (row.amount || 0),
     0,
   );
+  const duplicateCount = parsedData.filter((row) => row.is_duplicate).length;
 
   return (
     <div className="min-h-screen bg-slate-50 p-4 md:p-8 pb-32">
       <div className="max-w-6xl mx-auto space-y-6">
-        {/* HEADER */}
         <div>
           <h1 className="text-3xl font-bold text-slate-800 flex items-center gap-3">
             <Sparkles className="text-purple-500" size={32} /> Auto-Jurnal AI
-            (PDF Reader)
           </h1>
           <p className="text-slate-500 text-sm mt-1">
             Unggah file e-Statement PDF dari Bank Anda. AI akan mengekstrak
@@ -186,10 +184,8 @@ export default function AutoJournalPage() {
           </p>
         </div>
 
-        {/* INPUT SECTION */}
         <div className="bg-white p-6 rounded-xl shadow-sm border border-slate-200 grid grid-cols-1 md:grid-cols-2 gap-8">
           <div className="space-y-6">
-            {/* 1. PILIH AKUN BANK */}
             <div>
               <label className="block text-xs font-bold text-slate-500 mb-2 uppercase">
                 Akun Bank Mutasi
@@ -210,7 +206,6 @@ export default function AutoJournalPage() {
               </select>
             </div>
 
-            {/* 2. PILIH MODE ANALISIS (UANG MASUK / KELUAR) */}
             <div>
               <label className="block text-xs font-bold text-slate-500 mb-2 uppercase text-purple-600">
                 Mode Analisis AI
@@ -218,7 +213,7 @@ export default function AutoJournalPage() {
               <select
                 value={analysisMode}
                 onChange={(e) => setAnalysisMode(e.target.value)}
-                className="w-full px-4 py-3 bg-purple-50 border border-purple-200 rounded-lg text-purple-900 font-bold outline-none focus:border-purple-500 transition-colors shadow-sm"
+                className="w-full px-4 py-3 bg-purple-50 border border-purple-200 rounded-lg text-purple-900 font-bold outline-none focus:border-purple-500 transition-colors shadow-sm cursor-pointer"
               >
                 <option value="all">Semua Transaksi (Masuk & Keluar)</option>
                 <option value="revenue">Hanya Uang Masuk (Penerimaan)</option>
@@ -232,18 +227,16 @@ export default function AutoJournalPage() {
               </h4>
               <p className="text-xs text-slate-500 leading-relaxed">
                 Fitur ini dirancang khusus untuk membaca{" "}
-                <b>e-Statement berformat PDF</b> (seperti dari Livin Mandiri,
-                KlikBCA, dll). Pastikan file PDF tidak dikunci password
-                (password-protected).
+                <b>e-Statement berformat PDF</b>. Pastikan file PDF tidak
+                dikunci password.
               </p>
             </div>
           </div>
 
           <div className="flex flex-col">
             <label className="block text-xs font-bold text-slate-500 mb-2 uppercase">
-              Upload File e-Statement (PDF)
+              Upload File PDF
             </label>
-
             <div
               onClick={() => fileInputRef.current?.click()}
               className={`flex-1 border-2 border-dashed rounded-xl flex flex-col items-center justify-center p-6 cursor-pointer transition ${selectedFile ? "border-purple-500 bg-purple-50" : "border-slate-300 hover:border-purple-400 hover:bg-slate-50"}`}
@@ -272,7 +265,6 @@ export default function AutoJournalPage() {
                 </div>
               )}
             </div>
-
             <input
               type="file"
               accept=".pdf"
@@ -299,13 +291,21 @@ export default function AutoJournalPage() {
         {/* PREVIEW SECTION */}
         {parsedData.length > 0 && (
           <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden animate-in fade-in duration-500">
-            <div className="bg-slate-100 px-4 py-3 border-b border-slate-200 flex justify-between items-center">
+            <div className="bg-slate-100 px-4 py-3 border-b border-slate-200 flex justify-between items-center flex-wrap gap-2">
               <span className="font-bold text-slate-700 text-sm">
                 Pratinjau Hasil Jurnal (Bisa Diedit)
               </span>
-              <span className="text-xs bg-purple-100 text-purple-700 px-2 py-1 rounded font-bold">
-                {parsedData.length} Transaksi Terdeteksi
-              </span>
+              <div className="flex gap-2">
+                {duplicateCount > 0 && (
+                  <span className="text-xs bg-orange-100 text-orange-700 px-3 py-1.5 rounded-md font-bold flex items-center gap-1.5 border border-orange-200">
+                    <AlertTriangle size={14} /> {duplicateCount} Kemungkinan
+                    Duplikat
+                  </span>
+                )}
+                <span className="text-xs bg-purple-100 text-purple-700 px-3 py-1.5 rounded-md font-bold">
+                  {parsedData.length} Transaksi Terdeteksi
+                </span>
+              </div>
             </div>
 
             <div className="overflow-x-auto touch-scroll custom-scrollbar">
@@ -324,39 +324,55 @@ export default function AutoJournalPage() {
                   {parsedData.map((row, idx) => (
                     <tr
                       key={idx}
-                      className="border-b border-slate-50 hover:bg-slate-50/50 align-top"
+                      className={`border-b align-top transition-colors ${
+                        row.is_duplicate
+                          ? "bg-orange-50/60 border-orange-100 hover:bg-orange-50"
+                          : "border-slate-50 hover:bg-slate-50/50"
+                      }`}
                     >
-                      <td className="p-2">
+                      <td className="p-2 pt-3">
                         <input
                           type="date"
                           value={row.transaction_date}
                           onChange={(e) =>
                             updateRow(idx, "transaction_date", e.target.value)
                           }
-                          className="w-full px-2 py-1.5 border border-slate-200 rounded outline-none focus:border-purple-400"
+                          className={`w-full px-2 py-1.5 border rounded outline-none ${row.is_duplicate ? "border-orange-200 focus:border-orange-400 bg-white" : "border-slate-200 focus:border-purple-400"}`}
                         />
                       </td>
 
-                      {/* KOLOM KETERANGAN (Bisa diedit manual, otomatis memanjang ke bawah) */}
-                      <td className="p-2 min-w-[350px]">
+                      <td className="p-2 pt-3 min-w-[350px]">
                         <textarea
                           rows={2}
                           value={row.description}
                           onChange={(e) =>
                             updateRow(idx, "description", e.target.value)
                           }
-                          className="w-full px-3 py-2 border border-slate-200 rounded outline-none focus:border-purple-400 resize-y min-h-[44px] text-sm leading-relaxed whitespace-normal"
+                          className={`w-full px-3 py-2 border rounded outline-none resize-y min-h-[44px] text-sm leading-relaxed whitespace-normal ${row.is_duplicate ? "border-orange-200 focus:border-orange-400 bg-white" : "border-slate-200 focus:border-purple-400"}`}
                           placeholder="Ketik keterangan jurnal..."
                         />
+                        {/* WARNING MESSAGE UNTUK DUPLIKAT */}
+                        {row.is_duplicate && (
+                          <div className="text-[11px] font-bold text-orange-600 mt-1.5 flex items-start gap-1">
+                            <AlertTriangle
+                              size={12}
+                              className="mt-0.5 shrink-0"
+                            />
+                            <span className="leading-tight">
+                              {row.duplicate_message} (Hapus jika benar
+                              duplikat)
+                            </span>
+                          </div>
+                        )}
                       </td>
 
-                      <td className="p-2 min-w-[200px]">
+                      <td className="p-2 pt-3 min-w-[200px]">
                         <select
                           value={row.debit_account_code}
                           onChange={(e) =>
                             updateRow(idx, "debit_account_code", e.target.value)
                           }
-                          className={`w-full px-2 py-2 border border-slate-200 rounded outline-none font-medium focus:border-purple-400 ${row.debit_account_code.startsWith("1") ? "text-emerald-700 bg-emerald-50" : ""}`}
+                          className={`w-full px-2 py-2 border rounded outline-none font-medium ${row.is_duplicate ? "border-orange-200 focus:border-orange-400 bg-white" : "border-slate-200 focus:border-purple-400"} ${row.debit_account_code.startsWith("1") ? "text-emerald-700 bg-emerald-50/50" : ""}`}
                         >
                           <option value="">-- Pilih --</option>
                           {coa.map((a) => (
@@ -366,7 +382,7 @@ export default function AutoJournalPage() {
                           ))}
                         </select>
                       </td>
-                      <td className="p-2 min-w-[200px]">
+                      <td className="p-2 pt-3 min-w-[200px]">
                         <select
                           value={row.credit_account_code}
                           onChange={(e) =>
@@ -376,7 +392,7 @@ export default function AutoJournalPage() {
                               e.target.value,
                             )
                           }
-                          className={`w-full px-2 py-2 border border-slate-200 rounded outline-none font-medium focus:border-purple-400 ${row.credit_account_code.startsWith("1") ? "text-emerald-700 bg-emerald-50" : ""}`}
+                          className={`w-full px-2 py-2 border rounded outline-none font-medium ${row.is_duplicate ? "border-orange-200 focus:border-orange-400 bg-white" : "border-slate-200 focus:border-purple-400"} ${row.credit_account_code.startsWith("1") ? "text-emerald-700 bg-emerald-50/50" : ""}`}
                         >
                           <option value="">-- Pilih --</option>
                           {coa.map((a) => (
@@ -386,19 +402,19 @@ export default function AutoJournalPage() {
                           ))}
                         </select>
                       </td>
-                      <td className="p-2 w-32">
+                      <td className="p-2 pt-3 w-32">
                         <CurrencyInput
                           value={row.amount}
                           onValueChange={(vals: any) =>
                             updateRow(idx, "amount", vals.floatValue || 0)
                           }
-                          className="w-full px-2 py-2 border border-slate-200 rounded outline-none text-right font-bold text-slate-700 focus:border-purple-400"
+                          className={`w-full px-2 py-2 border rounded outline-none text-right font-bold text-slate-700 ${row.is_duplicate ? "border-orange-200 focus:border-orange-400 bg-white" : "border-slate-200 focus:border-purple-400"}`}
                         />
                       </td>
-                      <td className="p-2 text-center pt-3">
+                      <td className="p-2 text-center pt-4">
                         <button
                           onClick={() => removeRow(idx)}
-                          className="p-1.5 text-slate-400 hover:text-red-500 rounded transition"
+                          className={`p-2 rounded-lg transition ${row.is_duplicate ? "text-orange-500 hover:bg-orange-100" : "text-slate-400 hover:text-red-500 hover:bg-red-50"}`}
                           title="Hapus Baris"
                         >
                           <Trash2 size={18} />
@@ -413,7 +429,7 @@ export default function AutoJournalPage() {
             <div className="bg-white border-t border-slate-200 p-4 flex flex-col md:flex-row justify-between items-center gap-4">
               <div className="flex flex-col">
                 <span className="text-xs font-bold text-slate-500 uppercase">
-                  Total Nominal
+                  Total Nominal Terdeteksi
                 </span>
                 <span className="text-2xl font-black text-slate-800">
                   Rp {totalAmount.toLocaleString("id-ID")}

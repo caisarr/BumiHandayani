@@ -142,6 +142,7 @@ class ManualReceiptSchema(BaseModel):
 class AutoJournalRequest(BaseModel):
     bank_account_code: str
     mutation_text: str
+
 # --- ENDPOINTS ---
 
 @app.get("/")
@@ -222,7 +223,7 @@ def delete_product(product_id: int):
         raise HTTPException(status_code=400, detail=f"Gagal menghapus produk: {str(e)}")
 
 
-# --- [UPDATED] FITUR TRACKING ITEM DENGAN PROFIT ---
+# --- FITUR TRACKING ITEM DENGAN PROFIT ---
 
 @app.get("/reports/trace-item")
 def trace_item_by_name(name: str):
@@ -301,7 +302,7 @@ def trace_item_by_name(name: str):
         raise HTTPException(500, str(e))
 
 
-# --- 2. AI ASSISTANT ENDPOINT (DYNAMIC / NO FORCING) ---
+# --- 2. AI ASSISTANT ENDPOINT ---
 
 @app.post("/ai/parse-order")
 def parse_order_with_ai(payload: AIParseRequest):
@@ -699,7 +700,7 @@ def create_manual_receipt(payload: ManualReceiptSchema):
     except Exception as e: raise HTTPException(500, str(e))
 
 # =========================================================================
-# 🔥 FUNGSI AUTO JURNAL AI (MESIN PENCARI NOMINAL & COA OTOMATIS) 🔥
+# 🔥 FUNGSI AUTO JURNAL AI (MESIN PENCARI NOMINAL, COA OTOMATIS, DUPLIKAT) 🔥
 # =========================================================================
 @app.post("/auto-journal/analyze-file")
 async def analyze_mutations_file(
@@ -764,8 +765,7 @@ Daftar Akun:
 """
 
         all_parsed_data = []
-        chunk_size = 10
-         # Memproses per 30 halaman agar stabil dan tidak membuang data valid
+        chunk_size = 30 # Memproses per 30 halaman agar stabil dan tidak membuang data valid
 
         for i in range(0, total_pages, chunk_size):
             chunk_text = ""
@@ -812,22 +812,18 @@ Contoh Output:
             except Exception: continue 
 
         # =========================================================================
-        # 🔥 FITUR BARU: PENCOCOKAN PENDAPATAN MURNI BERDASARKAN NOMINAL INVOICE
+        # 🔥 PENCOCOKAN PENDAPATAN MURNI BERDASARKAN NOMINAL INVOICE 🔥
         # =========================================================================
         if analysis_mode == "revenue" and all_parsed_data:
-            # Tarik SELURUH data invoice beserta sales_account_code kontak
             all_invoices = supabase.table("invoices").select("invoice_number, transaction_date, total_amount, contacts(name, sales_account_code)").execute().data
             
             filtered_data = []
             for item in all_parsed_data:
                 amt = float(item.get('amount', 0))
                 
-                # Mesin Pencari: Cari nota HANYA dengan mencocokkan nominal mutasi dan invoice
-                # Sistem memaklumi selisih potongan admin bank maksimal Rp 6.500
                 matched_invoices = [inv for inv in all_invoices if abs(float(inv['total_amount']) - amt) <= 6500]
                 
                 if matched_invoices:
-                    # ✅ JIKA NOMINAL COCOK DENGAN INVOICE TERTENTU
                     inv = matched_invoices[0]
                     contact = inv.get('contacts')
                     c_name = contact['name'] if contact else 'UMUM'
@@ -835,28 +831,23 @@ Contoh Output:
                     
                     specific_account = contact.get('sales_account_code') if contact else None
                     
-                    # Jika di data pelanggan belum diset akun pendapatannya, cari otomatis dari COA Pendapatan (Awalan 4)
                     if not specific_account:
                         for acc in coa_data:
                             if acc['account_code'].startswith('4-') and acc['account_code'] != '4-1100':
-                                # Bersihkan nama, contoh "Pendapatan - Senenan" menjadi "senenan"
                                 acc_keyword = re.sub(r'pendapatan\s*-\s*', '', acc['account_name'], flags=re.IGNORECASE).strip().lower()
                                 acc_keyword = acc_keyword.replace('pendapatan ', '').strip()
                                 
-                                # Jika "senenan" cocok dengan nama invoice "Dapur Senenan", maka GOLONGKAN!
                                 if acc_keyword and acc_keyword in c_name.lower():
                                     specific_account = acc['account_code']
                                     break
                                     
-                    # Jika nama daerah tetap tidak cocok, masukkan ke Pendapatan Penjualan Umum
                     if not specific_account:
                         specific_account = "4-1100" 
                         
                     item['description'] = f"PEMBAYARAN INVOICE {c_name.upper()} TANGGAL {inv_date}"
                     item['credit_account_code'] = specific_account
                 else:
-                    # ❌ JIKA NOMINAL TIDAK COCOK DENGAN NOTA MANAPUN
-                    item['credit_account_code'] = "4-1100" # Pendapatan Penjualan Umum
+                    item['credit_account_code'] = "4-1100" 
                     original_desc = item.get('description', 'Uang Masuk').replace('Pendapatan lain-lain', '')
                     item['description'] = f"PENDAPATAN MUTASI: {original_desc.upper()}"
                     
@@ -866,6 +857,40 @@ Contoh Output:
 
         if not all_parsed_data:
             raise HTTPException(status_code=500, detail="AI gagal menemukan transaksi. Pastikan PDF memiliki mutasi yang sesuai.")
+
+        # =====================================================================
+        # 🔥 FITUR BARU: PENGECEKAN DUPLIKAT DI DATABASE (BUKU BESAR) 🔥
+        # =====================================================================
+        dates = [item['transaction_date'] for item in all_parsed_data if item.get('transaction_date')]
+        
+        if dates:
+            min_date, max_date = min(dates), max(dates)
+            
+            # Tarik jurnal historis untuk rentang tanggal ini HANYA di akun bank yang bersangkutan
+            existing_lines = supabase.table("journal_lines").select(
+                "debit_amount, credit_amount, journal_entries!inner(transaction_date, description)"
+            ).eq("account_code", bank_account_code).gte("journal_entries.transaction_date", min_date).lte("journal_entries.transaction_date", max_date).execute().data
+            
+            # Bikin kamus pencarian cepat (Set) berdasarkan Tuple: (Tanggal, Nominal)
+            existing_lookup = set()
+            for line in existing_lines:
+                je = line.get('journal_entries', {})
+                d_date = je.get('transaction_date')
+                
+                # Bank account nominal bisa ada di debit atau credit
+                amt = float(line.get('debit_amount') or 0) + float(line.get('credit_amount') or 0)
+                existing_lookup.add((d_date, amt))
+
+            # Tandai data yang kembar
+            for item in all_parsed_data:
+                i_date = item.get('transaction_date')
+                i_amt = float(item.get('amount', 0))
+                
+                if (i_date, i_amt) in existing_lookup:
+                    item['is_duplicate'] = True
+                    item['duplicate_message'] = "⚠️ Transaksi dengan tgl & nominal ini sudah tercatat di sistem."
+                else:
+                    item['is_duplicate'] = False
 
         return {"status": "success", "data": all_parsed_data, "total_pages_processed": total_pages}
         
