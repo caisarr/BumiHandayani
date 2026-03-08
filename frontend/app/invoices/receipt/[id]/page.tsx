@@ -91,7 +91,15 @@ export default function ReceiptPage({
     const fetchInvoice = async () => {
       try {
         const res = await api.get(`/invoices/${id}/detail`);
-        setData(res.data);
+        const invoiceData = res.data;
+        setData(invoiceData);
+
+        // Set document.title setelah data loaded agar siap di semua platform (Print to PDF, iOS, Android)
+        const customerName = invoiceData.header.contacts?.name || "PELANGGAN";
+        const txDate = new Date(invoiceData.header.transaction_date);
+        const tanggal = txDate.getDate();
+        const bulan = txDate.toLocaleDateString("id-ID", { month: "long" });
+        document.title = `INV ${customerName} ${tanggal} ${bulan}`.toUpperCase();
       } catch (err) {
         console.error(err);
         alert("Data tidak ditemukan.");
@@ -103,14 +111,22 @@ export default function ReceiptPage({
     if (id) fetchInvoice();
   }, [id, router]);
 
-  // --- IPAD PRINT HANDLER (DITAMBAHKAN) ---
+  // --- PRINT HANDLER ---
   const handlePrint = () => {
+    if (!data) return;
+
+    // Pastikan title sudah benar sebelum print (re-set agar aman di semua platform)
+    const customerName = data.header.contacts?.name || "PELANGGAN";
+    const txDate = new Date(data.header.transaction_date);
+    const tanggal = txDate.getDate();
+    const bulan = txDate.toLocaleDateString("id-ID", { month: "long" });
+    document.title = `INV ${customerName} ${tanggal} ${bulan}`.toUpperCase();
+
     const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
     if (isIOS) {
-      toast(
-        "Membuka mode cetak. Gunakan Share -> Print di Safari jika dialog tidak muncul.",
-        { duration: 4000, icon: "🖨️" },
-      );
+      toast("Membuka mode cetak. Gunakan Share → Print di Safari jika dialog tidak muncul.", {
+        duration: 4000, icon: "🖨️",
+      });
       setTimeout(() => window.print(), 500);
     } else {
       window.print();

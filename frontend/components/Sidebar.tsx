@@ -142,16 +142,12 @@ export default function Sidebar({ mobileOpen, setMobileOpen }: SidebarProps) {
         >
           {(!isCollapsed || mobileOpen) && (
             <div className="flex items-center gap-3 overflow-hidden">
-              <div className="w-8 h-8 bg-blue-600 rounded-full flex items-center justify-center text-white font-bold shadow-lg shadow-blue-900/20 shrink-0">
-                K
+              <div className="w-8 h-8 bg-gradient-to-br from-indigo-500 to-blue-600 rounded-xl flex items-center justify-center text-white font-black shadow-lg shadow-indigo-900/40 shrink-0 text-xs">
+                KT
               </div>
               <div className="flex flex-col animate-in fade-in duration-300 whitespace-nowrap">
-                <span className="font-semibold text-sm text-white tracking-tight">
-                  Sistem Koperasi
-                </span>
-                <span className="text-[10px] text-slate-500">
-                  Koperasi Trisakti Bhakti
-                </span>
+                <span className="font-black text-sm text-white tracking-tight">Sistem Koperasi</span>
+                <span className="text-[10px] text-indigo-400 font-semibold">Koperasi Trisakti</span>
               </div>
             </div>
           )}
@@ -200,11 +196,11 @@ export default function Sidebar({ mobileOpen, setMobileOpen }: SidebarProps) {
                     <li key={item.href}>
                       <Link
                         href={item.href}
-                        className={`group flex items-center gap-3 px-3 py-2 rounded-md text-sm transition-all duration-200 
+                        className={`group flex items-center gap-3 px-3 py-2 rounded-xl text-sm transition-all duration-200 
                           ${
                             isActive
-                              ? "bg-[#1f6feb]/10 text-[#58a6ff] font-medium border-l-2 border-[#1f6feb]"
-                              : "text-slate-400 hover:text-slate-100 hover:bg-slate-800"
+                              ? "bg-indigo-500/15 text-indigo-300 font-semibold border border-indigo-500/20"
+                              : "text-slate-400 hover:text-slate-100 hover:bg-slate-800/80"
                           } 
                           ${
                             isCollapsed && !mobileOpen

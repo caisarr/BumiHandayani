@@ -4,152 +4,293 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* =========================================================
+   PREMIUM DESIGN SYSTEM — KOPERASI TRISAKTI
+   ========================================================= */
 :root {
   --sidebar-width: 240px;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
+
+  /* Color System */
+  --background: oklch(0.98 0.005 250);
+  --foreground: oklch(0.13 0.02 250);
   --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
+  --card-foreground: oklch(0.13 0.02 250);
   --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
+  --popover-foreground: oklch(0.13 0.02 250);
+
+  /* Primary - Indigo/Blue */
+  --primary: oklch(0.46 0.22 264);
+  --primary-foreground: oklch(1 0 0);
+
+  /* Secondary */
+  --secondary: oklch(0.96 0.008 250);
+  --secondary-foreground: oklch(0.25 0.02 250);
+
+  /* Muted */
+  --muted: oklch(0.96 0.005 250);
+  --muted-foreground: oklch(0.52 0.02 250);
+
+  /* Accent */
+  --accent: oklch(0.93 0.04 264);
+  --accent-foreground: oklch(0.35 0.15 264);
+
+  /* Destructive */
   --destructive: oklch(0.58 0.22 27);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.809 0.105 251.813);
-  --chart-2: oklch(0.623 0.214 259.815);
-  --chart-3: oklch(0.546 0.245 262.881);
-  --chart-4: oklch(0.488 0.243 264.376);
-  --chart-5: oklch(0.424 0.199 265.638);
-  --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+  --destructive-foreground: oklch(1 0 0);
+
+  /* Borders & Ring */
+  --border: oklch(0.91 0.008 250);
+  --input: oklch(0.91 0.008 250);
+  --ring: oklch(0.60 0.20 264);
+
+  /* Radius */
+  --radius: 0.75rem;
+
+  /* Charts */
+  --chart-1: oklch(0.62 0.22 264);
+  --chart-2: oklch(0.62 0.18 160);
+  --chart-3: oklch(0.65 0.18 30);
+  --chart-4: oklch(0.62 0.20 300);
+  --chart-5: oklch(0.60 0.22 20);
+
+  /* Sidebar */
+  --sidebar: oklch(0.10 0.02 264);
+  --sidebar-foreground: oklch(0.85 0.02 250);
+  --sidebar-primary: oklch(0.62 0.22 264);
+  --sidebar-primary-foreground: oklch(1 0 0);
+  --sidebar-accent: oklch(0.18 0.03 264);
+  --sidebar-accent-foreground: oklch(0.90 0.01 250);
+  --sidebar-border: oklch(0.20 0.02 264);
+  --sidebar-ring: oklch(0.50 0.22 264);
 }
 
+/* =========================================================
+   BODY — PREMIUM MESH GRADIENT BACKGROUND
+   ========================================================= */
 body {
-  background-color: var(--background);
+  background-color: oklch(0.97 0.008 250);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   overscroll-behavior-y: none;
-  /* Premium subtle background gradient */
-  background-image: 
-    radial-gradient(at 0% 0%, hsla(210, 100%, 97%, 1) 0px, transparent 50%),
-    radial-gradient(at 100% 0%, hsla(250, 100%, 98%, 1) 0px, transparent 50%),
-    radial-gradient(at 100% 100%, hsla(200, 100%, 96%, 1) 0px, transparent 50%);
+  background-image:
+    radial-gradient(ellipse at 0% 0%, hsla(220, 100%, 96%, 0.8) 0px, transparent 55%),
+    radial-gradient(ellipse at 100% 0%, hsla(265, 100%, 97%, 0.7) 0px, transparent 50%),
+    radial-gradient(ellipse at 50% 100%, hsla(200, 100%, 96%, 0.6) 0px, transparent 50%);
   background-attachment: fixed;
+  min-height: 100dvh;
 }
 
-/* Smooth Premium Scrollbar */
-.custom-scrollbar::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+/* =========================================================
+   GLASSMORPHISM UTILITIES
+   ========================================================= */
+.glass {
+  background: rgba(255, 255, 255, 0.72);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  box-shadow:
+    0 4px 24px -4px rgba(0, 0, 0, 0.07),
+    0 1px 4px rgba(0, 0, 0, 0.04),
+    inset 0 1px 0 rgba(255, 255, 255, 0.8);
 }
-.custom-scrollbar::-webkit-scrollbar-track {
+
+.glass-panel {
+  background: rgba(255, 255, 255, 0.85);
+  border: 1px solid rgba(226, 232, 240, 0.6);
+  box-shadow:
+    0 1px 3px rgba(0, 0, 0, 0.04),
+    0 8px 24px -6px rgba(0, 0, 0, 0.06);
+  transition: box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.glass-panel:hover {
+  box-shadow:
+    0 1px 3px rgba(0, 0, 0, 0.05),
+    0 12px 32px -8px rgba(99, 102, 241, 0.1);
+}
+
+/* =========================================================
+   PREMIUM CARD VARIANTS
+   ========================================================= */
+.card-gradient-blue {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+}
+.card-gradient-emerald {
+  background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+}
+.card-gradient-rose {
+  background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+}
+.card-gradient-amber {
+  background: linear-gradient(135deg, #f7971e 0%, #ffd200 100%);
+}
+.card-gradient-indigo {
+  background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+}
+
+/* Stat Card Glow Effect */
+.stat-card-glow {
+  position: relative;
+  overflow: hidden;
+}
+.stat-card-glow::before {
+  content: '';
+  position: absolute;
+  top: -50%;
+  right: -50%;
+  width: 200%;
+  height: 200%;
+  background: radial-gradient(circle, rgba(255,255,255,0.12) 0%, transparent 60%);
+  pointer-events: none;
+}
+
+/* =========================================================
+   ANIMATED GRADIENT TEXT
+   ========================================================= */
+.gradient-text {
+  background: linear-gradient(135deg, #667eea, #764ba2, #4facfe);
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: gradient-shift 4s ease infinite;
+}
+
+@keyframes gradient-shift {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+/* =========================================================
+   TABLE PREMIUM STYLES
+   ========================================================= */
+.table-premium thead tr {
+  background: linear-gradient(90deg, oklch(0.97 0.015 264), oklch(0.96 0.01 250));
+}
+.table-premium tbody tr {
+  border-bottom: 1px solid oklch(0.94 0.005 250);
+  transition: background-color 0.15s ease, transform 0.1s ease;
+}
+.table-premium tbody tr:hover {
+  background: oklch(0.97 0.015 264);
+}
+
+/* =========================================================
+   BADGE STYLES
+   ========================================================= */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+}
+
+.badge-blue { background: oklch(0.93 0.06 264); color: oklch(0.35 0.18 264); }
+.badge-emerald { background: oklch(0.93 0.06 160); color: oklch(0.30 0.15 160); }
+.badge-rose { background: oklch(0.93 0.06 20); color: oklch(0.35 0.18 20); }
+.badge-amber { background: oklch(0.95 0.08 80); color: oklch(0.38 0.15 70); }
+.badge-slate { background: oklch(0.93 0.005 250); color: oklch(0.35 0.01 250); }
+
+/* =========================================================
+   CUSTOM SCROLLBAR — PREMIUM
+   ========================================================= */
+.custom-scrollbar::-webkit-scrollbar,
+::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+::-webkit-scrollbar-track {
   background: transparent;
 }
-.custom-scrollbar::-webkit-scrollbar-thumb {
-  background: rgba(148, 163, 184, 0.3);
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, rgba(99, 102, 241, 0.3), rgba(168, 85, 247, 0.2));
   border-radius: 10px;
 }
-.custom-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: rgba(148, 163, 184, 0.5);
+::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg, rgba(99, 102, 241, 0.6), rgba(168, 85, 247, 0.4));
+}
+.scrollbar-hide::-webkit-scrollbar { display: none; }
+.scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
+
+/* =========================================================
+   FLOATING LABEL & INPUT GLOW Effect
+   ========================================================= */
+input:focus, textarea:focus, select:focus {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15);
+  border-color: oklch(0.60 0.20 264);
 }
 
-/* Glassmorphism Utilities */
-.glass {
-  background: rgba(255, 255, 255, 0.8);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, 0.6);
-  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+/* =========================================================
+   DASHBOARD MENU CARD HOVER
+   ========================================================= */
+.menu-card {
+  transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.25s ease;
 }
-.glass-panel {
-  background: white;
-  border: 1px solid rgba(226, 232, 240, 0.8);
-  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.05), 0 4px 6px -2px rgba(0, 0, 0, 0.025);
+.menu-card:hover {
+  transform: translateY(-6px);
+  box-shadow: 0 20px 40px -12px rgba(99, 102, 241, 0.2);
 }
 
-/* --- CUSTOM IPAD OPTIMIZATIONS --- */
+/* =========================================================
+   ANIMATED SHIMMER (Loading states)
+   ========================================================= */
+@keyframes shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+.shimmer {
+  background: linear-gradient(90deg,
+    rgba(226, 232, 240, 0.5) 25%,
+    rgba(241, 245, 249, 0.9) 50%,
+    rgba(226, 232, 240, 0.5) 75%
+  );
+  background-size: 200% auto;
+  animation: shimmer 1.6s linear infinite;
+}
+
+/* =========================================================
+   PAGE SECTION DIVIDER
+   ========================================================= */
+.section-divider {
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(99, 102, 241, 0.2), transparent);
+  margin: 24px 0;
+}
+
+/* =========================================================
+   TOUCH & MOBILE OPTIMIZATIONS
+   ========================================================= */
 .no-select {
   -webkit-touch-callout: none;
   -webkit-user-select: none;
   user-select: none;
 }
-.scrollbar-hide::-webkit-scrollbar {
-  display: none;
-}
-.scrollbar-hide {
-  -ms-overflow-style: none;
-  scrollbar-width: none;
-}
 .touch-scroll {
   -webkit-overflow-scrolling: touch;
 }
-
-/* Fix tampilan input date di iOS/iPadOS */
 input[type="date"] {
   -webkit-appearance: none;
   appearance: none;
-  min-height: 44px;
-  background-color: white;
-}
-input[type="date"]:invalid::-webkit-datetime-edit {
-  color: #94a3b8;
+  min-height: 40px;
 }
 
 /* =========================================================
-   GLOBAL PRINT STYLES (IPAD FIX TUNTAS) 
+   GLOBAL PRINT STYLES
    ========================================================= */
 @media print {
-  @page {
-    size: A4 portrait;
-    margin: 10mm;
-  }
-  aside, 
-  nav, 
-  header, 
-  footer, 
-  .sidebar, 
-  [role="dialog"], 
-  [role="tooltip"],
-  .group-hover\:opacity-100,
-  .no-print {
-    display: none !important;
-    visibility: hidden !important;
-    opacity: 0 !important;
-    height: 0 !important;
-    width: 0 !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    position: absolute !important;
-    pointer-events: none !important;
-  }
-  body,
-  main,
-  #root,
-  #__next {
-    width: 100% !important;
-    max-width: 100% !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    overflow: visible !important;
-    position: relative !important;
-    left: 0 !important;
-    margin-left: 0 !important;
+  @page { size: A4 portrait; margin: 10mm; }
+  aside, nav, header, footer, .sidebar,
+  [role="dialog"], [role="tooltip"],
+  .no-print { display: none !important; visibility: hidden !important; }
+  body, main, #root, #__next {
+    width: 100% !important; max-width: 100% !important;
+    margin: 0 !important; padding: 0 !important;
   }
   body {
     background-color: white !important;
@@ -158,44 +299,33 @@ input[type="date"]:invalid::-webkit-datetime-edit {
   * {
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
-    color: black !important;
-    text-shadow: none !important;
     box-sizing: border-box !important;
   }
 }
 
+/* =========================================================
+   SHADCN THEME TOKENS (keep for compatibility)
+   ========================================================= */
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.87 0.00 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.371 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.809 0.105 251.813);
-  --chart-2: oklch(0.623 0.214 259.815);
-  --chart-3: oklch(0.546 0.245 262.881);
-  --chart-4: oklch(0.488 0.243 264.376);
-  --chart-5: oklch(0.424 0.199 265.638);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+  --background: oklch(0.10 0.02 264);
+  --foreground: oklch(0.95 0.01 250);
+  --card: oklch(0.15 0.02 264);
+  --card-foreground: oklch(0.95 0.01 250);
+  --popover: oklch(0.15 0.02 264);
+  --popover-foreground: oklch(0.95 0.01 250);
+  --primary: oklch(0.62 0.22 264);
+  --primary-foreground: oklch(1 0 0);
+  --secondary: oklch(0.20 0.02 264);
+  --secondary-foreground: oklch(0.90 0.01 250);
+  --muted: oklch(0.20 0.02 264);
+  --muted-foreground: oklch(0.60 0.02 250);
+  --accent: oklch(0.25 0.05 264);
+  --accent-foreground: oklch(0.90 0.01 250);
+  --destructive: oklch(0.65 0.22 20);
+  --destructive-foreground: oklch(1 0 0);
+  --border: oklch(0.25 0.02 264);
+  --input: oklch(0.25 0.02 264);
+  --ring: oklch(0.55 0.20 264);
 }
 
 @theme inline {
@@ -216,6 +346,7 @@ input[type="date"]:invalid::-webkit-datetime-edit {
   --color-ring: var(--ring);
   --color-input: var(--input);
   --color-border: var(--border);
+  --color-destructive-foreground: var(--destructive-foreground);
   --color-destructive: var(--destructive);
   --color-accent-foreground: var(--accent-foreground);
   --color-accent: var(--accent);
@@ -241,13 +372,7 @@ input[type="date"]:invalid::-webkit-datetime-edit {
 }
 
 @layer base {
-  * {
-    @apply border-border outline-ring/50;
-  }
-  body {
-    @apply bg-background text-foreground;
-  }
-  html {
-    @apply font-sans;
-  }
+  * { @apply border-border outline-ring/50; }
+  body { @apply bg-background text-foreground; }
+  html { @apply font-sans; }
 }

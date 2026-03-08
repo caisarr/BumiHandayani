@@ -427,23 +427,24 @@ export default function ReportsPage() {
   );
 
   return (
-    <div className="min-h-screen bg-transparent p-6 md:p-8 font-sans text-slate-800">
+    <div className="min-h-screen p-6 md:p-8 font-sans text-slate-800">
       <div className="max-w-7xl mx-auto">
-        {/* HEADER */}
+        {/* ─── HEADER ─── */}
         <div className="flex flex-col md:flex-row flex-wrap justify-between items-start md:items-center mb-6 gap-4">
-          <div>
-            <h1 className="text-3xl font-bold text-slate-900 flex items-center gap-3">
-              <BookOpen className="text-blue-600" /> Laporan Keuangan
-            </h1>
-            <p className="text-slate-500 text-sm mt-1 ml-1">
-              Pantau Neraca, Laba Rugi, dan Arus Kas secara real-time.
-            </p>
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-orange-500 to-amber-600 flex items-center justify-center shadow-lg shadow-orange-500/30">
+              <BookOpen size={20} className="text-white" />
+            </div>
+            <div>
+              <h1 className="text-2xl font-black text-slate-900">Laporan Keuangan</h1>
+              <p className="text-slate-400 text-sm">Neraca, Laba Rugi & Arus Kas real-time.</p>
+            </div>
           </div>
           <button
             onClick={downloadExcel}
-            className="bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-2.5 rounded-xl font-bold flex items-center gap-2 shadow-lg shadow-emerald-200 transition transform active:scale-95"
+            className="bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white px-5 py-2.5 rounded-xl font-bold flex items-center gap-2 shadow-lg shadow-emerald-500/25 hover:-translate-y-0.5 transition-all"
           >
-            <Download size={18} /> Download Excel
+            <Download size={17} /> Download Excel
           </button>
         </div>
 
@@ -533,25 +534,24 @@ export default function ReportsPage() {
           </div>
         </div>
 
-        {/* TABS */}
-        <div className="flex gap-2 mb-4 border-b border-slate-200 overflow-x-auto">
+        {/* ─── TABS ─── */}
+        <div className="flex gap-1 mb-4 bg-slate-100 p-1 rounded-2xl w-fit">
           {[
-            { id: "IS", label: "Laba Rugi", icon: null },
-            { id: "BS", label: "Neraca", icon: null },
-            { id: "CF", label: "Arus Kas", icon: TrendingUp },
-            { id: "JOURNAL", label: "Jurnal Umum", icon: FileText },
+            { id: "IS", label: "Laba Rugi", emoji: "📊" },
+            { id: "BS", label: "Neraca", emoji: "⚖️" },
+            { id: "CF", label: "Arus Kas", emoji: "💸" },
+            { id: "JOURNAL", label: "Jurnal", emoji: "📝" },
           ].map((tab) => (
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id as any)}
-              className={`px-4 py-3 text-sm font-bold border-b-2 transition whitespace-nowrap flex items-center gap-2 ${
+              className={`px-4 py-2 text-sm font-bold rounded-xl transition-all whitespace-nowrap flex items-center gap-1.5 ${
                 activeTab === tab.id
-                  ? "border-blue-600 text-blue-700 bg-blue-50/50 rounded-t-xl"
-                  : "border-transparent text-slate-500 hover:text-slate-700 hover:bg-slate-50/50 rounded-t-xl"
+                  ? "bg-white text-slate-900 shadow-sm"
+                  : "text-slate-500 hover:text-slate-700"
               }`}
             >
-              {tab.icon && <tab.icon size={16} />}
-              {tab.label}
+              <span>{tab.emoji}</span> {tab.label}
             </button>
           ))}
         </div>

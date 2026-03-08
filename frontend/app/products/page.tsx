@@ -152,83 +152,86 @@ export default function ProductsPage() {
   };
 
   return (
-    <div className="min-h-screen bg-transparent p-4 md:p-6 lg:p-8 font-sans text-slate-800">
+    <div className="min-h-screen p-4 md:p-6 lg:p-8 font-sans text-slate-800">
       <div className="max-w-7xl mx-auto">
+        {/* ─── HEADER ─── */}
         <div className="flex flex-col md:flex-row flex-wrap justify-between items-start md:items-center mb-6 gap-4">
-          <div>
-            <h1 className="text-2xl md:text-3xl font-bold text-slate-900">
-              Master Produk
-            </h1>
-            <p className="text-sm text-slate-500">
-              Manajemen harga jual dan modal (Total: {filteredProducts.length}{" "}
-              item)
-            </p>
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-purple-500 to-violet-600 flex items-center justify-center shadow-lg shadow-purple-500/30">
+              <LayoutGrid size={20} className="text-white" />
+            </div>
+            <div>
+              <h1 className="text-2xl font-black text-slate-900">Master Produk</h1>
+              <p className="text-sm text-slate-400">{filteredProducts.length} item ditemukan</p>
+            </div>
           </div>
           <button
             onClick={handleOpenAdd}
-            className="bg-blue-600 hover:bg-blue-700 text-white px-5 py-3 rounded-xl font-bold flex items-center justify-center gap-2 shadow-lg shadow-blue-200 transition"
+            className="bg-gradient-to-r from-purple-500 to-violet-600 hover:from-purple-600 hover:to-violet-700 text-white px-5 py-2.5 rounded-xl font-bold flex items-center gap-2 shadow-lg shadow-purple-500/25 hover:-translate-y-0.5 transition-all"
           >
-            <Plus size={20} /> Tambah Produk
+            <Plus size={19} /> Tambah Produk
           </button>
         </div>
 
-        {/* Search & Filter */}
-        <div className="relative mb-6">
-          <Search
-            className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
-            size={20}
-          />
+        {/* ─── SEARCH ─── */}
+        <div className="relative mb-5">
+          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" size={17} />
           <input
             type="text"
             placeholder="Cari nama produk..."
-            className="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500 transition shadow-sm glass-panel"
+            className="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-purple-300/50 transition shadow-sm bg-white/80 backdrop-blur-sm text-sm"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
           />
         </div>
 
-        <div className="mb-6 overflow-x-auto pb-2 scrollbar-hide">
+        {/* ─── CATEGORY PILLS ─── */}
+        <div className="mb-5 overflow-x-auto pb-2 scrollbar-hide">
           <div className="flex space-x-2">
-            {CATEGORIES.map((cat) => (
-              <button
-                key={cat}
-                onClick={() => setSelectedCategory(cat)}
-                className={`px-4 py-2 rounded-full text-xs md:text-sm font-bold whitespace-nowrap transition-all ${
-                  selectedCategory === cat
-                    ? "bg-slate-800 text-white shadow-md"
-                    : "bg-white text-slate-600 border border-slate-200 hover:bg-slate-100"
-                }`}
-              >
-                {cat}
-              </button>
-            ))}
+            {CATEGORIES.map((cat) => {
+              const catColors: Record<string, string> = {
+                SEMUA: "from-slate-600 to-slate-800",
+                KARBOHIDRAT: "from-amber-400 to-orange-500",
+                BUMBU: "from-red-400 to-rose-500",
+                SAYUR: "from-emerald-400 to-green-500",
+                PROTEIN: "from-blue-400 to-indigo-500",
+                KEDELAI: "from-yellow-400 to-amber-500",
+                BUAH: "from-pink-400 to-rose-500",
+                SNACK: "from-purple-400 to-violet-500",
+                OPERASIONAL: "from-teal-400 to-cyan-500",
+                LAINNYA: "from-slate-400 to-slate-500",
+              };
+              return (
+                <button
+                  key={cat}
+                  onClick={() => setSelectedCategory(cat)}
+                  className={`px-4 py-1.5 rounded-full text-xs font-black whitespace-nowrap transition-all ${
+                    selectedCategory === cat
+                      ? `bg-gradient-to-r ${catColors[cat] || "from-slate-600 to-slate-800"} text-white shadow-md scale-105`
+                      : "bg-white text-slate-500 border border-slate-200 hover:border-slate-300 hover:shadow-sm"
+                  }`}
+                >
+                  {cat}
+                </button>
+              );
+            })}
           </div>
         </div>
 
-        {/* Tabel Data */}
-        <div className="glass-panel rounded-3xl shadow-sm border border-slate-200 overflow-hidden min-h-[400px] flex flex-col">
+        {/* ─── TABLE ─── */}
+        <div className="glass-panel rounded-3xl overflow-hidden min-h-[400px] flex flex-col">
           <div className="overflow-x-auto">
-            <table className="w-full text-left min-w-[700px]">
-              <thead className="bg-slate-50/50 border-b border-slate-200/60">
-                <tr>
-                  <th className="p-4 font-bold text-slate-600 text-sm">
-                    Nama Produk
-                  </th>
-                  <th className="p-4 font-bold text-slate-600 text-sm">
-                    Kategori
-                  </th>
-                  <th className="p-4 font-bold text-slate-600 text-right text-sm">
-                    Harga Jual
-                  </th>
-                  <th className="p-4 font-bold text-slate-600 text-right text-sm">
-                    Harga Modal
-                  </th>
-                  <th className="p-4 font-bold text-slate-600 text-center text-sm">
-                    Aksi
-                  </th>
+            <table className="w-full text-left min-w-[700px] table-premium">
+              <thead>
+                <tr className="text-xs font-black text-slate-500 uppercase tracking-wider border-b border-slate-200">
+                  <th className="p-4 pl-5">Nama Produk</th>
+                  <th className="p-4">Kategori</th>
+                  <th className="p-4 text-right">Harga Jual</th>
+                  <th className="p-4 text-right">Harga Modal</th>
+                  <th className="p-4 text-center">Aksi</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody>
                 {loading ? (
                   [1, 2, 3, 4, 5].map((i) => (
                     <tr key={i}>
@@ -264,46 +267,40 @@ export default function ProductsPage() {
                   </tr>
                 ) : (
                   paginatedProducts.map((p: any) => (
-                    <tr
-                      key={p.id}
-                      className="even:bg-slate-50 hover:bg-slate-100 transition-colors"
-                    >
-                      <td className="p-4 font-medium text-slate-800 text-sm">
-                        {p.name}
-                        <div className="text-xs text-slate-400 mt-0.5">
-                          /{p.unit}
+                    <tr key={p.id} className="hover:bg-violet-50/40 transition-colors border-b border-slate-100 last:border-0">
+                      <td className="p-4 pl-5">
+                        <p className="font-bold text-slate-800 text-sm">{p.name}</p>
+                        <div className="text-xs text-slate-400 mt-0.5 flex items-center gap-2">
+                          <span>/{p.unit}</span>
+                          {p.future_price > 0 && (
+                            <span className="badge badge-amber">Next: Rp {p.future_price.toLocaleString()}</span>
+                          )}
                         </div>
-                        {/* INDICATOR FUTURE PRICE */}
-                        {p.future_price > 0 && (
-                          <span className="text-[10px] text-orange-500 font-bold ml-1 bg-orange-50 px-1 rounded">
-                            (Next: {p.future_price.toLocaleString()})
-                          </span>
-                        )}
                       </td>
                       <td className="p-4">
-                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-800 whitespace-nowrap">
-                          {p.category || "-"}
-                        </span>
+                        <span className="badge badge-slate">{p.category || "-"}</span>
                       </td>
-                      <td className="p-4 text-right text-sm font-bold text-slate-700">
+                      <td className="p-4 text-right text-sm font-black text-slate-800">
                         Rp {p.price.toLocaleString()}
                       </td>
-                      <td className="p-4 text-right text-slate-500 text-sm font-medium">
+                      <td className="p-4 text-right text-slate-500 text-sm font-semibold">
                         Rp {p.cost_price.toLocaleString()}
                       </td>
-                      <td className="p-4 text-center flex justify-center gap-2">
-                        <button
-                          onClick={() => handleEditClick(p)}
-                          className="text-blue-400 hover:text-blue-600 bg-blue-50 p-2 rounded-lg transition"
-                        >
-                          <Pencil size={16} />
-                        </button>
-                        <button
-                          onClick={() => handleDelete(p.id)}
-                          className="text-red-400 hover:text-red-600 bg-red-50 p-2 rounded-lg transition"
-                        >
-                          <Trash2 size={16} />
-                        </button>
+                      <td className="p-4 text-center">
+                        <div className="flex justify-center gap-2">
+                          <button
+                            onClick={() => handleEditClick(p)}
+                            className="text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 p-2 rounded-lg transition"
+                          >
+                            <Pencil size={16} />
+                          </button>
+                          <button
+                            onClick={() => handleDelete(p.id)}
+                            className="text-slate-400 hover:text-rose-500 hover:bg-rose-50 p-2 rounded-lg transition"
+                          >
+                            <Trash2 size={16} />
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   ))

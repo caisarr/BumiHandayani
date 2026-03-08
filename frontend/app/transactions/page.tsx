@@ -151,53 +151,51 @@ export default function TransactionsPage() {
   };
 
   return (
-    <div className="min-h-screen bg-transparent p-4 md:p-8 font-sans text-slate-900">
+    <div className="min-h-screen p-4 md:p-8 font-sans text-slate-900">
       <div className="max-w-6xl mx-auto">
-        <div className="flex flex-col md:flex-row flex-wrap items-start md:items-center gap-4 mb-6">
+        {/* ─── HEADER ─── */}
+        <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 mb-6">
           <Link
             href="/"
-            className="glass-panel p-2 rounded-xl text-slate-500 hover:text-indigo-600 hover:bg-slate-50 transition-all shadow-sm"
+            className="glass p-2 rounded-xl text-slate-500 hover:text-indigo-600 transition-all shadow-sm flex-shrink-0"
           >
             <ArrowLeft size={20} />
           </Link>
-          <div>
-            <h1 className="text-xl md:text-2xl font-bold text-slate-800 flex items-center gap-2">
-              <History className="text-blue-600" /> Riwayat Transaksi
+          <div className="flex-1">
+            <h1 className="text-xl md:text-2xl font-black text-slate-900 flex items-center gap-2">
+              <History className="text-indigo-500" size={24} />
+              Riwayat Transaksi
             </h1>
-            <p className="text-slate-500 text-xs md:text-sm">
-              Daftar seluruh invoice yang telah dibuat.
-            </p>
+            <p className="text-slate-400 text-xs mt-0.5">Seluruh invoice & data penjualan.</p>
           </div>
         </div>
 
-        <div className="glass-panel p-5 rounded-2xl mb-6 space-y-4">
-          <div className="flex flex-col md:flex-row flex-wrap gap-4">
+        {/* ─── FILTER BAR ─── */}
+        <div className="glass-panel p-4 rounded-2xl mb-4 space-y-3">
+          <div className="flex flex-col md:flex-row flex-wrap gap-3">
             <div className="relative flex-1">
               <Input
                 type="text"
                 placeholder="Cari No. Invoice atau Nama Pelanggan..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-10 pr-4 py-6 bg-slate-50 border-slate-200 text-sm shadow-none"
+                className="w-full pl-10 bg-slate-50 border-slate-200 text-sm"
               />
-              <Search
-                size={18}
-                className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
-              />
+              <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
             </div>
 
-            <div className="bg-slate-100 p-1 rounded-lg flex shrink-0 h-12">
+            <div className="bg-slate-100 p-1 rounded-xl flex shrink-0">
               <Button
-                variant={filterMode === "daily" ? "default" : "ghost"}
+                variant="ghost"
                 onClick={() => setFilterMode("daily")}
-                className={`px-6 h-full font-bold ${filterMode === "daily" ? "bg-white text-blue-600 hover:bg-slate-50 shadow-sm" : "text-slate-500 hover:text-slate-700 hover:bg-slate-200/50"}`}
+                className={`px-5 text-sm font-bold rounded-lg transition-all ${filterMode === "daily" ? "bg-white text-indigo-600 shadow-sm" : "text-slate-500"}`}
               >
                 Harian
               </Button>
               <Button
-                variant={filterMode === "range" ? "default" : "ghost"}
+                variant="ghost"
                 onClick={() => setFilterMode("range")}
-                className={`px-6 h-full font-bold ${filterMode === "range" ? "bg-white text-blue-600 hover:bg-slate-50 shadow-sm" : "text-slate-500 hover:text-slate-700 hover:bg-slate-200/50"}`}
+                className={`px-5 text-sm font-bold rounded-lg transition-all ${filterMode === "range" ? "bg-white text-indigo-600 shadow-sm" : "text-slate-500"}`}
               >
                 Rentang
               </Button>
@@ -206,169 +204,121 @@ export default function TransactionsPage() {
 
           <div>
             {filterMode === "daily" ? (
-              <div className="flex items-center gap-2 w-full md:w-auto">
-                <Button
-                  variant="outline"
-                  size="icon"
-                  onClick={() => changeDay(-1)}
-                  className="h-10 w-10 text-slate-600"
-                >
-                  <ChevronLeft size={20} />
+              <div className="flex items-center gap-2">
+                <Button variant="outline" size="icon" onClick={() => changeDay(-1)} className="h-10 w-10 rounded-xl">
+                  <ChevronLeft size={18} />
                 </Button>
-                <div className="relative flex-1 md:flex-none">
+                <div className="relative">
                   <Input
                     type="date"
                     value={currentDate}
                     onChange={(e) => setCurrentDate(e.target.value)}
-                    className="w-full md:w-48 pl-10 h-10 bg-slate-50 border-slate-200 font-bold"
+                    className="w-48 pl-9 bg-slate-50 border-slate-200 font-bold text-slate-700"
                   />
-                  <Calendar
-                    size={16}
-                    className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
-                  />
+                  <Calendar size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-indigo-400" />
                 </div>
-                <Button
-                  variant="outline"
-                  size="icon"
-                  onClick={() => changeDay(1)}
-                  className="h-10 w-10 text-slate-600"
-                >
-                  <ChevronRight size={20} />
+                <Button variant="outline" size="icon" onClick={() => changeDay(1)} className="h-10 w-10 rounded-xl">
+                  <ChevronRight size={18} />
                 </Button>
               </div>
             ) : (
-              <div className="flex flex-col sm:flex-row items-center gap-2 w-full md:w-auto">
-                <div className="flex items-center gap-2 w-full sm:w-auto">
+              <div className="flex flex-col sm:flex-row items-center gap-2">
+                <div className="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3">
                   <Input
                     type="date"
                     value={startDate}
                     onChange={(e) => setStartDate(e.target.value)}
-                    className="w-full sm:w-auto bg-slate-50 border-slate-200"
+                    className="border-0 bg-transparent shadow-none font-medium"
                   />
-                  <span className="text-slate-300">-</span>
+                  <span className="text-slate-300">→</span>
                   <Input
                     type="date"
                     value={endDate}
                     onChange={(e) => setEndDate(e.target.value)}
-                    className="w-full sm:w-auto bg-slate-50 border-slate-200"
+                    className="border-0 bg-transparent shadow-none font-medium"
                   />
                 </div>
-                <Button
-                  onClick={() => fetchData()}
-                  className="w-full sm:w-auto bg-blue-600 hover:bg-blue-700 text-white font-bold gap-2"
-                >
-                  <Filter size={16} /> Terapkan
+                <Button onClick={() => fetchData()} className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold gap-2 rounded-xl">
+                  <Filter size={15} /> Terapkan
                 </Button>
               </div>
             )}
           </div>
         </div>
 
-        {/* --- SUMMARY CARD DENGAN PEMISAHAN KATEGORI --- */}
+        {/* ─── SUMMARY STAT CHIPS ─── */}
         {!loading && (
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
-            <div className="bg-slate-50 p-3 rounded-xl border border-slate-200">
-              <p className="text-[10px] uppercase font-bold text-slate-400">
-                Total Transaksi
-              </p>
-              <p className="text-lg font-black text-slate-700">
-                {summary.count}
-              </p>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
+            <div className="glass-panel rounded-2xl p-4">
+              <p className="text-[10px] uppercase font-black text-slate-400 tracking-widest">Transaksi</p>
+              <p className="text-2xl font-black text-slate-800 mt-1">{summary.count}</p>
             </div>
-            <div className="bg-indigo-50 p-3 rounded-xl border border-indigo-100">
-              <p className="text-[10px] uppercase font-bold text-indigo-500">
-                Bahan Baku
-              </p>
-              <p className="text-lg font-black text-indigo-700">
-                {formatRupiah(summary.bahanBaku)}
-              </p>
+            <div className="rounded-2xl p-4 bg-gradient-to-br from-indigo-500 to-blue-600 text-white shadow-lg shadow-indigo-500/20">
+              <p className="text-[10px] uppercase font-black tracking-widest opacity-80">Bahan Baku</p>
+              <p className="text-lg font-black mt-1 leading-tight">{formatRupiah(summary.bahanBaku)}</p>
             </div>
-            <div className="bg-rose-50 p-3 rounded-xl border border-rose-100">
-              <p className="text-[10px] uppercase font-bold text-rose-500">
-                Operasional
-              </p>
-              <p className="text-lg font-black text-rose-700">
-                {formatRupiah(summary.operasional)}
-              </p>
+            <div className="rounded-2xl p-4 bg-gradient-to-br from-rose-500 to-pink-600 text-white shadow-lg shadow-rose-500/20">
+              <p className="text-[10px] uppercase font-black tracking-widest opacity-80">Operasional</p>
+              <p className="text-lg font-black mt-1 leading-tight">{formatRupiah(summary.operasional)}</p>
             </div>
-            <div className="bg-emerald-50 p-3 rounded-xl border border-emerald-100">
-              <p className="text-[10px] uppercase font-bold text-emerald-500">
-                Total Profit
-              </p>
-              <p className="text-lg font-black text-emerald-700">
-                {formatRupiah(summary.profit)}
-              </p>
+            <div className="rounded-2xl p-4 bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-lg shadow-emerald-500/20">
+              <p className="text-[10px] uppercase font-black tracking-widest opacity-80">Total Profit</p>
+              <p className="text-lg font-black mt-1 leading-tight">{formatRupiah(summary.profit)}</p>
             </div>
           </div>
         )}
 
         {loading || isDeleting ? (
           <div className="glass-panel rounded-2xl p-4">
-            <div className="hidden md:block">
-              {[1, 2, 3, 4, 5].map((i) => (
-                <div
-                  key={i}
-                  className="flex gap-4 border-b border-slate-50 py-4 items-center"
-                >
-                  <Skeleton className="w-[120px] h-5" />
-                  <Skeleton className="w-[100px] h-5" />
-                  <Skeleton className="w-[150px] h-5" />
-                  <div className="ml-auto flex gap-4">
-                    <Skeleton className="w-[80px] h-5" />
-                    <Skeleton className="w-[80px] h-5" />
-                  </div>
+            {[1, 2, 3, 4, 5].map((i) => (
+              <div key={i} className="flex gap-4 border-b border-slate-50 py-4 items-center">
+                <Skeleton className="w-[120px] h-5" />
+                <Skeleton className="w-[100px] h-5" />
+                <Skeleton className="w-[150px] h-5" />
+                <div className="ml-auto flex gap-4">
+                  <Skeleton className="w-[80px] h-5" />
+                  <Skeleton className="w-[80px] h-5" />
                 </div>
-              ))}
-            </div>
-            <div className="md:hidden space-y-4">
-              {[1, 2, 3].map((i) => (
-                <Skeleton key={i} className="h-[150px] w-full rounded-xl" />
-              ))}
-            </div>
+              </div>
+            ))}
           </div>
         ) : filteredInvoices.length === 0 ? (
-          <div className="text-center py-20 glass-panel rounded-2xl text-slate-400">
-            <CalendarDays className="mx-auto mb-3 opacity-20" size={48} />
-            <p>Tidak ada transaksi ditemukan.</p>
+          <div className="text-center py-24 glass-panel rounded-3xl text-slate-400">
+            <CalendarDays className="mx-auto mb-4 opacity-10" size={56} />
+            <p className="font-semibold text-slate-500">Tidak ada transaksi ditemukan.</p>
           </div>
         ) : (
-          <div className="glass-panel rounded-3xl shadow-sm border border-slate-200 overflow-hidden min-h-[500px] flex flex-col relative">
-            <div className="overflow-x-auto">
-              <table className="w-full text-left min-w-[700px]">
-                <thead className="bg-slate-50/50 text-slate-500 font-semibold border-b border-slate-200/60 text-xs uppercase">
-                  <tr>
-                    <th className="p-4">Invoice</th>
+          <div className="glass-panel rounded-3xl overflow-hidden min-h-[500px] flex flex-col">
+            {/* Desktop Table */}
+            <div className="hidden md:block overflow-x-auto">
+              <table className="w-full text-left min-w-[750px] table-premium">
+                <thead>
+                  <tr className="text-xs font-black text-slate-500 uppercase tracking-wider border-b border-slate-200">
+                    <th className="p-4 pl-5">Invoice</th>
                     <th className="p-4">Kategori</th>
                     <th className="p-4">Tanggal</th>
                     <th className="p-4">Pelanggan</th>
                     <th className="p-4 text-right">Total</th>
-                    <th className="p-4 text-right text-emerald-600">Profit</th>
+                    <th className="p-4 text-right">Profit</th>
                     <th className="p-4 text-center">Aksi</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody>
                   {paginatedInvoices.map((inv) => (
                     <tr
                       key={inv.id}
-                      className="even:bg-slate-50 hover:bg-slate-100 transition-colors"
+                      className="hover:bg-indigo-50/50 transition-colors border-b border-slate-100 last:border-0"
                     >
-                      <td className="p-4 font-medium text-blue-600">
-                        <Link
-                          href={`/invoices/view/${inv.id}`}
-                          className="hover:underline"
-                        >
+                      <td className="p-4 pl-5 font-bold text-indigo-600">
+                        <Link href={`/invoices/view/${inv.id}`} className="hover:underline">
                           {inv.invoice_number}
                         </Link>
                       </td>
                       <td className="p-4">
                         {inv.invoice_category === "OPERASIONAL" ? (
-                          <span className="bg-rose-100 text-rose-700 text-[10px] font-bold px-2 py-1 rounded">
-                            OPS
-                          </span>
+                          <span className="badge badge-rose">OPS</span>
                         ) : (
-                          <span className="bg-indigo-100 text-indigo-700 text-[10px] font-bold px-2 py-1 rounded">
-                            BAHAN
-                          </span>
+                          <span className="badge badge-blue">BAHAN</span>
                         )}
                       </td>
                       <td className="p-4 text-slate-600">
@@ -380,10 +330,8 @@ export default function TransactionsPage() {
                       <td className="p-4 text-right font-mono text-slate-700">
                         {formatRupiah(inv.total_amount)}
                       </td>
-                      <td className="p-4 text-right font-mono font-bold text-emerald-600 bg-emerald-50/30">
-                        {inv.total_profit
-                          ? formatRupiah(inv.total_profit)
-                          : "-"}
+                      <td className="p-4 text-right font-mono font-bold text-emerald-600">
+                        {inv.total_profit ? formatRupiah(inv.total_profit) : <span className="text-slate-300">—</span>}
                       </td>
                       <td className="p-4 text-center">
                         <div className="flex items-center justify-center gap-2">
@@ -418,9 +366,10 @@ export default function TransactionsPage() {
               </table>
             </div>
 
-            <div className="md:hidden divide-y divide-slate-200">
+            {/* Mobile Cards */}
+            <div className="md:hidden divide-y divide-slate-100">
               {paginatedInvoices.map((inv) => (
-                <div key={inv.id} className="block p-4 active:bg-slate-50">
+                <div key={inv.id} className="p-4 hover:bg-indigo-50/30 transition-colors">
                   <div className="flex justify-between items-start mb-2">
                     <div>
                       <span className="font-bold text-blue-600 text-sm block">
