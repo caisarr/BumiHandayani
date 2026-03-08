@@ -161,7 +161,7 @@ export default function ProductsPage() {
   return (
     <div className="min-h-screen bg-transparent p-4 md:p-6 lg:p-8 font-sans text-slate-800">
       <div className="max-w-7xl mx-auto">
-        <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4">
+        <div className="flex flex-col md:flex-row flex-wrap justify-between items-start md:items-center mb-6 gap-4">
           <div>
             <h1 className="text-2xl md:text-3xl font-bold text-slate-900">
               Master Produk
@@ -213,9 +213,9 @@ export default function ProductsPage() {
         </div>
 
         {/* Tabel Data */}
-        <div className="glass-panel rounded-2xl shadow-sm border border-slate-200 overflow-hidden flex flex-col">
+        <div className="glass-panel rounded-3xl shadow-sm border border-slate-200 overflow-hidden min-h-[400px] flex flex-col">
           <div className="overflow-x-auto">
-            <table className="w-full text-left min-w-[600px]">
+            <table className="w-full text-left min-w-[700px]">
               <thead className="bg-slate-50/50 border-b border-slate-200/60">
                 <tr>
                   <th className="p-4 font-bold text-slate-600 text-sm">

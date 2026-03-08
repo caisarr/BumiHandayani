@@ -159,7 +159,7 @@ export default function TransactionsPage() {
   return (
     <div className="min-h-screen bg-transparent p-4 md:p-8 font-sans text-slate-900">
       <div className="max-w-6xl mx-auto">
-        <div className="flex flex-col md:flex-row items-start md:items-center gap-4 mb-6">
+        <div className="flex flex-col md:flex-row flex-wrap items-start md:items-center gap-4 mb-6">
           <Link
             href="/"
             className="glass-panel p-2 rounded-xl text-slate-500 hover:text-indigo-600 hover:bg-slate-50 transition-all shadow-sm"
@@ -177,7 +177,7 @@ export default function TransactionsPage() {
         </div>
 
         <div className="glass-panel p-5 rounded-2xl mb-6 space-y-4">
-          <div className="flex flex-col md:flex-row gap-4">
+          <div className="flex flex-col md:flex-row flex-wrap gap-4">
             <div className="relative flex-1">
               <input
                 type="text"
@@ -340,9 +340,9 @@ export default function TransactionsPage() {
             <p>Tidak ada transaksi ditemukan.</p>
           </div>
         ) : (
-          <div className="glass-panel rounded-2xl overflow-hidden flex flex-col">
-            <div className="hidden md:block overflow-x-auto">
-              <table className="w-full text-sm text-left">
+          <div className="glass-panel rounded-3xl shadow-sm border border-slate-200 overflow-hidden min-h-[500px] flex flex-col relative">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left min-w-[700px]">
                 <thead className="bg-slate-50/50 text-slate-500 font-semibold border-b border-slate-200/60 text-xs uppercase">
                   <tr>
                     <th className="p-4">Invoice</th>

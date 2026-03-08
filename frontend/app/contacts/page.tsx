@@ -154,7 +154,7 @@ export default function ContactsPage() {
       <Toaster position="top-right" />
       <div className="max-w-6xl mx-auto">
         {/* Header */}
-        <div className="flex justify-between items-center mb-8">
+        <div className="flex flex-wrap justify-between items-center gap-4 mb-8">
           <div>
             <h1 className="text-2xl font-bold text-slate-800 flex items-center gap-2">
               <Users className="text-blue-600" /> Data Dapur
@@ -187,8 +187,8 @@ export default function ContactsPage() {
         </div>
 
         {/* Tabel */}
-        <div className="glass-panel rounded-2xl shadow-sm border border-slate-200 overflow-hidden min-h-[300px]">
-          <table className="w-full text-left">
+        <div className="glass-panel rounded-2xl shadow-sm border border-slate-200 overflow-x-auto min-h-[300px]">
+          <table className="w-full text-left min-w-[700px]">
             <thead className="bg-slate-50/50 border-b border-slate-200/60">
               <tr>
                 <th className="p-4 font-bold text-slate-700">Nama</th>

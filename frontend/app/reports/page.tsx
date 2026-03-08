@@ -431,7 +431,7 @@ export default function ReportsPage() {
     <div className="min-h-screen bg-transparent p-6 md:p-8 font-sans text-slate-800">
       <div className="max-w-7xl mx-auto">
         {/* HEADER */}
-        <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4">
+        <div className="flex flex-col md:flex-row flex-wrap justify-between items-start md:items-center mb-6 gap-4">
           <div>
             <h1 className="text-3xl font-bold text-slate-900 flex items-center gap-3">
               <BookOpen className="text-blue-600" /> Laporan Keuangan
@@ -449,7 +449,7 @@ export default function ReportsPage() {
         </div>
 
         {/* --- FILTER BAR --- */}
-        <div className="glass-panel p-3 rounded-2xl shadow-sm border border-slate-200 mb-6 flex flex-col md:flex-row gap-4 items-center">
+        <div className="glass-panel p-3 rounded-2xl shadow-sm border border-slate-200 mb-6 flex flex-col md:flex-row flex-wrap gap-4 items-center">
           <div className="bg-slate-100/50 p-1 rounded-xl flex self-start md:self-auto">
             <button
               onClick={() => setFilterMode("daily")}

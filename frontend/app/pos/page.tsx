@@ -848,7 +848,7 @@ export default function POSPage() {
         {/* HEADER KATALOG */}
         <div className="px-6 py-5 glass-panel !bg-white/70 border-b border-slate-200 z-10">
           <div className="flex flex-col xl:flex-row justify-between items-center w-full mb-4 gap-4">
-            <div className="flex items-center gap-4 w-full xl:w-auto">
+            <div className="flex justify-between items-center w-full xl:w-auto gap-4">
               <Link
                 href="/"
                 className="p-2.5 rounded-xl glass-panel text-slate-500 hover:bg-indigo-50 hover:text-indigo-600 transition-all shadow-sm"
@@ -856,8 +856,8 @@ export default function POSPage() {
                 <ArrowLeft size={20} />
               </Link>
               <div>
-                <h1 className="text-xl font-black text-slate-800 flex items-center gap-2">
-                  <Store className="text-indigo-600" size={24} /> Point of Sale
+                <h1 className="text-xl font-black text-slate-800 flex items-center md:items-start md:justify-start gap-2">
+                  <Store className="text-indigo-600 hidden sm:block" size={24} /> POS
                 </h1>
                 <p className="text-xs font-semibold text-slate-400 mt-0.5">
                   Kasir Pintar Koperasi
@@ -865,20 +865,20 @@ export default function POSPage() {
               </div>
             </div>
 
-            <div className="flex items-center gap-3 w-full xl:w-auto">
+            <div className="flex flex-wrap items-center gap-3 w-full xl:w-auto mt-2 xl:mt-0">
               <button
                 onClick={() => setIsImportOpen(true)}
-                className="flex items-center gap-2 px-4 py-2.5 bg-slate-800 text-white hover:bg-slate-900 rounded-xl font-bold text-sm shadow-md transition-all active:scale-95"
+                className="flex flex-1 md:flex-none items-center justify-center gap-2 px-4 py-2.5 bg-slate-800 text-white hover:bg-slate-900 rounded-xl font-bold text-sm shadow-md transition-all active:scale-95 whitespace-nowrap"
               >
                 <Sparkles size={16} className="text-yellow-400" /> AI Import
               </button>
               <button
                 onClick={() => fetchData()}
-                className="p-2.5 text-slate-400 bg-white border border-slate-200 hover:text-indigo-600 hover:bg-indigo-50 rounded-xl shadow-sm transition-all"
+                className="p-2.5 flex-none text-slate-400 bg-white border border-slate-200 hover:text-indigo-600 hover:bg-indigo-50 rounded-xl shadow-sm transition-all"
               >
                 <RefreshCcw size={18} />
               </button>
-              <div className="relative w-full xl:w-72">
+              <div className="relative w-full md:w-auto xl:w-72 flex-1 min-w-[200px]">
                 <Search
                   size={18}
                   className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
@@ -937,7 +937,7 @@ export default function POSPage() {
               <p className="text-slate-400 font-semibold text-sm">Produk tidak ditemukan</p>
             </div>
           ) : (
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4">
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-4">
               {filteredProducts.map((p) => {
                 const qtyInCart = cartQtyMap[p.id] || 0;
                 const isInCart = qtyInCart > 0;
