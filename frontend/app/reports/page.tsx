@@ -1,9 +1,8 @@
 "use client";
 import { useState, useEffect } from "react";
 import { api } from "@/lib/axios";
-import toast from "react-hot-toast";
-import Skeleton from "react-loading-skeleton";
-import "react-loading-skeleton/dist/skeleton.css";
+import { toast } from "sonner";
+import { Skeleton } from "@/components/ui/skeleton";
 
 import {
   Download,
@@ -187,9 +186,9 @@ export default function ReportsPage() {
           key={i}
           className="flex gap-4 items-center border-b border-slate-100 pb-3"
         >
-          <Skeleton width={300} height={20} />
+          <Skeleton className="w-[300px] h-[20px]" />
           <div className="flex-1 text-right">
-            <Skeleton width={150} height={20} />
+            <Skeleton className="w-[150px] h-[20px]" />
           </div>
         </div>
       ))}
@@ -263,7 +262,7 @@ export default function ReportsPage() {
       return (
         <div className="p-4 space-y-4">
           {[1, 2, 3].map((i) => (
-            <Skeleton key={i} height={150} className="rounded-xl" />
+            <Skeleton key={i} className="h-[200px] w-full rounded-2xl" />
           ))}
         </div>
       );

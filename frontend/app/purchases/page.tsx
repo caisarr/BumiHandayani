@@ -10,7 +10,7 @@ import {
   Loader2,
   RefreshCw,
 } from "lucide-react";
-import toast from "react-hot-toast"; // 1. Import Toast
+import { toast } from "sonner"; // 1. Import Toast
 
 type Product = { id: number; name: string; cost_price: number; price: number };
 type Account = { account_code: string; account_name: string };

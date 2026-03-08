@@ -5,7 +5,8 @@ import { useState, ReactNode } from "react";
 import Sidebar from "./Sidebar";
 import AuthGuard from "./AuthGuard";
 import { Menu } from "lucide-react";
-import { Toaster } from "react-hot-toast";
+import { Toaster } from "@/components/ui/sonner";
+import { AnimatePresence, motion } from "framer-motion";
 
 export default function ClientLayout({ children }: { children: ReactNode }) {
   const pathname = usePathname();
@@ -17,7 +18,7 @@ export default function ClientLayout({ children }: { children: ReactNode }) {
     <AuthGuard>
       {/* Sembunyikan notifikasi toast saat print agar tidak ikut tercetak */}
       <div className="print:hidden">
-        <Toaster position="top-center" reverseOrder={false} />
+        <Toaster position="top-center" />
       </div>
 
       {isLoginPage ? (
@@ -55,8 +56,19 @@ export default function ClientLayout({ children }: { children: ReactNode }) {
               </div>
 
               {/* Konten Halaman */}
-              <div className="flex-1 print:w-full print:max-w-none">
-                {children}
+              <div className="flex-1 w-full min-w-0 bg-transparent overflow-hidden">
+                <AnimatePresence mode="wait">
+                  <motion.div
+                    key={pathname}
+                    initial={{ opacity: 0, y: 15 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -15 }}
+                    transition={{ duration: 0.3, ease: "easeOut" }}
+                    className="h-full"
+                  >
+                    {children}
+                  </motion.div>
+                </AnimatePresence>
               </div>
             </div>
           </main>

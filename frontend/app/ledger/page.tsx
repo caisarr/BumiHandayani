@@ -3,8 +3,7 @@ import { useState, useEffect } from "react";
 import { api } from "@/lib/axios";
 import { ArrowLeft, Book, Calendar, Filter, Wallet } from "lucide-react";
 import Link from "next/link";
-import Skeleton from "react-loading-skeleton";
-import "react-loading-skeleton/dist/skeleton.css";
+import { Skeleton } from "@/components/ui/skeleton";
 import SearchableSelect from "@/components/SearchableSelect"; // <-- Import Komponen Searchable
 
 type Transaction = {
@@ -203,22 +202,22 @@ export default function LedgerPage() {
                   [1, 2, 3, 4, 5].map((i) => (
                     <tr key={i}>
                       <td className="p-4">
-                        <Skeleton width={80} />
+                        <Skeleton className="h-5 w-[80px]" />
                       </td>
                       <td className="p-4">
-                        <Skeleton width={50} />
+                        <Skeleton className="h-5 w-[50px]" />
                       </td>
                       <td className="p-4">
-                        <Skeleton width={220} />
+                        <Skeleton className="h-5 w-[220px]" />
                       </td>
                       <td className="p-4 text-right">
-                        <Skeleton width={90} />
+                        <Skeleton className="h-5 w-[90px]" />
                       </td>
                       <td className="p-4 text-right">
-                        <Skeleton width={90} />
+                        <Skeleton className="h-5 w-[90px]" />
                       </td>
                       <td className="p-4 text-right bg-slate-50/50">
-                        <Skeleton width={110} />
+                        <Skeleton className="h-5 w-[110px]" />
                       </td>
                     </tr>
                   ))

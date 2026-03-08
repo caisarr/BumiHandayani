@@ -13,7 +13,7 @@ import {
   XCircle,
   AlertCircle,
 } from "lucide-react";
-import toast from "react-hot-toast";
+import { toast } from "sonner";
 
 const formatRupiah = (value: number) => {
   return new Intl.NumberFormat("id-ID", {

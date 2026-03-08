@@ -1,10 +1,10 @@
 "use client";
 import { useState, useEffect } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/axios";
 import { Plus, Trash2, X, Pencil, LayoutGrid, Search } from "lucide-react";
-import toast from "react-hot-toast";
-import Skeleton from "react-loading-skeleton";
-import "react-loading-skeleton/dist/skeleton.css";
+import { toast } from "sonner";
+import { Skeleton } from "@/components/ui/skeleton";
 import CurrencyInput from "@/components/CurrencyInput";
 import Pagination from "@/components/Pagination";
 
@@ -23,8 +23,6 @@ const CATEGORIES = [
 const ITEMS_PER_PAGE = 20;
 
 export default function ProductsPage() {
-  const [products, setProducts] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
   const [selectedCategory, setSelectedCategory] = useState("SEMUA");
   const [searchQuery, setSearchQuery] = useState("");
 
@@ -47,25 +45,20 @@ export default function ProductsPage() {
     future_price: 0, // <--- FIELD BARU
   });
 
-  const fetchData = async () => {
-    setLoading(true);
-    try {
-      const timestamp = new Date().getTime();
-      const resProd = await api.get(`/products?limit=5000&_t=${timestamp}`);
-      setProducts(resProd.data);
-    } catch (error) {
-      toast.error("Gagal memuat produk");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchData();
-  }, []);
+  const {
+    data: products = [],
+    isLoading: loading,
+    refetch: fetchData,
+  } = useQuery({
+    queryKey: ["products"],
+    queryFn: async () => {
+      const res = await api.get("/products?limit=5000");
+      return res.data;
+    },
+  });
 
   // --- FILTERING & PAGINATION LOGIC ---
-  const filteredProducts = products.filter((p) => {
+  const filteredProducts = products.filter((p: any) => {
     const matchesCategory =
       selectedCategory === "SEMUA" ||
       (p.category || "LAINNYA") === selectedCategory;
@@ -240,19 +233,21 @@ export default function ProductsPage() {
                   [1, 2, 3, 4, 5].map((i) => (
                     <tr key={i}>
                       <td className="p-4">
-                        <Skeleton width={150} />
+                        <Skeleton className="w-[200px]" />
                       </td>
-                      <td className="p-4">
-                        <Skeleton width={80} />
+                      <td className="px-4 py-4">
+                        <Skeleton className="w-[80px]" />
                       </td>
-                      <td className="p-4 text-right">
-                        <Skeleton width={100} />
+                      <td className="px-4 py-4">
+                        <Skeleton className="w-[120px]" />
                       </td>
-                      <td className="p-4 text-right">
-                        <Skeleton width={100} />
+                      <td className="px-4 py-4">
+                        <Skeleton className="w-[50px]" />
                       </td>
-                      <td className="p-4 text-center">
-                        <Skeleton width={60} />
+                      <td className="px-4 py-4">
+                        <div className="flex justify-center">
+                          <Skeleton className="w-[80px]" />
+                        </div>
                       </td>
                     </tr>
                   ))
@@ -268,7 +263,7 @@ export default function ProductsPage() {
                     </td>
                   </tr>
                 ) : (
-                  paginatedProducts.map((p) => (
+                  paginatedProducts.map((p: any) => (
                     <tr
                       key={p.id}
                       className="even:bg-slate-50 hover:bg-slate-100 transition-colors"

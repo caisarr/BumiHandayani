@@ -11,7 +11,7 @@ import {
   Users,
   Loader2,
 } from "lucide-react";
-import { Toaster, toast } from "react-hot-toast";
+import { toast } from "sonner";
 
 interface Contact {
   id: number;
@@ -151,7 +151,6 @@ export default function ContactsPage() {
 
   return (
     <div className="min-h-screen bg-transparent p-8 font-sans text-slate-900">
-      <Toaster position="top-right" />
       <div className="max-w-6xl mx-auto">
         {/* Header */}
         <div className="flex flex-wrap justify-between items-center gap-4 mb-8">

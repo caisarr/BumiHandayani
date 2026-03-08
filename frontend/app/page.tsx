@@ -19,7 +19,8 @@ import {
   DollarSign,
   RefreshCw, // Icon baru
 } from "lucide-react";
-import toast from "react-hot-toast"; // Pastikan install react-hot-toast jika belum
+import { toast } from "sonner"; // Pastikan install react-hot-toast jika belum
+import { Button } from "@/components/ui/button";
 
 export default function DashboardPage() {
   const [loading, setLoading] = useState(true);
@@ -146,10 +147,10 @@ export default function DashboardPage() {
           </div>
           <div className="flex gap-3">
             {/* TOMBOL MINGGUAN */}
-            <button
+            <Button
               onClick={handleApplyPrices}
               disabled={applying}
-              className="flex items-center gap-2 text-sm font-bold text-white bg-slate-800 hover:bg-slate-900 px-5 py-2.5 rounded-full shadow-lg shadow-slate-900/20 hover:shadow-slate-900/40 hover:-translate-y-0.5 transition-all duration-300 disabled:opacity-50"
+              className="flex items-center gap-2 text-sm font-bold text-white bg-slate-800 hover:bg-slate-900 px-5 rounded-full shadow-lg shadow-slate-900/20 hover:shadow-slate-900/40 hover:-translate-y-0.5 transition-all duration-300 disabled:opacity-50"
             >
               {applying ? (
                 <Loader2 size={18} className="animate-spin" />
@@ -157,7 +158,7 @@ export default function DashboardPage() {
                 <RefreshCw size={18} />
               )}
               Terapkan Harga Minggu
-            </button>
+            </Button>
 
             <div className="self-start md:self-auto flex items-center gap-2 text-sm font-medium text-slate-600 glass-panel px-5 py-2.5 rounded-full shadow-sm">
               <Calendar size={18} className="text-blue-600" />

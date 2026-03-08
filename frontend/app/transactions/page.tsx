@@ -1,5 +1,6 @@
 "use client";
 import { useState, useEffect } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/axios";
 import Link from "next/link";
 import {
@@ -15,10 +16,12 @@ import {
   Pencil,
   Trash2,
 } from "lucide-react";
-import toast from "react-hot-toast";
-import Skeleton from "react-loading-skeleton";
-import "react-loading-skeleton/dist/skeleton.css";
+
 import Pagination from "@/components/Pagination";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
+import { toast } from "sonner";
 
 const formatRupiah = (value: number) => {
   return new Intl.NumberFormat("id-ID", {
@@ -49,8 +52,6 @@ const toLocalISOString = (date: Date) => {
 };
 
 export default function TransactionsPage() {
-  const [invoices, setInvoices] = useState<Invoice[]>([]);
-  const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
   const [isDeleting, setIsDeleting] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
@@ -64,14 +65,13 @@ export default function TransactionsPage() {
   });
   const [endDate, setEndDate] = useState(toLocalISOString(new Date()));
 
-  useEffect(() => {
-    fetchData();
-  }, [currentDate, filterMode, startDate, endDate]);
-
-  const fetchData = async () => {
-    setLoading(true);
-    try {
-      const timestamp = new Date().getTime();
+  const {
+    data: invoices = [],
+    isLoading: loading,
+    refetch: fetchData,
+  } = useQuery({
+    queryKey: ["transactions", currentDate, filterMode, startDate, endDate],
+    queryFn: async () => {
       let finalStart = startDate;
       let finalEnd = endDate;
 
@@ -85,17 +85,11 @@ export default function TransactionsPage() {
           limit: 2000,
           start_date: finalStart,
           end_date: finalEnd,
-          _t: timestamp,
         },
       });
-      setInvoices(res.data);
-    } catch (error) {
-      console.error("Gagal mengambil data transaksi:", error);
-      toast.error("Gagal memuat transaksi");
-    } finally {
-      setLoading(false);
-    }
-  };
+      return res.data as Invoice[];
+    },
+  });
 
   const changeDay = (days: number) => {
     const d = new Date(currentDate);
@@ -146,7 +140,7 @@ export default function TransactionsPage() {
 
     try {
       await api.delete(`/invoices/${id}`);
-      setInvoices((prev) => prev.filter((inv) => inv.id !== id));
+      fetchData(); // Trigger React Query refetch
       toast.success("Invoice berhasil dihapus.", { id: toastId });
     } catch (error) {
       console.error("Gagal menghapus:", error);
@@ -179,94 +173,92 @@ export default function TransactionsPage() {
         <div className="glass-panel p-5 rounded-2xl mb-6 space-y-4">
           <div className="flex flex-col md:flex-row flex-wrap gap-4">
             <div className="relative flex-1">
-              <input
+              <Input
                 type="text"
                 placeholder="Cari No. Invoice atau Nama Pelanggan..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-10 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 outline-none transition"
+                className="w-full pl-10 pr-4 py-6 bg-slate-50 border-slate-200 text-sm shadow-none"
               />
               <Search
                 size={18}
-                className="absolute left-3 top-2.5 text-slate-400"
+                className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
               />
             </div>
 
-            <div className="bg-slate-100 p-1 rounded-lg flex shrink-0">
-              <button
+            <div className="bg-slate-100 p-1 rounded-lg flex shrink-0 h-12">
+              <Button
+                variant={filterMode === "daily" ? "default" : "ghost"}
                 onClick={() => setFilterMode("daily")}
-                className={`px-4 py-1.5 rounded-md text-xs font-bold transition ${
-                  filterMode === "daily"
-                    ? "bg-white text-blue-600 shadow-sm"
-                    : "text-slate-500 hover:text-slate-700"
-                }`}
+                className={`px-6 h-full font-bold ${filterMode === "daily" ? "bg-white text-blue-600 hover:bg-slate-50 shadow-sm" : "text-slate-500 hover:text-slate-700 hover:bg-slate-200/50"}`}
               >
                 Harian
-              </button>
-              <button
+              </Button>
+              <Button
+                variant={filterMode === "range" ? "default" : "ghost"}
                 onClick={() => setFilterMode("range")}
-                className={`px-4 py-1.5 rounded-md text-xs font-bold transition ${
-                  filterMode === "range"
-                    ? "bg-white text-blue-600 shadow-sm"
-                    : "text-slate-500 hover:text-slate-700"
-                }`}
+                className={`px-6 h-full font-bold ${filterMode === "range" ? "bg-white text-blue-600 hover:bg-slate-50 shadow-sm" : "text-slate-500 hover:text-slate-700 hover:bg-slate-200/50"}`}
               >
                 Rentang
-              </button>
+              </Button>
             </div>
           </div>
 
           <div>
             {filterMode === "daily" ? (
               <div className="flex items-center gap-2 w-full md:w-auto">
-                <button
+                <Button
+                  variant="outline"
+                  size="icon"
                   onClick={() => changeDay(-1)}
-                  className="p-2 hover:bg-slate-100 rounded-lg border border-slate-200 text-slate-600"
+                  className="h-10 w-10 text-slate-600"
                 >
                   <ChevronLeft size={20} />
-                </button>
+                </Button>
                 <div className="relative flex-1 md:flex-none">
-                  <input
+                  <Input
                     type="date"
                     value={currentDate}
                     onChange={(e) => setCurrentDate(e.target.value)}
-                    className="w-full md:w-48 pl-10 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 font-bold outline-none focus:ring-2 focus:ring-blue-500 text-sm"
+                    className="w-full md:w-48 pl-10 h-10 bg-slate-50 border-slate-200 font-bold"
                   />
                   <Calendar
                     size={16}
-                    className="absolute left-3 top-2.5 text-slate-400"
+                    className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
                   />
                 </div>
-                <button
+                <Button
+                  variant="outline"
+                  size="icon"
                   onClick={() => changeDay(1)}
-                  className="p-2 hover:bg-slate-100 rounded-lg border border-slate-200 text-slate-600"
+                  className="h-10 w-10 text-slate-600"
                 >
                   <ChevronRight size={20} />
-                </button>
+                </Button>
               </div>
             ) : (
               <div className="flex flex-col sm:flex-row items-center gap-2 w-full md:w-auto">
                 <div className="flex items-center gap-2 w-full sm:w-auto">
-                  <input
+                  <Input
                     type="date"
                     value={startDate}
                     onChange={(e) => setStartDate(e.target.value)}
-                    className="w-full sm:w-auto px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 font-medium text-sm outline-none"
+                    className="w-full sm:w-auto bg-slate-50 border-slate-200"
                   />
                   <span className="text-slate-300">-</span>
-                  <input
+                  <Input
                     type="date"
                     value={endDate}
                     onChange={(e) => setEndDate(e.target.value)}
-                    className="w-full sm:w-auto px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 font-medium text-sm outline-none"
+                    className="w-full sm:w-auto bg-slate-50 border-slate-200"
                   />
                 </div>
-                <button
-                  onClick={fetchData}
-                  className="w-full sm:w-auto bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg font-bold text-sm flex items-center justify-center gap-2"
+                <Button
+                  onClick={() => fetchData()}
+                  className="w-full sm:w-auto bg-blue-600 hover:bg-blue-700 text-white font-bold gap-2"
                 >
                   <Filter size={16} /> Terapkan
-                </button>
+                </Button>
               </div>
             )}
           </div>
@@ -318,19 +310,19 @@ export default function TransactionsPage() {
                   key={i}
                   className="flex gap-4 border-b border-slate-50 py-4 items-center"
                 >
-                  <Skeleton width={120} height={20} />
-                  <Skeleton width={100} height={20} />
-                  <Skeleton width={150} height={20} />
+                  <Skeleton className="w-[120px] h-5" />
+                  <Skeleton className="w-[100px] h-5" />
+                  <Skeleton className="w-[150px] h-5" />
                   <div className="ml-auto flex gap-4">
-                    <Skeleton width={80} height={20} />
-                    <Skeleton width={80} height={20} />
+                    <Skeleton className="w-[80px] h-5" />
+                    <Skeleton className="w-[80px] h-5" />
                   </div>
                 </div>
               ))}
             </div>
             <div className="md:hidden space-y-4">
               {[1, 2, 3].map((i) => (
-                <Skeleton key={i} height={150} className="rounded-xl" />
+                <Skeleton key={i} className="h-[150px] w-full rounded-xl" />
               ))}
             </div>
           </div>

@@ -11,7 +11,7 @@ import {
   AlertTriangle,
 } from "lucide-react";
 import { api } from "@/lib/axios";
-import toast from "react-hot-toast";
+import { toast } from "sonner";
 import CurrencyInput from "@/components/CurrencyInput";
 
 interface Account {

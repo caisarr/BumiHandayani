@@ -391,6 +391,83 @@ def get_invoices(limit: int = 2000, contact_id: Optional[int] = None, start_date
         logger.error(f"Invoices Error: {e}")
         return []
 
+@app.get("/invoices/grouped")
+def get_grouped_invoices(start_date: Optional[str] = None, end_date: Optional[str] = None):
+    try:
+        query = supabase.table("invoices").select("*, contacts(name)")
+        if start_date: query = query.gte("transaction_date", start_date)
+        if end_date: query = query.lte("transaction_date", end_date)
+        
+        # Limit removed or set high for aggregation
+        data = query.limit(5000).execute().data
+        
+        all_bahan_baku = 0
+        all_operasional = 0
+        all_profit = 0
+        
+        grouped_map = {}
+        
+        for inv in data:
+            profit = inv.get("total_profit") or 0
+            amount = inv.get("total_amount") or 0
+            
+            all_profit += profit
+            if inv.get("invoice_category") == "OPERASIONAL":
+                all_operasional += amount
+            else:
+                all_bahan_baku += amount
+                
+            contact = inv.get("contacts")
+            name = contact.get("name") if contact else "Umum / Tanpa Nama"
+            
+            if name not in grouped_map:
+                grouped_map[name] = []
+            grouped_map[name].append(inv)
+            
+        group_array = []
+        for key, invoices in grouped_map.items():
+            total_amount = 0
+            bahan_baku_amount = 0
+            operasional_amount = 0
+            total_profit = 0
+            
+            for inv in invoices:
+                amount = inv.get("total_amount") or 0
+                profit = inv.get("total_profit") or 0
+                
+                total_amount += amount
+                total_profit += profit
+                
+                if inv.get("invoice_category") == "OPERASIONAL":
+                    operasional_amount += amount
+                else:
+                    bahan_baku_amount += amount
+                    
+            group_array.append({
+                "contactName": key,
+                "invoices": invoices,
+                "totalAmount": total_amount,
+                "bahanBakuAmount": bahan_baku_amount,
+                "operasionalAmount": operasional_amount,
+                "totalProfit": total_profit,
+                "isExpanded": False
+            })
+            
+        group_array.sort(key=lambda x: x["totalAmount"], reverse=True)
+        
+        return {
+            "groups": group_array,
+            "grandTotal": {
+                "bahanBaku": all_bahan_baku,
+                "operasional": all_operasional,
+                "profit": all_profit
+            }
+        }
+        
+    except Exception as e:
+        logger.error(f"Grouped Invoices Error: {e}")
+        return {"groups": [], "grandTotal": {"bahanBaku": 0, "operasional": 0, "profit": 0}}
+
 @app.post("/invoices")
 def create_invoice(invoice: InvoiceCreateSchema):
     try:

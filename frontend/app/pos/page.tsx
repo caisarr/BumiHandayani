@@ -1,5 +1,6 @@
 "use client";
 import { useState, useEffect } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/axios";
 import {
   ShoppingCart,
@@ -27,7 +28,9 @@ import {
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import SearchableSelect from "@/components/SearchableSelect";
-import toast from "react-hot-toast";
+import { toast } from "sonner";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
 
 type Product = {
   id: number;
@@ -121,40 +124,45 @@ export default function POSPage() {
     new Date().toISOString().split("T")[0]
   );
   const [invNumber, setInvNumber] = useState("");
-  const [loading, setLoading] = useState(false);
-  const [initialLoading, setInitialLoading] = useState(true);
+  const [checkoutLoading, setCheckoutLoading] = useState(false);
 
-  const fetchData = async () => {
-    try {
-      const timestamp = new Date().getTime();
+  // Fetch all necessary data parallel using React Query
+  const { data: posData, isLoading: initialLoading, refetch: refetchPos } = useQuery({
+    queryKey: ["pos_data"],
+    queryFn: async () => {
       const [resProd, resCont, resIss] = await Promise.all([
-        api.get(`/products?limit=2000&_t=${timestamp}`),
-        api.get(`/contacts?_t=${timestamp}`),
-        api.get(`/issuers?_t=${timestamp}`),
+        api.get(`/products?limit=2000`),
+        api.get(`/contacts`),
+        api.get(`/issuers`),
       ]);
-      setProducts(resProd.data);
-      setContacts(resCont.data);
-      setIssuers(resIss.data);
-
-      if (!selectedIssuerId && resIss.data.length > 0)
-        setSelectedIssuerId(resIss.data[0].id);
-
-      if (!invNumber) {
-        const now = new Date();
-        const ymd = now.toISOString().slice(2, 10).replace(/-/g, "");
-        const hms = now.toTimeString().slice(0, 8).replace(/:/g, "");
-        setInvNumber(`INV-${ymd}-${hms}`);
-      }
-    } catch (err) {
-      toast.error("Gagal memuat data POS");
-    } finally {
-      setInitialLoading(false);
-    }
-  };
+      return {
+        products: resProd.data as Product[],
+        contacts: resCont.data as Contact[],
+        issuers: resIss.data as Issuer[],
+      };
+    },
+  });
 
   useEffect(() => {
-    fetchData();
-  }, []);
+    if (posData) {
+      setProducts(posData.products);
+      setContacts(posData.contacts);
+      setIssuers(posData.issuers);
+
+      if (!selectedIssuerId && posData.issuers.length > 0) {
+        setSelectedIssuerId(posData.issuers[0].id);
+      }
+    }
+  }, [posData, selectedIssuerId]);
+
+  useEffect(() => {
+    if (!invNumber) {
+      const now = new Date();
+      const ymd = now.toISOString().slice(2, 10).replace(/-/g, "");
+      const hms = now.toTimeString().slice(0, 8).replace(/:/g, "");
+      setInvNumber(`INV-${ymd}-${hms}`);
+    }
+  }, [invNumber]);
 
   const addToCart = (
     product: Product,
@@ -364,7 +372,7 @@ export default function POSPage() {
       (i) => String(i.id) === String(selectedIssuerId)
     );
 
-    setLoading(true);
+    setCheckoutLoading(true);
     const toastId = toast.loading("Memproses transaksi...");
 
     const payload = {
@@ -403,7 +411,7 @@ export default function POSPage() {
         id: toastId,
       });
     } finally {
-      setLoading(false);
+      setCheckoutLoading(false);
     }
   };
 
@@ -738,18 +746,19 @@ export default function POSPage() {
             {grandTotal.toLocaleString()}
           </div>
         </div>
-        <button
+        <Button
+          size="lg"
           onClick={handleCheckout}
-          disabled={loading || cart.length === 0}
-          className={`w-full text-white font-black text-lg py-4 rounded-xl shadow-xl transition-all active:scale-[0.98] disabled:bg-slate-200 disabled:text-slate-400 disabled:shadow-none flex justify-center items-center gap-3 ${invoiceCategory === "OPERASIONAL" ? "bg-gradient-to-r from-rose-500 to-pink-600 hover:from-rose-600 hover:to-pink-700 shadow-rose-200" : "bg-gradient-to-r from-slate-800 to-slate-900 hover:from-slate-900 hover:to-black shadow-slate-300"}`}
+          disabled={checkoutLoading || cart.length === 0}
+          className={`w-full text-white font-black text-lg py-6 rounded-xl shadow-xl transition-all flex justify-center items-center gap-3 ${invoiceCategory === "OPERASIONAL" ? "bg-gradient-to-r from-rose-500 to-pink-600 hover:from-rose-600 hover:to-pink-700 shadow-rose-200" : "bg-gradient-to-r from-slate-800 to-slate-900 hover:from-slate-900 hover:to-black shadow-slate-300"}`}
         >
-          {loading ? (
+          {checkoutLoading ? (
             <Loader2 className="animate-spin" size={24} />
           ) : (
             <Save size={24} />
           )}
-          {loading ? "MEMPROSES..." : "SIMPAN TRANSAKSI"}
-        </button>
+          {checkoutLoading ? "MEMPROSES..." : "SIMPAN TRANSAKSI"}
+        </Button>
       </div>
     </>
   );
@@ -866,27 +875,28 @@ export default function POSPage() {
             </div>
 
             <div className="flex flex-wrap items-center gap-3 w-full xl:w-auto mt-2 xl:mt-0">
-              <button
+              <Button
                 onClick={() => setIsImportOpen(true)}
-                className="flex flex-1 md:flex-none items-center justify-center gap-2 px-4 py-2.5 bg-slate-800 text-white hover:bg-slate-900 rounded-xl font-bold text-sm shadow-md transition-all active:scale-95 whitespace-nowrap"
+                className="flex flex-1 md:flex-none items-center justify-center gap-2 px-4 shadow-md transition-all whitespace-nowrap"
               >
                 <Sparkles size={16} className="text-yellow-400" /> AI Import
-              </button>
-              <button
-                onClick={() => fetchData()}
-                className="p-2.5 flex-none text-slate-400 bg-white border border-slate-200 hover:text-indigo-600 hover:bg-indigo-50 rounded-xl shadow-sm transition-all"
+              </Button>
+              <Button
+                variant="outline"
+                onClick={() => refetchPos()}
+                className="p-2.5 flex-none text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 shadow-sm transition-all"
               >
                 <RefreshCcw size={18} />
-              </button>
+              </Button>
               <div className="relative w-full md:w-auto xl:w-72 flex-1 min-w-[200px]">
                 <Search
                   size={18}
                   className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
                 />
-                <input
+                <Input
                   type="text"
                   placeholder="Cari barang berdasarkan nama..."
-                  className="bg-slate-100 border border-transparent rounded-xl pl-10 pr-4 py-2.5 w-full text-sm font-semibold text-slate-700 focus:bg-white focus:border-indigo-300 focus:ring-4 focus:ring-indigo-500/10 outline-none transition-all"
+                  className="pl-10 h-10 w-full"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                 />

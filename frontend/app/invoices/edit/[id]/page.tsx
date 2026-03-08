@@ -20,7 +20,7 @@ import {
   Tags,
 } from "lucide-react";
 import SearchableSelect from "@/components/SearchableSelect";
-import toast from "react-hot-toast";
+import { toast } from "sonner";
 
 type Product = {
   id: number;

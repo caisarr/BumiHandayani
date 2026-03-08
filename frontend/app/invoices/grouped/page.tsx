@@ -1,5 +1,6 @@
 "use client";
 import { useState, useEffect } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/axios";
 import Link from "next/link";
 import {
@@ -19,6 +20,8 @@ import {
   PackageOpen,
   Wallet,
 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 
 const formatRupiah = (value: number) => {
   return new Intl.NumberFormat("id-ID", {
@@ -63,13 +66,6 @@ const toLocalISOString = (date: Date) => {
 };
 
 export default function GroupedInvoicesPage() {
-  const [groups, setGroups] = useState<GroupedData[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [grandTotal, setGrandTotal] = useState({
-    bahanBaku: 0,
-    operasional: 0,
-    profit: 0,
-  });
   const [isPrinting, setIsPrinting] = useState(false);
 
   const [filterMode, setFilterMode] = useState<"daily" | "range">("daily");
@@ -81,14 +77,13 @@ export default function GroupedInvoicesPage() {
   });
   const [endDate, setEndDate] = useState(toLocalISOString(new Date()));
 
-  useEffect(() => {
-    fetchData();
-  }, [currentDate, filterMode, startDate, endDate]);
-
-  const fetchData = async () => {
-    setLoading(true);
-    try {
-      const timestamp = new Date().getTime();
+  const {
+    data: parsedData,
+    isLoading: loading,
+    refetch,
+  } = useQuery({
+    queryKey: ["grouped_invoices", currentDate, filterMode, startDate, endDate],
+    queryFn: async () => {
       let finalStart = startDate;
       let finalEnd = endDate;
 
@@ -97,86 +92,31 @@ export default function GroupedInvoicesPage() {
         finalEnd = currentDate;
       }
 
-      const res = await api.get(`/invoices`, {
+      const res = await api.get<{ groups: GroupedData[], grandTotal: { bahanBaku: number, operasional: number, profit: number } }>(`/invoices/grouped`, {
         params: {
-          limit: 5000,
           start_date: finalStart,
           end_date: finalEnd,
-          _t: timestamp,
         },
       });
 
-      const data: Invoice[] = res.data;
+      return res.data;
+    },
+  });
 
-      let allBahanBaku = 0;
-      let allOperasional = 0;
-      let allProfit = 0;
-
-      data.forEach((inv) => {
-        allProfit += inv.total_profit || 0;
-        if (inv.invoice_category === "OPERASIONAL")
-          allOperasional += inv.total_amount;
-        else allBahanBaku += inv.total_amount;
-      });
-
-      setGrandTotal({
-        bahanBaku: allBahanBaku,
-        operasional: allOperasional,
-        profit: allProfit,
-      });
-
-      const groupedMap: { [key: string]: Invoice[] } = {};
-
-      data.forEach((inv) => {
-        const name = inv.contacts?.name || "Umum / Tanpa Nama";
-        if (!groupedMap[name]) {
-          groupedMap[name] = [];
-        }
-        groupedMap[name].push(inv);
-      });
-
-      const groupArray: GroupedData[] = Object.keys(groupedMap).map((key) => {
-        const invoices = groupedMap[key];
-
-        let totalAmount = 0;
-        let bahanBakuAmount = 0;
-        let operasionalAmount = 0;
-        let totalProfit = 0;
-
-        invoices.forEach((inv) => {
-          totalAmount += inv.total_amount;
-          totalProfit += inv.total_profit || 0;
-          if (inv.invoice_category === "OPERASIONAL")
-            operasionalAmount += inv.total_amount;
-          else bahanBakuAmount += inv.total_amount;
-        });
-
-        return {
-          contactName: key,
-          invoices: invoices,
-          totalAmount,
-          bahanBakuAmount,
-          operasionalAmount,
-          totalProfit,
-          isExpanded: false,
-        };
-      });
-
-      groupArray.sort((a, b) => b.totalAmount - a.totalAmount);
-      setGroups(groupArray);
-    } catch (error) {
-      console.error("Gagal memuat data:", error);
-    } finally {
-      setLoading(false);
-    }
+  const groups = parsedData?.groups || [];
+  const grandTotal = parsedData?.grandTotal || {
+    bahanBaku: 0,
+    operasional: 0,
+    profit: 0,
   };
 
+  const [expandedGroups, setExpandedGroups] = useState<{ [key: number]: boolean }>({});
+
   const toggleGroup = (index: number) => {
-    setGroups((prev) =>
-      prev.map((g, i) =>
-        i === index ? { ...g, isExpanded: !g.isExpanded } : g,
-      ),
-    );
+    setExpandedGroups((prev) => ({
+      ...prev,
+      [index]: !prev[index],
+    }));
   };
 
   const changeDay = (days: number) => {
@@ -215,12 +155,12 @@ export default function GroupedInvoicesPage() {
               </div>
             </div>
 
-            <button
+            <Button
               onClick={handlePrint}
-              className="bg-slate-800 hover:bg-slate-900 text-white px-5 py-2.5 rounded-xl font-bold flex items-center gap-2 shadow-lg transition"
+              className="bg-slate-800 hover:bg-slate-900 text-white px-5 rounded-xl font-bold flex items-center gap-2 shadow-lg transition"
             >
               <Printer size={18} /> Cetak / PDF
-            </button>
+            </Button>
           </div>
         </div>
 
@@ -343,54 +283,56 @@ export default function GroupedInvoicesPage() {
           <div className="flex-1 w-full md:w-auto">
             {filterMode === "daily" ? (
               <div className="flex items-center gap-2 w-full">
-                <button
+                <Button
+                  variant="outline"
                   onClick={() => changeDay(-1)}
-                  className="p-2 hover:bg-slate-100 rounded-lg border border-slate-200 text-slate-600"
+                  className="p-2 border-slate-200 text-slate-600"
                 >
                   <ChevronLeft size={20} />
-                </button>
+                </Button>
                 <div className="relative flex-1">
-                  <input
+                  <Input
                     type="date"
                     value={currentDate}
                     onChange={(e) => setCurrentDate(e.target.value)}
-                    className="w-full pl-10 pr-4 py-2 bg-transparent border border-slate-200 rounded-xl text-slate-800 font-bold outline-none focus:ring-2 focus:ring-blue-500 text-sm"
+                    className="w-full pl-10 pr-4 bg-transparent border-slate-200 rounded-xl text-slate-800 font-bold focus:ring-2 focus:ring-blue-500 text-sm"
                   />
                   <Calendar
                     size={16}
                     className="absolute left-3 top-2.5 text-slate-400"
                   />
                 </div>
-                <button
+                <Button
+                  variant="outline"
                   onClick={() => changeDay(1)}
-                  className="p-2 hover:bg-slate-100 rounded-lg border border-slate-200 text-slate-600"
+                  className="p-2 border-slate-200 text-slate-600"
                 >
                   <ChevronRight size={20} />
-                </button>
+                </Button>
               </div>
             ) : (
               <div className="flex flex-col sm:flex-row items-center gap-2 w-full">
                 <div className="flex items-center gap-2 w-full sm:w-auto">
-                  <input
+                  <Input
                     type="date"
                     value={startDate}
                     onChange={(e) => setStartDate(e.target.value)}
-                    className="w-full sm:w-auto px-3 py-2 bg-transparent border border-slate-200 rounded-xl text-slate-800 font-medium text-sm outline-none"
+                    className="w-full sm:w-auto px-3 bg-transparent border-slate-200 rounded-xl text-slate-800 font-medium text-sm"
                   />
                   <span className="text-slate-300">-</span>
-                  <input
+                  <Input
                     type="date"
                     value={endDate}
                     onChange={(e) => setEndDate(e.target.value)}
-                    className="w-full sm:w-auto px-3 py-2 bg-transparent border border-slate-200 rounded-xl text-slate-800 font-medium text-sm outline-none"
+                    className="w-full sm:w-auto px-3 bg-transparent border-slate-200 rounded-xl text-slate-800 font-medium text-sm"
                   />
                 </div>
-                <button
-                  onClick={fetchData}
-                  className="w-full sm:w-auto bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg font-bold text-sm flex items-center justify-center gap-2"
+                <Button
+                  onClick={() => refetch()}
+                  className="w-full sm:w-auto bg-blue-600 hover:bg-blue-700 text-white px-4 rounded-lg font-bold text-sm flex items-center justify-center gap-2"
                 >
                   <Search size={16} /> Cari
-                </button>
+                </Button>
               </div>
             )}
           </div>
@@ -420,7 +362,7 @@ export default function GroupedInvoicesPage() {
                   >
                     <div className="flex items-start gap-3 flex-1">
                       <button className="text-slate-400 mt-1 sm:mt-0 print:hidden">
-                        {group.isExpanded || isPrinting ? (
+                        {expandedGroups[index] || isPrinting ? (
                           <ChevronDown size={20} />
                         ) : (
                           <ChevronRight size={20} />
@@ -467,7 +409,7 @@ export default function GroupedInvoicesPage() {
                     </div>
                   </div>
 
-                  {(group.isExpanded || isPrinting) && (
+                  {(expandedGroups[index] || isPrinting) && (
                     <div className="border-t border-slate-200/50 bg-slate-50/30 p-0 md:p-5 print:bg-white print:p-0 print:mt-1">
                       <div className="hidden md:block print:block glass-panel rounded-2xl border border-slate-200 overflow-hidden print:border-none print:rounded-none">
                         <table className="w-full text-sm text-left print:border-collapse print:border print:border-slate-400">

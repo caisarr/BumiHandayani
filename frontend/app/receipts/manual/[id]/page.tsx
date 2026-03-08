@@ -4,7 +4,7 @@ import { useState, useEffect, use } from "react";
 import { api } from "@/lib/axios";
 import { ArrowLeft, Printer } from "lucide-react";
 import { useRouter } from "next/navigation";
-import toast from "react-hot-toast"; // DITAMBAHKAN
+import { toast } from "sonner"; // DITAMBAHKAN
 
 // Helper Terbilang
 const terbilang = (angka: number): string => {

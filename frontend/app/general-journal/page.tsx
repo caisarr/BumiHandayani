@@ -12,7 +12,7 @@ import {
   X,
   AlertCircle,
 } from "lucide-react";
-import toast from "react-hot-toast";
+import { toast } from "sonner";
 
 interface Account {
   account_code: string;

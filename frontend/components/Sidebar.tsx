@@ -25,6 +25,7 @@ import {
   CreditCard,
   Sparkles,
 } from "lucide-react";
+import { Button } from "@/components/ui/button";
 
 // --- MENU ITEM ---
 const menuItems = [
@@ -155,9 +156,11 @@ export default function Sidebar({ mobileOpen, setMobileOpen }: SidebarProps) {
             </div>
           )}
 
-          <button
+          <Button
+            variant="ghost"
+            size="icon"
             onClick={toggleSidebar}
-            className={`hidden md:flex p-1.5 rounded-md hover:bg-slate-800 text-slate-400 hover:text-white transition items-center justify-center ${
+            className={`hidden md:flex rounded-md hover:bg-slate-800 text-slate-400 hover:text-white transition items-center justify-center ${
               isCollapsed ? "w-full h-full" : ""
             }`}
           >
@@ -166,14 +169,16 @@ export default function Sidebar({ mobileOpen, setMobileOpen }: SidebarProps) {
             ) : (
               <ChevronLeft size={20} />
             )}
-          </button>
+          </Button>
 
-          <button
+          <Button
+            variant="ghost"
+            size="icon"
             onClick={() => setMobileOpen(false)}
-            className="md:hidden p-1.5 rounded-md hover:bg-slate-800 text-slate-400 hover:text-white transition"
+            className="md:hidden rounded-md hover:bg-slate-800 text-slate-400 hover:text-white transition"
           >
             <X size={20} />
-          </button>
+          </Button>
         </div>
 
         {/* MENU */}
@@ -235,27 +240,29 @@ export default function Sidebar({ mobileOpen, setMobileOpen }: SidebarProps) {
           ))}
         </nav>
 
-        {/* FOOTER (LOGOUT) */}
         <div className="p-3 border-t border-slate-800">
           {!isCollapsed || mobileOpen ? (
             <div className="flex flex-col gap-1 animate-in fade-in">
-              <button
+              <Button
+                variant="ghost"
                 onClick={handleLogout}
-                className="flex items-center gap-3 w-full px-3 py-2 text-sm text-slate-400 hover:text-red-400 hover:bg-red-900/20 rounded-md transition"
+                className="flex items-center justify-start gap-3 w-full px-3 py-2 text-sm text-slate-400 hover:text-red-400 hover:bg-red-900/20 transition"
               >
                 <LogOut size={16} />
                 <span>Keluar</span>
-              </button>
+              </Button>
             </div>
           ) : (
             <div className="flex justify-center">
-              <button
+              <Button
+                variant="ghost"
+                size="icon"
                 onClick={handleLogout}
                 title="Keluar"
-                className="p-2 text-slate-400 hover:text-red-400 hover:bg-red-900/20 rounded-md"
+                className="text-slate-400 hover:text-red-400 hover:bg-red-900/20 rounded-md"
               >
                 <LogOut size={20} />
-              </button>
+              </Button>
             </div>
           )}
         </div>
