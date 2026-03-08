@@ -17,6 +17,7 @@ import {
   Loader2,
   DollarSign,
   Edit3,
+  Tags,
 } from "lucide-react";
 import SearchableSelect from "@/components/SearchableSelect";
 import toast from "react-hot-toast";
@@ -32,9 +33,8 @@ type Product = {
 type Contact = { id: number; name: string; address?: string };
 type Issuer = { id: number; name: string; address: string; phone: string };
 
-// 🔥 FITUR BARU: Tipe data qty, price, dan cost diizinkan berupa string
-// agar pengetikan koma/titik tidak bermasalah di tengah jalan.
-// Ditambah field custom_name dan custom_unit.
+// 🔥 FITUR BARU: Mengizinkan string pada qty, price, dan cost agar koma (desimal) bisa diketik bebas
+// Ditambah custom_name dan custom_unit untuk mengedit nama barang.
 type Row = {
   product_id: string | number;
   qty: number | string;
@@ -65,6 +65,9 @@ export default function EditInvoicePage() {
   const [selectedIssuer, setSelectedIssuer] = useState<Issuer | null>(null);
   const [custName, setCustName] = useState("");
   const [custAddress, setCustAddress] = useState("");
+
+  // 🔥 FITUR BARU: State Kategori Invoice
+  const [invoiceCategory, setInvoiceCategory] = useState("BAHAN_BAKU");
 
   const [rows, setRows] = useState<Row[]>([]);
   const [loading, setLoading] = useState(true);
@@ -103,6 +106,9 @@ export default function EditInvoicePage() {
         setInvDate(
           header.transaction_date || new Date().toISOString().split("T")[0],
         );
+
+        // Memuat kategori invoice lama
+        setInvoiceCategory(header.invoice_category || "BAHAN_BAKU");
 
         if (header.issuer_name) {
           const found = issRes.data.find(
@@ -189,6 +195,7 @@ export default function EditInvoicePage() {
     // @ts-ignore
     newRows[index][field] = value;
 
+    // Jika produk berubah, reset harga dan nama defaultnya
     if (field === "product_id") {
       const prod = products.find((p) => String(p.id) === String(value));
       if (prod) {
@@ -201,7 +208,7 @@ export default function EditInvoicePage() {
       }
     }
 
-    // Hitung Subtotal secara aman (parsing koma jika string)
+    // Kalkulasi subtotal yang aman untuk koma/desimal
     const qtyNum =
       typeof newRows[index].qty === "string"
         ? parseFloat(newRows[index].qty as string) || 0
@@ -243,6 +250,7 @@ export default function EditInvoicePage() {
       issuer_name: selectedIssuer.name,
       issuer_address: selectedIssuer.address,
       issuer_phone: selectedIssuer.phone,
+      invoice_category: invoiceCategory, // 🔥 Mengirim kategori hasil revisi
       items: rows.map((r) => ({
         product_id: Number(r.product_id),
         quantity: typeof r.qty === "string" ? parseFloat(r.qty) || 0 : r.qty,
@@ -341,7 +349,7 @@ export default function EditInvoicePage() {
       <main className="py-8 px-4 flex justify-center">
         <div className="bg-white shadow-2xl shadow-slate-200/50 rounded-xl overflow-visible w-full max-w-[210mm] border border-slate-200">
           <div className="bg-gradient-to-r from-slate-50 to-white border-b border-slate-100 p-8">
-            <div className="flex justify-between items-start">
+            <div className="flex flex-col sm:flex-row justify-between items-start gap-4">
               <div>
                 <h1 className="text-3xl font-black text-slate-800 tracking-tight mb-2">
                   INVOICE <span className="text-amber-500">REVISI</span>
@@ -352,16 +360,39 @@ export default function EditInvoicePage() {
                 </div>
               </div>
 
-              <div className="bg-white border border-slate-200 rounded-lg p-3 shadow-sm">
-                <label className="text-[10px] font-bold text-slate-400 uppercase mb-1 flex items-center gap-1">
-                  <Calendar size={12} /> Tanggal Transaksi
-                </label>
-                <input
-                  type="date"
-                  value={invDate}
-                  onChange={(e) => setInvDate(e.target.value)}
-                  className="text-right font-bold text-slate-700 outline-none bg-transparent w-full text-sm cursor-pointer hover:text-amber-600 transition"
-                />
+              {/* 🔥 KOTAK KANAN: KATEGORI & TANGGAL 🔥 */}
+              <div className="flex flex-col sm:flex-row gap-3 w-full sm:w-auto">
+                <div className="bg-white border border-slate-200 rounded-lg p-3 shadow-sm flex flex-col justify-center">
+                  <label className="text-[10px] font-bold text-slate-400 uppercase mb-1.5 flex items-center gap-1">
+                    <Tags size={12} /> Kategori Transaksi
+                  </label>
+                  <div className="flex bg-slate-100/80 p-0.5 rounded-md border border-slate-200/60">
+                    <button
+                      onClick={() => setInvoiceCategory("BAHAN_BAKU")}
+                      className={`px-3 py-1.5 text-xs font-bold rounded shadow-sm transition-all ${invoiceCategory === "BAHAN_BAKU" ? "bg-white text-indigo-600" : "text-slate-500 hover:text-slate-700 bg-transparent shadow-none"}`}
+                    >
+                      Bahan Baku
+                    </button>
+                    <button
+                      onClick={() => setInvoiceCategory("OPERASIONAL")}
+                      className={`px-3 py-1.5 text-xs font-bold rounded shadow-sm transition-all ${invoiceCategory === "OPERASIONAL" ? "bg-white text-rose-600" : "text-slate-500 hover:text-slate-700 bg-transparent shadow-none"}`}
+                    >
+                      Operasional
+                    </button>
+                  </div>
+                </div>
+
+                <div className="bg-white border border-slate-200 rounded-lg p-3 shadow-sm flex flex-col justify-center">
+                  <label className="text-[10px] font-bold text-slate-400 uppercase mb-1.5 flex items-center gap-1">
+                    <Calendar size={12} /> Tanggal Transaksi
+                  </label>
+                  <input
+                    type="date"
+                    value={invDate}
+                    onChange={(e) => setInvDate(e.target.value)}
+                    className="font-bold text-slate-700 outline-none bg-transparent w-full text-sm cursor-pointer hover:text-amber-600 transition"
+                  />
+                </div>
               </div>
             </div>
           </div>
