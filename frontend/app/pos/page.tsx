@@ -387,8 +387,8 @@ export default function POSPage() {
           typeof item.custom_cost === "string"
             ? parseFloat(item.custom_cost) || 0
             : item.custom_cost,
-        custom_name: item.custom_name || item.name,
-        custom_unit: item.custom_unit || item.unit,
+        custom_name: item.custom_name ?? item.name,
+        custom_unit: item.custom_unit ?? item.unit,
       })),
     };
 
@@ -442,7 +442,7 @@ export default function POSPage() {
   }
 
   // ─── CART PANEL (shared between desktop and mobile sheet) ──────────────────
-  const CartPanel = () => (
+  const renderCartPanel = () => (
     <>
       {/* HEADER KERANJANG */}
       <div className="p-5 bg-transparent border-b border-slate-200 space-y-4">
@@ -553,10 +553,10 @@ export default function POSPage() {
                   >
                     <div className="flex-1 min-w-0">
                       <p className="font-bold text-sm text-slate-800 truncate">
-                        {item.custom_name || item.name}
+                        {item.custom_name ?? item.name}
                       </p>
                       <p className="text-[11px] text-slate-400 font-semibold">
-                        {qty} {item.custom_unit || item.unit} ×{" "}
+                        {qty} {item.custom_unit ?? item.unit} ×{" "}
                         Rp{" "}
                         {(typeof item.price === "string"
                           ? parseFloat(item.price) || 0
@@ -591,7 +591,7 @@ export default function POSPage() {
                         <label className="text-[10px] font-bold text-slate-400 uppercase">Nama Barang</label>
                         <input
                           type="text"
-                          value={item.custom_name || item.name}
+                          value={item.custom_name ?? item.name}
                           onChange={(e) => updateItemName(item.id, e.target.value)}
                           className="w-full font-bold text-sm text-slate-800 bg-white border border-slate-200 rounded-lg px-3 py-2 mt-1 focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/10 outline-none transition"
                           placeholder="Ketik nama barang..."
@@ -838,7 +838,7 @@ export default function POSPage() {
             <div className="flex justify-center pt-3 pb-2">
               <div className="w-10 h-1 bg-slate-200 rounded-full" />
             </div>
-            <CartPanel />
+            {renderCartPanel()}
           </div>
         </div>
       )}
@@ -1023,7 +1023,7 @@ export default function POSPage() {
 
       {/* --- BAGIAN KANAN: KERANJANG (Desktop Only) --- */}
       <div className="hidden md:flex w-full md:w-[450px] glass-panel !bg-white/80 border-l border-slate-200 flex-col h-full shadow-2xl z-20 shrink-0">
-        <CartPanel />
+        {renderCartPanel()}
       </div>
 
       {/* FLOATING CART BUTTON (Mobile Only) */}
