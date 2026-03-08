@@ -31,12 +31,20 @@ type Product = {
 };
 type Contact = { id: number; name: string; address?: string };
 type Issuer = { id: number; name: string; address: string; phone: string };
+
+// 🔥 FITUR BARU: Tipe data qty, price, dan cost diizinkan berupa string
+// agar pengetikan koma/titik tidak bermasalah di tengah jalan.
+// Ditambah field custom_name dan custom_unit.
 type Row = {
   product_id: string | number;
-  qty: number;
-  price: number;
-  cost: number;
+  qty: number | string;
+  price: number | string;
+  cost: number | string;
   subtotal: number;
+  custom_name?: string;
+  custom_unit?: string;
+  default_name?: string;
+  default_unit?: string;
 };
 
 export default function EditInvoicePage() {
@@ -126,14 +134,18 @@ export default function EditInvoicePage() {
           setCustAddress(header.contacts.address || "");
         }
 
-        // --- LOAD ITEMS & COST HISTORY ---
-        const formattedRows = items.map((item: any) => ({
+        // --- LOAD ITEMS & COST HISTORY (DENGAN NAMA CUSTOM) ---
+        const formattedRows: Row[] = items.map((item: any) => ({
           product_id: item.product_id,
           qty: parseFloat(item.quantity) || 0,
           price: parseFloat(item.price) || 0,
           cost: parseFloat(item.cost_at_time) || 0,
           subtotal:
             (parseFloat(item.quantity) || 0) * (parseFloat(item.price) || 0),
+          custom_name: item.product_name_snapshot || item.products?.name || "",
+          custom_unit: item.product_unit_snapshot || item.products?.unit || "",
+          default_name: item.products?.name || "",
+          default_unit: item.products?.unit || "",
         }));
 
         if (formattedRows.length === 0) {
@@ -182,12 +194,23 @@ export default function EditInvoicePage() {
       if (prod) {
         newRows[index].price = Number(prod.price) || 0;
         newRows[index].cost = Number(prod.cost_price) || 0;
+        newRows[index].custom_name = prod.name;
+        newRows[index].custom_unit = prod.unit;
+        newRows[index].default_name = prod.name;
+        newRows[index].default_unit = prod.unit;
       }
     }
 
-    const qty = Number(newRows[index].qty) || 0;
-    const price = Number(newRows[index].price) || 0;
-    newRows[index].subtotal = qty * price;
+    // Hitung Subtotal secara aman (parsing koma jika string)
+    const qtyNum =
+      typeof newRows[index].qty === "string"
+        ? parseFloat(newRows[index].qty as string) || 0
+        : (newRows[index].qty as number);
+    const priceNum =
+      typeof newRows[index].price === "string"
+        ? parseFloat(newRows[index].price as string) || 0
+        : (newRows[index].price as number);
+    newRows[index].subtotal = qtyNum * priceNum;
 
     setRows(newRows);
   };
@@ -222,9 +245,11 @@ export default function EditInvoicePage() {
       issuer_phone: selectedIssuer.phone,
       items: rows.map((r) => ({
         product_id: Number(r.product_id),
-        quantity: Number(r.qty),
-        price: Number(r.price),
-        cost: Number(r.cost),
+        quantity: typeof r.qty === "string" ? parseFloat(r.qty) || 0 : r.qty,
+        price: typeof r.price === "string" ? parseFloat(r.price) || 0 : r.price,
+        cost: typeof r.cost === "string" ? parseFloat(r.cost) || 0 : r.cost,
+        custom_name: r.custom_name,
+        custom_unit: r.custom_unit,
       })),
     };
 
@@ -432,22 +457,68 @@ export default function EditInvoicePage() {
                             }
                             placeholder="Pilih Produk..."
                           />
+                          {/* 🔥 EDIT NAMA BARANG DAN SATUAN (Muncul jika produk sudah dipilih) 🔥 */}
+                          {row.product_id && (
+                            <div className="flex gap-2 mt-2 pl-1 animate-in fade-in">
+                              <div className="flex-1 relative">
+                                <input
+                                  type="text"
+                                  value={
+                                    row.custom_name !== undefined
+                                      ? row.custom_name
+                                      : row.default_name || ""
+                                  }
+                                  onChange={(e) =>
+                                    updateRow(
+                                      idx,
+                                      "custom_name",
+                                      e.target.value,
+                                    )
+                                  }
+                                  className="w-full text-xs font-bold text-slate-700 bg-transparent border-b border-dashed border-slate-300 hover:border-amber-400 focus:border-amber-500 outline-none pb-0.5 transition-colors"
+                                  placeholder="Edit Nama Barang"
+                                  title="Edit nama barang untuk invoice ini saja"
+                                />
+                                <Edit3
+                                  size={10}
+                                  className="absolute right-0 top-1 text-slate-300 pointer-events-none"
+                                />
+                              </div>
+                              <div className="w-12 relative">
+                                <input
+                                  type="text"
+                                  value={
+                                    row.custom_unit !== undefined
+                                      ? row.custom_unit
+                                      : row.default_unit || ""
+                                  }
+                                  onChange={(e) =>
+                                    updateRow(
+                                      idx,
+                                      "custom_unit",
+                                      e.target.value,
+                                    )
+                                  }
+                                  className="w-full text-[10px] font-bold text-slate-400 uppercase bg-transparent border-b border-dashed border-slate-300 hover:border-amber-400 focus:border-amber-500 outline-none pb-0.5 transition-colors text-center"
+                                  placeholder="Unit"
+                                  title="Edit satuan"
+                                />
+                              </div>
+                            </div>
+                          )}
                         </td>
 
                         <td className="py-3 px-4 align-top">
+                          {/* 🔥 INPUT QTY BISA KOMA DAN AUTO-BLOCK 🔥 */}
                           <input
                             type="number"
                             step="any"
                             min="0"
                             className="w-full text-center py-2 px-1 text-sm font-bold text-slate-700 bg-white border border-slate-200 rounded-md focus:border-amber-500 focus:ring-2 focus:ring-amber-200 outline-none transition-all"
-                            value={row.qty || ""}
+                            value={row.qty}
                             onFocus={(e) => e.target.select()}
                             onChange={(e) =>
-                              updateRow(
-                                idx,
-                                "qty",
-                                parseFloat(e.target.value) || 0,
-                              )
+                              updateRow(idx, "qty", e.target.value)
                             }
                             placeholder="0"
                           />
@@ -461,15 +532,12 @@ export default function EditInvoicePage() {
                             </label>
                             <input
                               type="number"
+                              step="any"
                               className="w-24 text-right py-1 px-1 text-sm font-mono font-bold text-slate-700 bg-white border border-slate-200 rounded focus:border-blue-500 focus:ring-1 focus:ring-blue-200 outline-none"
                               value={row.price}
                               onFocus={(e) => e.target.select()}
                               onChange={(e) =>
-                                updateRow(
-                                  idx,
-                                  "price",
-                                  parseFloat(e.target.value) || 0,
-                                )
+                                updateRow(idx, "price", e.target.value)
                               }
                             />
                           </div>
@@ -481,15 +549,12 @@ export default function EditInvoicePage() {
                             </label>
                             <input
                               type="number"
+                              step="any"
                               className="w-24 text-right py-1 px-1 text-xs font-mono font-medium text-slate-500 bg-orange-50/50 border border-orange-200 rounded focus:border-orange-500 focus:bg-white outline-none"
                               value={row.cost}
                               onFocus={(e) => e.target.select()}
                               onChange={(e) =>
-                                updateRow(
-                                  idx,
-                                  "cost",
-                                  parseFloat(e.target.value) || 0,
-                                )
+                                updateRow(idx, "cost", e.target.value)
                               }
                             />
                           </div>
