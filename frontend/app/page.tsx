@@ -102,7 +102,6 @@ export default function DashboardPage() {
     }
   };
 
-  // Komponen Card Menu
   const MenuCard = ({
     href,
     icon: Icon,
@@ -113,19 +112,22 @@ export default function DashboardPage() {
   }: any) => (
     <Link
       href={href}
-      className={`group relative bg-white p-6 rounded-xl border border-slate-200 shadow-sm transition-all duration-200 hover:-translate-y-1 hover:shadow-md ${hoverClass} flex flex-col`}
+      className={`group relative glass-panel p-6 rounded-2xl transition-all duration-300 hover:-translate-y-1.5 hover:shadow-xl hover:shadow-slate-200/50 flex flex-col overflow-hidden`}
     >
+      {/* Subtle Background Glow */}
+      <div className={`absolute -right-8 -top-8 w-32 h-32 rounded-full opacity-10 blur-3xl transition-opacity group-hover:opacity-20 ${colorClass.split(' ')[0]}`}></div>
+      
       <div
-        className={`w-12 h-12 rounded-lg flex items-center justify-center mb-4 transition-colors ${colorClass}`}
+        className={`w-14 h-14 rounded-xl flex items-center justify-center mb-5 transition-transform duration-300 group-hover:scale-110 group-hover:rotate-3 ${colorClass}`}
       >
-        <Icon size={24} />
+        <Icon size={28} />
       </div>
-      <h3 className="font-bold text-slate-800 text-lg mb-1 group-hover:text-blue-600 transition-colors">
+      <h3 className="font-bold text-slate-800 text-lg mb-1 group-hover:text-blue-600 transition-colors relative z-10">
         {title}
       </h3>
-      <p className="text-slate-500 text-sm line-clamp-2">{desc}</p>
+      <p className="text-slate-500 text-sm line-clamp-2 relative z-10">{desc}</p>
 
-      <div className="absolute top-6 right-6 opacity-0 group-hover:opacity-100 transition-opacity text-slate-300">
+      <div className="absolute top-6 right-6 opacity-0 translate-x-4 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-300 text-slate-300 group-hover:text-blue-600">
         <ArrowRight size={20} />
       </div>
     </Link>
@@ -135,30 +137,30 @@ export default function DashboardPage() {
     <div className="min-h-screen bg-slate-50 p-4 md:p-6 lg:p-8 font-sans text-slate-900">
       <div className="max-w-6xl mx-auto">
         {/* HEADER */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-5 mb-10 mt-4">
           <div>
-            <h1 className="text-2xl md:text-3xl font-bold text-slate-900 tracking-tight">
+            <h1 className="text-3xl md:text-4xl font-extrabold text-slate-900 tracking-tight">
               Dashboard
             </h1>
-            <p className="text-slate-500 mt-1">Ringkasan aktivitas hari ini.</p>
+            <p className="text-slate-500 mt-2 text-base">Ringkasan aktivitas dan operasional hari ini.</p>
           </div>
           <div className="flex gap-3">
             {/* TOMBOL MINGGUAN */}
             <button
               onClick={handleApplyPrices}
               disabled={applying}
-              className="flex items-center gap-2 text-sm font-bold text-white bg-slate-800 hover:bg-slate-900 px-4 py-2 rounded-full border border-slate-700 shadow-sm transition disabled:opacity-50"
+              className="flex items-center gap-2 text-sm font-bold text-white bg-slate-800 hover:bg-slate-900 px-5 py-2.5 rounded-full shadow-lg shadow-slate-900/20 hover:shadow-slate-900/40 hover:-translate-y-0.5 transition-all duration-300 disabled:opacity-50"
             >
               {applying ? (
-                <Loader2 size={16} className="animate-spin" />
+                <Loader2 size={18} className="animate-spin" />
               ) : (
-                <RefreshCw size={16} />
+                <RefreshCw size={18} />
               )}
               Terapkan Harga Minggu
             </button>
 
-            <div className="self-start md:self-auto flex items-center gap-2 text-sm font-medium text-slate-600 bg-white px-4 py-2 rounded-full border border-slate-200 shadow-sm">
-              <Calendar size={16} className="text-blue-600" />
+            <div className="self-start md:self-auto flex items-center gap-2 text-sm font-medium text-slate-600 glass-panel px-5 py-2.5 rounded-full shadow-sm">
+              <Calendar size={18} className="text-blue-600" />
               {new Date().toLocaleDateString("id-ID", {
                 weekday: "long",
                 year: "numeric",
@@ -181,43 +183,47 @@ export default function DashboardPage() {
         {/* STATISTIK: TOTAL PENJUALAN & PROFIT (Sesuai Page Rekap) */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-10">
           {/* Card 1: Total Penjualan (Warna Biru) */}
-          <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between relative overflow-hidden">
+          <div className="glass-panel p-6 md:p-8 rounded-3xl flex items-center justify-between relative overflow-hidden group hover:shadow-xl hover:shadow-blue-500/10 transition-all duration-300">
             <div className="relative z-10">
-              <p className="text-sm font-bold text-slate-500 uppercase tracking-wider mb-1">
+              <p className="text-sm font-bold text-slate-500 uppercase tracking-wider mb-2">
                 Total Penjualan
               </p>
               {loading ? (
-                <div className="h-8 w-32 bg-slate-100 animate-pulse rounded" />
+                <div className="h-10 w-40 bg-slate-100 animate-pulse rounded" />
               ) : (
-                <h3 className="text-3xl font-bold text-blue-600">
+                <h3 className="text-4xl font-extrabold text-blue-600 tracking-tight">
                   {formatRupiah(omzetToday)}
                 </h3>
               )}
             </div>
-            <div className="w-14 h-14 bg-blue-50 rounded-xl flex items-center justify-center text-blue-600">
-              <DollarSign size={28} />
+            <div className="w-16 h-16 bg-blue-50 border border-blue-100 rounded-2xl flex items-center justify-center text-blue-600 shadow-sm group-hover:scale-110 transition-transform duration-300 relative z-10">
+              <DollarSign size={32} />
             </div>
-            <div className="absolute -bottom-4 -right-4 w-24 h-24 bg-blue-50 rounded-full opacity-50 z-0"></div>
+            {/* Decors */}
+            <div className="absolute -bottom-10 -right-10 w-40 h-40 bg-blue-400/10 blur-3xl rounded-full z-0 group-hover:bg-blue-400/20 transition-colors duration-500"></div>
+            <div className="absolute -top-10 -left-10 w-32 h-32 bg-blue-300/10 blur-2xl rounded-full z-0"></div>
           </div>
 
           {/* Card 2: Profit (Warna Hijau/Emerald) */}
-          <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between relative overflow-hidden">
+          <div className="glass-panel p-6 md:p-8 rounded-3xl flex items-center justify-between relative overflow-hidden group hover:shadow-xl hover:shadow-emerald-500/10 transition-all duration-300">
             <div className="relative z-10">
-              <p className="text-sm font-bold text-slate-500 uppercase tracking-wider mb-1">
+              <p className="text-sm font-bold text-slate-500 uppercase tracking-wider mb-2">
                 Profit Hari Ini
               </p>
               {loading ? (
-                <div className="h-8 w-32 bg-slate-100 animate-pulse rounded" />
+                <div className="h-10 w-40 bg-slate-100 animate-pulse rounded" />
               ) : (
-                <h3 className="text-3xl font-bold text-emerald-600">
+                <h3 className="text-4xl font-extrabold text-emerald-600 tracking-tight">
                   {formatRupiah(profitToday)}
                 </h3>
               )}
             </div>
-            <div className="w-14 h-14 bg-emerald-50 rounded-xl flex items-center justify-center text-emerald-600">
-              <TrendingUp size={28} />
+            <div className="w-16 h-16 bg-emerald-50 border border-emerald-100 rounded-2xl flex items-center justify-center text-emerald-600 shadow-sm group-hover:scale-110 transition-transform duration-300 relative z-10">
+              <TrendingUp size={32} />
             </div>
-            <div className="absolute -bottom-4 -right-4 w-24 h-24 bg-emerald-50 rounded-full opacity-50 z-0"></div>
+            {/* Decors */}
+            <div className="absolute -bottom-10 -right-10 w-40 h-40 bg-emerald-400/10 blur-3xl rounded-full z-0 group-hover:bg-emerald-400/20 transition-colors duration-500"></div>
+            <div className="absolute -top-10 -left-10 w-32 h-32 bg-emerald-300/10 blur-2xl rounded-full z-0"></div>
           </div>
         </div>
 

@@ -157,12 +157,12 @@ export default function TransactionsPage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 p-4 md:p-8 font-sans text-slate-900">
+    <div className="min-h-screen bg-transparent p-4 md:p-8 font-sans text-slate-900">
       <div className="max-w-6xl mx-auto">
         <div className="flex flex-col md:flex-row items-start md:items-center gap-4 mb-6">
           <Link
             href="/"
-            className="bg-white p-2 rounded-lg border border-slate-200 hover:bg-slate-100 transition text-slate-500"
+            className="glass-panel p-2 rounded-xl text-slate-500 hover:text-indigo-600 hover:bg-slate-50 transition-all shadow-sm"
           >
             <ArrowLeft size={20} />
           </Link>
@@ -176,7 +176,7 @@ export default function TransactionsPage() {
           </div>
         </div>
 
-        <div className="bg-white p-4 rounded-xl shadow-sm border border-slate-200 mb-6 space-y-4">
+        <div className="glass-panel p-5 rounded-2xl mb-6 space-y-4">
           <div className="flex flex-col md:flex-row gap-4">
             <div className="relative flex-1">
               <input
@@ -311,7 +311,7 @@ export default function TransactionsPage() {
         )}
 
         {loading || isDeleting ? (
-          <div className="bg-white border border-slate-200 rounded-xl p-4">
+          <div className="glass-panel rounded-2xl p-4">
             <div className="hidden md:block">
               {[1, 2, 3, 4, 5].map((i) => (
                 <div
@@ -335,15 +335,15 @@ export default function TransactionsPage() {
             </div>
           </div>
         ) : filteredInvoices.length === 0 ? (
-          <div className="text-center py-20 bg-white rounded-xl border border-slate-200 text-slate-400">
+          <div className="text-center py-20 glass-panel rounded-2xl text-slate-400">
             <CalendarDays className="mx-auto mb-3 opacity-20" size={48} />
             <p>Tidak ada transaksi ditemukan.</p>
           </div>
         ) : (
-          <div className="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm flex flex-col">
+          <div className="glass-panel rounded-2xl overflow-hidden flex flex-col">
             <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-sm text-left">
-                <thead className="bg-slate-50 text-slate-500 font-semibold border-b border-slate-200 text-xs uppercase">
+                <thead className="bg-slate-50/50 text-slate-500 font-semibold border-b border-slate-200/60 text-xs uppercase">
                   <tr>
                     <th className="p-4">Invoice</th>
                     <th className="p-4">Kategori</th>

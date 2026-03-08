@@ -66,7 +66,7 @@ export default function InternalPricelistPage() {
     products.filter((p) => (p.category || "LAINNYA") === cat);
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 p-8 font-sans print:p-0 print:bg-white">
+    <div className="min-h-screen bg-transparent text-slate-900 p-8 font-sans print:p-0 print:bg-white">
       {/* NAVIGASI */}
       <div className="print:hidden max-w-[297mm] mx-auto mb-6 flex justify-between items-center">
         <Link

@@ -42,7 +42,7 @@ export default function DeliveryNoteListPage() {
   );
 
   return (
-    <div className="p-8">
+    <div className="p-8 min-h-screen bg-transparent">
       <div className="flex justify-between items-center mb-6">
         <div>
           <h1 className="text-2xl font-bold text-slate-800 flex items-center gap-2">
@@ -55,13 +55,13 @@ export default function DeliveryNoteListPage() {
       </div>
 
       {/* SEARCH BAR */}
-      <div className="bg-white p-4 rounded-xl shadow-sm border border-slate-200 mb-6">
+      <div className="glass-panel p-4 rounded-2xl shadow-sm border border-slate-200 mb-6">
         <div className="relative">
           <Search className="absolute left-3 top-3 text-slate-400" size={20} />
           <input
             type="text"
             placeholder="Cari Nomor Invoice atau Nama Pelanggan..."
-            className="w-full pl-10 pr-4 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+            className="w-full pl-10 pr-4 py-3 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 bg-transparent"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
@@ -69,9 +69,9 @@ export default function DeliveryNoteListPage() {
       </div>
 
       {/* TABLE */}
-      <div className="bg-white shadow-lg rounded-xl overflow-hidden border border-slate-200">
+      <div className="glass-panel shadow-lg rounded-3xl overflow-hidden border border-slate-200">
         <table className="w-full text-left">
-          <thead className="bg-slate-50 border-b border-slate-200">
+          <thead className="bg-slate-50/50 border-b border-slate-200/60">
             <tr>
               <th className="p-4 text-xs font-bold text-slate-500 uppercase">
                 No. Ref (Inv)

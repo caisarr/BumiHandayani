@@ -126,8 +126,8 @@ export default function Sidebar({ mobileOpen, setMobileOpen }: SidebarProps) {
       )}
 
       <aside
-        className={`print:hidden fixed left-0 top-0 z-40 h-screen bg-[#0d1117] text-slate-300 border-r border-slate-800 flex flex-col print:hidden 
-        transition-transform duration-300 ease-in-out
+        className={`print:hidden fixed left-0 top-0 z-40 h-screen bg-slate-900/95 backdrop-blur-xl text-slate-300 border-r border-slate-800 flex flex-col print:hidden 
+        transition-all duration-300 ease-in-out shadow-2xl shadow-slate-900/20
         ${isCollapsed ? "md:w-[72px]" : "md:w-[240px]"}
         w-[240px]
         ${mobileOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0"}

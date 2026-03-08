@@ -69,9 +69,9 @@ export default function DeliveryNoteDetailPage({
   const { header, items } = data;
 
   return (
-    <div className="min-h-screen bg-slate-100 font-sans text-slate-800 print:bg-white print:text-black">
+    <div className="min-h-screen bg-transparent font-sans text-slate-800 print:bg-white print:text-black">
       {/* NAVBAR NAVIGASI */}
-      <nav className="print:hidden bg-white border-b border-slate-200 px-6 py-4 flex justify-between items-center sticky top-0 z-50">
+      <nav className="print:hidden glass-panel border-b border-slate-200/50 px-6 py-4 flex justify-between items-center sticky top-0 z-50">
         <div className="flex items-center gap-4">
           <Link
             href="/delivery-notes" // Kembali ke list SURAT JALAN, bukan Invoice
@@ -93,7 +93,7 @@ export default function DeliveryNoteDetailPage({
 
       {/* KERTAS SURAT JALAN */}
       <main className="py-8 px-4 print:p-0 print:m-0">
-        <div className="mx-auto bg-white shadow-xl rounded-xl overflow-hidden print:shadow-none print:rounded-none max-w-[210mm] min-h-[148mm] relative border border-slate-200 print:border-none">
+        <div className="mx-auto glass-panel shadow-xl rounded-3xl overflow-hidden print:shadow-none print:rounded-none max-w-[210mm] min-h-[148mm] relative border border-slate-200 print:border-none">
           <div className="p-8 md:p-10 print:p-0">
             {/* HEADER */}
             <div className="flex justify-between items-start border-b-2 border-slate-800 pb-4 mb-6">

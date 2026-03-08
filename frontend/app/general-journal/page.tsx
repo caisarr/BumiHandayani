@@ -386,12 +386,12 @@ export default function GeneralJournalPage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 p-4 md:p-8 pb-32">
+    <div className="min-h-screen bg-transparent p-4 md:p-8 pb-32">
       {/* MODAL EDIT JURNAL */}
       {isEditModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 animate-in fade-in duration-200">
-          <div className="bg-white w-full max-w-4xl rounded-2xl shadow-2xl flex flex-col max-h-[90vh]">
-            <div className="p-5 border-b border-slate-100 flex justify-between items-center bg-slate-50 rounded-t-2xl">
+          <div className="glass-panel w-full max-w-4xl rounded-3xl shadow-2xl flex flex-col max-h-[90vh]">
+            <div className="p-5 border-b border-slate-200/50 flex justify-between items-center bg-slate-50/50 rounded-t-3xl">
               <h2 className="font-bold text-lg text-slate-800 flex items-center gap-2">
                 <Edit3 size={20} className="text-blue-600" /> Edit Jurnal Manual
               </h2>
@@ -433,7 +433,7 @@ export default function GeneralJournalPage() {
               </div>
             </div>
 
-            <div className="p-5 border-t border-slate-100 bg-slate-50 flex justify-end gap-3 rounded-b-2xl">
+            <div className="p-5 border-t border-slate-200/50 bg-slate-50/50 flex justify-end gap-3 rounded-b-3xl">
               <button
                 onClick={() => setIsEditModalOpen(false)}
                 className="px-6 py-2.5 rounded-xl font-bold text-slate-600 hover:bg-slate-200"
@@ -480,7 +480,7 @@ export default function GeneralJournalPage() {
         {/* TAB HISTORY */}
         {activeTab === "history" && (
           <div className="space-y-6 animate-in fade-in">
-            <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex flex-col sm:flex-row gap-4 items-end">
+            <div className="glass-panel p-5 rounded-3xl border border-slate-200 shadow-sm flex flex-col sm:flex-row gap-4 items-end">
               <div className="flex-1 w-full">
                 <label className="block text-xs font-bold text-slate-500 mb-2 uppercase">
                   Dari Tanggal
@@ -517,16 +517,16 @@ export default function GeneralJournalPage() {
                   Memuat data jurnal...
                 </div>
               ) : journals.length === 0 ? (
-                <div className="text-center py-10 text-slate-400 bg-white rounded-xl border border-slate-200">
+                <div className="text-center py-10 text-slate-400 glass-panel rounded-3xl border border-slate-200">
                   Belum ada jurnal manual di periode ini.
                 </div>
               ) : (
                 journals.map((journal) => (
                   <div
                     key={journal.id}
-                    className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden group hover:border-blue-300 transition-all"
+                    className="glass-panel rounded-3xl shadow-sm border border-slate-200 overflow-hidden group hover:border-blue-300 transition-all"
                   >
-                    <div className="bg-slate-50 px-5 py-3 border-b border-slate-100 flex justify-between items-center">
+                    <div className="bg-slate-50/50 px-5 py-4 border-b border-slate-200/50 flex justify-between items-center">
                       <div>
                         <p className="font-bold text-slate-800">
                           {journal.description}
@@ -608,7 +608,7 @@ export default function GeneralJournalPage() {
 
         {/* TAB INPUT CREATE */}
         {activeTab === "input" && (
-          <div className="bg-white p-5 md:p-8 rounded-2xl shadow-sm border border-slate-200 animate-in fade-in space-y-6">
+          <div className="glass-panel p-5 md:p-8 rounded-3xl shadow-sm border border-slate-200 animate-in fade-in space-y-6">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               <div>
                 <label className="block text-xs font-bold text-slate-500 mb-2 uppercase">

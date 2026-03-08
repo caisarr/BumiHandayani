@@ -19,7 +19,10 @@ import {
   Tag,
   User,
   CalendarDays,
-  FileText,
+  ChevronDown,
+  ChevronUp,
+  TrendingUp,
+  Package,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -49,17 +52,32 @@ type CartItem = Omit<Product, "price" | "cost_price"> & {
 };
 
 const CATEGORIES = [
-  "SEMUA",
-  "KARBOHIDRAT",
-  "BUMBU",
-  "SAYUR",
-  "PROTEIN",
-  "KEDELAI",
-  "BUAH",
-  "SNACK",
-  "OPERASIONAL",
-  "LAINNYA",
+  { key: "SEMUA", emoji: "🛒" },
+  { key: "KARBOHIDRAT", emoji: "🌾" },
+  { key: "BUMBU", emoji: "🌶️" },
+  { key: "SAYUR", emoji: "🥬" },
+  { key: "PROTEIN", emoji: "🥩" },
+  { key: "KEDELAI", emoji: "🫘" },
+  { key: "BUAH", emoji: "🍊" },
+  { key: "SNACK", emoji: "🍿" },
+  { key: "OPERASIONAL", emoji: "⚙️" },
+  { key: "LAINNYA", emoji: "📦" },
 ];
+
+const CATEGORY_COLORS: Record<string, string> = {
+  KARBOHIDRAT: "bg-amber-100 text-amber-700 border-amber-200",
+  BUMBU: "bg-red-100 text-red-700 border-red-200",
+  SAYUR: "bg-green-100 text-green-700 border-green-200",
+  PROTEIN: "bg-rose-100 text-rose-700 border-rose-200",
+  KEDELAI: "bg-yellow-100 text-yellow-700 border-yellow-200",
+  BUAH: "bg-orange-100 text-orange-700 border-orange-200",
+  SNACK: "bg-purple-100 text-purple-700 border-purple-200",
+  OPERASIONAL: "bg-blue-100 text-blue-700 border-blue-200",
+  LAINNYA: "bg-slate-100 text-slate-600 border-slate-200",
+};
+
+const getCategoryEmoji = (cat: string) =>
+  CATEGORIES.find((c) => c.key === cat)?.emoji ?? "📦";
 
 export default function POSPage() {
   const router = useRouter();
@@ -68,15 +86,17 @@ export default function POSPage() {
   const [contacts, setContacts] = useState<Contact[]>([]);
   const [issuers, setIssuers] = useState<Issuer[]>([]);
 
-  const [selectedContactId, setSelectedContactId] = useState<string | number>(
-    "",
-  );
+  const [selectedContactId, setSelectedContactId] = useState<string | number>("");
   const [selectedIssuerId, setSelectedIssuerId] = useState<string | number>("");
   const [selectedCategory, setSelectedCategory] = useState("SEMUA");
   const [invoiceCategory, setInvoiceCategory] = useState("BAHAN_BAKU");
 
   const [cart, setCart] = useState<CartItem[]>([]);
   const [isCartLoaded, setIsCartLoaded] = useState(false);
+  const [expandedItems, setExpandedItems] = useState<Set<number>>(new Set());
+
+  // Mobile cart sheet
+  const [isMobileCartOpen, setIsMobileCartOpen] = useState(false);
 
   const [isImportOpen, setIsImportOpen] = useState(false);
   const [importText, setImportText] = useState("");
@@ -98,7 +118,7 @@ export default function POSPage() {
 
   const [search, setSearch] = useState("");
   const [invDate, setInvDate] = useState(
-    new Date().toISOString().split("T")[0],
+    new Date().toISOString().split("T")[0]
   );
   const [invNumber, setInvNumber] = useState("");
   const [loading, setLoading] = useState(false);
@@ -139,7 +159,7 @@ export default function POSPage() {
   const addToCart = (
     product: Product,
     qtyToAdd: number = 1,
-    priceOverride: number | null = null,
+    priceOverride: number | null = null
   ) => {
     const existingIdx = cart.findIndex((c) => c.id === product.id);
     let newCart = [...cart];
@@ -174,15 +194,11 @@ export default function POSPage() {
   };
 
   const updateItemName = (id: number, newName: string) => {
-    setCart(
-      cart.map((c) => (c.id === id ? { ...c, custom_name: newName } : c)),
-    );
+    setCart(cart.map((c) => (c.id === id ? { ...c, custom_name: newName } : c)));
   };
 
   const updateItemUnit = (id: number, newUnit: string) => {
-    setCart(
-      cart.map((c) => (c.id === id ? { ...c, custom_unit: newUnit } : c)),
-    );
+    setCart(cart.map((c) => (c.id === id ? { ...c, custom_unit: newUnit } : c)));
   };
 
   const updateQty = (id: number, rawQty: string | number) => {
@@ -196,7 +212,7 @@ export default function POSPage() {
           return { ...c, qty: rawQty, subtotal: parsedQty * currentPrice };
         }
         return c;
-      }),
+      })
     );
   };
 
@@ -211,18 +227,25 @@ export default function POSPage() {
           return { ...c, price: rawPrice, subtotal: currentQty * parsedPrice };
         }
         return c;
-      }),
+      })
     );
   };
 
   const updateCost = (id: number, rawCost: string | number) => {
-    setCart(
-      cart.map((c) => (c.id === id ? { ...c, custom_cost: rawCost } : c)),
-    );
+    setCart(cart.map((c) => (c.id === id ? { ...c, custom_cost: rawCost } : c)));
   };
 
   const removeFromCart = (id: number) =>
     setCart(cart.filter((c) => c.id !== id));
+
+  const toggleItemExpand = (id: number) => {
+    setExpandedItems((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
 
   const handleAiImport = async () => {
     if (!importText.trim()) return toast.error("Catatan masih kosong!");
@@ -241,14 +264,14 @@ export default function POSPage() {
 
       aiItems.forEach((item: any) => {
         let product = products.find(
-          (p) => String(p.id) === String(item.product_id),
+          (p) => String(p.id) === String(item.product_id)
         );
 
         if (!product) {
           product = products.find(
             (p) =>
               p.name.toLowerCase().includes("lain") ||
-              p.name.toLowerCase().includes("custom"),
+              p.name.toLowerCase().includes("custom")
           );
           if (!product && products.length > 0) product = products[0];
         }
@@ -264,9 +287,9 @@ export default function POSPage() {
 
           const existingIdx = currentCart.findIndex(
             (c) =>
-              c.id === product.id &&
+              c.id === product!.id &&
               (c.custom_name || c.name) === itemName &&
-              c.price === priceToUse,
+              c.price === priceToUse
           );
 
           if (existingIdx >= 0) {
@@ -306,7 +329,7 @@ export default function POSPage() {
       }
     } catch (error: any) {
       toast.error(
-        "Gagal diproses AI: " + (error.response?.data?.detail || error.message),
+        "Gagal diproses AI: " + (error.response?.data?.detail || error.message)
       );
     } finally {
       setIsAiProcessing(false);
@@ -315,16 +338,30 @@ export default function POSPage() {
 
   const grandTotal = cart.reduce((sum, item) => sum + item.subtotal, 0);
 
+  // Compute totals for profit margin display
+  const totalModal = cart.reduce((sum, item) => {
+    const cost =
+      typeof item.custom_cost === "string"
+        ? parseFloat(item.custom_cost) || 0
+        : item.custom_cost;
+    const qty =
+      typeof item.qty === "string" ? parseFloat(item.qty) || 0 : item.qty;
+    return sum + cost * qty;
+  }, 0);
+  const totalProfit = grandTotal - totalModal;
+  const marginPct =
+    grandTotal > 0 ? Math.max(0, Math.min(100, (totalProfit / grandTotal) * 100)) : 0;
+
   const handleCheckout = async () => {
     if (!selectedContactId) return toast.error("Pilih Pelanggan dulu!");
     if (!selectedIssuerId) return toast.error("Pilih Penerbit Invoice!");
     if (cart.length === 0) return toast.error("Keranjang masih kosong!");
 
     const selectedContact = contacts.find(
-      (c) => String(c.id) === String(selectedContactId),
+      (c) => String(c.id) === String(selectedContactId)
     );
     const selectedIssuer = issuers.find(
-      (i) => String(i.id) === String(selectedIssuerId),
+      (i) => String(i.id) === String(selectedIssuerId)
     );
 
     setLoading(true);
@@ -373,6 +410,29 @@ export default function POSPage() {
   const contactOptions = contacts.map((c) => ({ value: c.id, label: c.name }));
   const issuerOptions = issuers.map((i) => ({ value: i.id, label: i.name }));
 
+  // Product counts per category
+  const productCountByCategory: Record<string, number> = {};
+  products.forEach((p) => {
+    const cat = p.category || "LAINNYA";
+    productCountByCategory[cat] = (productCountByCategory[cat] || 0) + 1;
+  });
+
+  // Cart quantity map for quick counter lookup
+  const cartQtyMap: Record<number, number> = {};
+  cart.forEach((item) => {
+    const qty =
+      typeof item.qty === "string" ? parseFloat(item.qty) || 0 : item.qty;
+    cartQtyMap[item.id] = (cartQtyMap[item.id] || 0) + qty;
+  });
+
+  const filteredProducts = products.filter((p) => {
+    const matchesSearch = p.name.toLowerCase().includes(search.toLowerCase());
+    const matchesCategory =
+      selectedCategory === "SEMUA" ||
+      (p.category || "LAINNYA") === selectedCategory;
+    return matchesSearch && matchesCategory;
+  });
+
   if (initialLoading) {
     return (
       <div className="flex h-screen items-center justify-center bg-slate-50">
@@ -381,8 +441,321 @@ export default function POSPage() {
     );
   }
 
+  // ─── CART PANEL (shared between desktop and mobile sheet) ──────────────────
+  const CartPanel = () => (
+    <>
+      {/* HEADER KERANJANG */}
+      <div className="p-5 bg-transparent border-b border-slate-200 space-y-4">
+        <div className="flex justify-between items-center bg-white p-3 rounded-xl border border-slate-200 shadow-sm">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 bg-indigo-100 rounded-lg flex items-center justify-center text-indigo-600">
+              <ShoppingCart size={20} />
+            </div>
+            <div>
+              <h2 className="text-sm font-black text-slate-800 uppercase tracking-widest">
+                Keranjang
+              </h2>
+              <div className="text-[10px] font-mono font-bold text-slate-400 mt-0.5">
+                {invNumber}
+              </div>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <span className="text-xs font-bold text-slate-500 flex items-center gap-1">
+              <CalendarDays size={14} />
+            </span>
+            <input
+              type="date"
+              className="bg-transparent font-bold text-sm text-slate-800 outline-none cursor-pointer hover:text-indigo-600 transition-colors"
+              value={invDate}
+              onChange={(e) => setInvDate(e.target.value)}
+            />
+          </div>
+        </div>
+
+        <div className="bg-white p-3 rounded-xl border border-slate-200 shadow-sm space-y-3">
+          <div className="relative z-40">
+            <label className="text-[10px] font-bold text-slate-400 uppercase mb-1 flex items-center gap-1">
+              <Store size={12} /> Penerbit Transaksi
+            </label>
+            <SearchableSelect
+              options={issuerOptions}
+              value={selectedIssuerId}
+              onChange={(val) => setSelectedIssuerId(val)}
+              placeholder="Pilih Cabang Penerbit..."
+            />
+          </div>
+
+          <div className="relative z-30">
+            <label className="text-[10px] font-bold text-slate-400 uppercase mb-1 flex items-center gap-1">
+              <User size={12} /> Tagihan Kepada (Pelanggan)
+            </label>
+            <SearchableSelect
+              options={contactOptions}
+              value={selectedContactId}
+              onChange={(val) => setSelectedContactId(val)}
+              placeholder="Pilih Pelanggan..."
+            />
+          </div>
+        </div>
+
+        <div className="flex bg-slate-200/60 p-1 rounded-xl border border-slate-200">
+          <button
+            onClick={() => setInvoiceCategory("BAHAN_BAKU")}
+            className={`flex-1 py-2 text-xs font-bold rounded-lg transition-all ${invoiceCategory === "BAHAN_BAKU" ? "bg-white text-indigo-600 shadow-sm border border-slate-200" : "text-slate-500 hover:text-slate-700"}`}
+          >
+            Bahan Baku
+          </button>
+          <button
+            onClick={() => setInvoiceCategory("OPERASIONAL")}
+            className={`flex-1 py-2 text-xs font-bold rounded-lg transition-all ${invoiceCategory === "OPERASIONAL" ? "bg-white text-rose-600 shadow-sm border border-slate-200" : "text-slate-500 hover:text-slate-700"}`}
+          >
+            Beban Operasional
+          </button>
+        </div>
+      </div>
+
+      {/* ISI KERANJANG */}
+      <div className="flex-1 overflow-y-auto p-4 bg-transparent relative z-0 custom-scrollbar">
+        {cart.length === 0 ? (
+          <div className="h-full flex flex-col items-center justify-center text-slate-300 space-y-4 opacity-70">
+            <div className="w-24 h-24 bg-slate-50 rounded-full flex items-center justify-center border-2 border-dashed border-slate-200">
+              <ShoppingCart size={40} className="text-slate-300" />
+            </div>
+            <p className="text-sm font-bold text-slate-400">
+              Keranjang belanja kosong
+            </p>
+          </div>
+        ) : (
+          <div className="space-y-2">
+            {cart.map((item, idx) => {
+              const isExpanded = expandedItems.has(item.id);
+              const qty =
+                typeof item.qty === "string"
+                  ? parseFloat(item.qty) || 0
+                  : item.qty;
+              const cost =
+                typeof item.custom_cost === "string"
+                  ? parseFloat(item.custom_cost) || 0
+                  : item.custom_cost;
+              const itemProfit = item.subtotal - cost * qty;
+
+              return (
+                <div
+                  key={`${item.id}-${idx}`}
+                  className={`glass-panel rounded-2xl shadow-sm flex flex-col transition-all duration-200 overflow-hidden group ${isExpanded ? "border-indigo-200 shadow-indigo-100" : "border-slate-200"}`}
+                >
+                  {/* ── COMPACT ROW ── */}
+                  <div
+                    className="flex items-center gap-3 px-4 py-3 cursor-pointer hover:bg-indigo-50/30 transition-colors"
+                    onClick={() => toggleItemExpand(item.id)}
+                  >
+                    <div className="flex-1 min-w-0">
+                      <p className="font-bold text-sm text-slate-800 truncate">
+                        {item.custom_name || item.name}
+                      </p>
+                      <p className="text-[11px] text-slate-400 font-semibold">
+                        {qty} {item.custom_unit || item.unit} ×{" "}
+                        Rp{" "}
+                        {(typeof item.price === "string"
+                          ? parseFloat(item.price) || 0
+                          : item.price
+                        ).toLocaleString()}
+                      </p>
+                    </div>
+                    <div className="text-right shrink-0">
+                      <p className="font-black text-base text-slate-800">
+                        Rp {item.subtotal.toLocaleString()}
+                      </p>
+                      {itemProfit > 0 && (
+                        <p className="text-[10px] font-bold text-emerald-500">
+                          +Rp {itemProfit.toLocaleString()}
+                        </p>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-1 shrink-0">
+                      {isExpanded ? (
+                        <ChevronUp size={16} className="text-indigo-400" />
+                      ) : (
+                        <ChevronDown size={16} className="text-slate-300 group-hover:text-indigo-400 transition-colors" />
+                      )}
+                    </div>
+                  </div>
+
+                  {/* ── EXPANDED DETAIL ── */}
+                  {isExpanded && (
+                    <div className="px-4 pb-4 space-y-3 border-t border-slate-100/80 pt-3 bg-slate-50/30">
+                      {/* Edit Nama */}
+                      <div>
+                        <label className="text-[10px] font-bold text-slate-400 uppercase">Nama Barang</label>
+                        <input
+                          type="text"
+                          value={item.custom_name || item.name}
+                          onChange={(e) => updateItemName(item.id, e.target.value)}
+                          className="w-full font-bold text-sm text-slate-800 bg-white border border-slate-200 rounded-lg px-3 py-2 mt-1 focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/10 outline-none transition"
+                          placeholder="Ketik nama barang..."
+                        />
+                      </div>
+
+                      {/* Harga & Modal */}
+                      <div className="flex items-center gap-2">
+                        <div className="flex-1 bg-white rounded-xl p-2.5 border border-slate-200">
+                          <label className="text-[10px] font-bold text-indigo-400 uppercase tracking-wider block mb-1">
+                            Harga Jual
+                          </label>
+                          <div className="flex items-center gap-1.5">
+                            <span className="text-[11px] text-slate-400 font-black">Rp</span>
+                            <input
+                              type="number"
+                              step="any"
+                              className="w-full text-sm font-black text-slate-800 bg-transparent outline-none"
+                              value={item.price || ""}
+                              onFocus={(e) => e.target.select()}
+                              onChange={(e) => updatePrice(item.id, e.target.value)}
+                            />
+                          </div>
+                        </div>
+                        <div className="flex-1 bg-orange-50/80 rounded-xl p-2.5 border border-orange-100">
+                          <label className="text-[10px] font-bold text-orange-400 uppercase tracking-wider flex items-center gap-1 mb-1">
+                            Modal Beli <Edit3 size={10} />
+                          </label>
+                          <div className="flex items-center gap-1.5">
+                            <span className="text-[11px] text-orange-300 font-black">Rp</span>
+                            <input
+                              type="number"
+                              step="any"
+                              className="w-full text-sm font-bold text-orange-700 bg-transparent outline-none"
+                              value={item.custom_cost || ""}
+                              onFocus={(e) => e.target.select()}
+                              onChange={(e) => updateCost(item.id, e.target.value)}
+                            />
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* QTY Stepper */}
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center bg-slate-100 rounded-lg p-1 border border-slate-200">
+                          <button
+                            onClick={() =>
+                              updateQty(
+                                item.id,
+                                Math.max(
+                                  0,
+                                  (typeof item.qty === "string"
+                                    ? parseFloat(item.qty) || 0
+                                    : item.qty) - 1
+                                )
+                              )
+                            }
+                            className="w-8 h-8 flex justify-center items-center bg-white rounded-md text-slate-600 shadow-sm hover:text-indigo-600 hover:bg-indigo-50 active:scale-95 transition-all"
+                          >
+                            <Minus size={14} strokeWidth={3} />
+                          </button>
+
+                          <input
+                            type="number"
+                            step="any"
+                            value={item.qty || ""}
+                            onFocus={(e) => e.target.select()}
+                            onChange={(e) => updateQty(item.id, e.target.value)}
+                            className="w-14 text-center text-sm font-black text-slate-800 bg-transparent outline-none appearance-none"
+                          />
+
+                          <button
+                            onClick={() =>
+                              updateQty(
+                                item.id,
+                                (typeof item.qty === "string"
+                                  ? parseFloat(item.qty) || 0
+                                  : item.qty) + 1
+                              )
+                            }
+                            className="w-8 h-8 flex justify-center items-center bg-white rounded-md text-slate-600 shadow-sm hover:text-indigo-600 hover:bg-indigo-50 active:scale-95 transition-all"
+                          >
+                            <Plus size={14} strokeWidth={3} />
+                          </button>
+                        </div>
+
+                        <button
+                          onClick={() => removeFromCart(item.id)}
+                          className="flex items-center gap-1.5 text-slate-400 hover:text-rose-500 bg-white hover:bg-rose-50 px-3 py-2 rounded-lg border border-slate-200 hover:border-rose-200 transition-all text-xs font-bold"
+                        >
+                          <Trash2 size={14} />
+                          Hapus
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      {/* FOOTER TOTAL & CHECKOUT */}
+      <div className="p-5 bg-white border-t border-slate-200 z-30 shadow-[0_-15px_40px_rgba(0,0,0,0.05)] space-y-4">
+        {/* Margin Progress */}
+        {cart.length > 0 && (
+          <div className="space-y-2">
+            <div className="flex justify-between text-xs font-bold text-slate-400">
+              <span className="flex items-center gap-1">
+                <TrendingUp size={12} className="text-emerald-500" />
+                Estimasi Profit
+              </span>
+              <span
+                className={`font-black ${totalProfit >= 0 ? "text-emerald-600" : "text-rose-500"}`}
+              >
+                {totalProfit >= 0 ? "+" : ""}Rp {totalProfit.toLocaleString()}
+              </span>
+            </div>
+            <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+              <div
+                className={`h-full rounded-full transition-all duration-500 ${marginPct > 20 ? "bg-emerald-400" : marginPct > 5 ? "bg-yellow-400" : "bg-rose-400"}`}
+                style={{ width: `${marginPct}%` }}
+              />
+            </div>
+            <div className="flex justify-between text-[10px] text-slate-400">
+              <span>Modal: Rp {totalModal.toLocaleString()}</span>
+              <span>{marginPct.toFixed(1)}% margin</span>
+            </div>
+          </div>
+        )}
+
+        <div className="flex justify-between items-end">
+          <div>
+            <span className="text-[11px] font-bold text-slate-400 uppercase tracking-widest block mb-1">
+              Total Pembayaran
+            </span>
+            <span className="text-sm font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md">
+              {cart.length} Item
+            </span>
+          </div>
+          <div className="text-4xl font-black text-slate-900 tracking-tighter flex items-start">
+            <span className="text-lg font-bold text-slate-400 mt-1 mr-1">Rp</span>
+            {grandTotal.toLocaleString()}
+          </div>
+        </div>
+        <button
+          onClick={handleCheckout}
+          disabled={loading || cart.length === 0}
+          className={`w-full text-white font-black text-lg py-4 rounded-xl shadow-xl transition-all active:scale-[0.98] disabled:bg-slate-200 disabled:text-slate-400 disabled:shadow-none flex justify-center items-center gap-3 ${invoiceCategory === "OPERASIONAL" ? "bg-gradient-to-r from-rose-500 to-pink-600 hover:from-rose-600 hover:to-pink-700 shadow-rose-200" : "bg-gradient-to-r from-slate-800 to-slate-900 hover:from-slate-900 hover:to-black shadow-slate-300"}`}
+        >
+          {loading ? (
+            <Loader2 className="animate-spin" size={24} />
+          ) : (
+            <Save size={24} />
+          )}
+          {loading ? "MEMPROSES..." : "SIMPAN TRANSAKSI"}
+        </button>
+      </div>
+    </>
+  );
+
   return (
-    <div className="flex h-screen bg-slate-50 font-sans text-slate-800 overflow-hidden relative">
+    <div className="flex h-screen bg-transparent font-sans text-slate-800 overflow-hidden relative">
       {/* 🔒 OVERLAY PROCESSING AI 🔒 */}
       {isAiProcessing && (
         <div className="fixed inset-0 z-[999] bg-slate-900/80 backdrop-blur-md flex flex-col items-center justify-center p-4 animate-in fade-in duration-300">
@@ -392,10 +765,7 @@ export default function POSPage() {
             </div>
             <div className="relative">
               <div className="w-24 h-24 mx-auto bg-indigo-50 rounded-full flex items-center justify-center mb-6 shadow-inner">
-                <Sparkles
-                  size={40}
-                  className="text-indigo-600 animate-bounce"
-                />
+                <Sparkles size={40} className="text-indigo-600 animate-bounce" />
               </div>
               <h2 className="text-2xl font-black text-slate-800 mb-2">
                 AI Sedang Membaca
@@ -412,11 +782,10 @@ export default function POSPage() {
       {/* MODAL INPUT TEXT AI */}
       {isImportOpen && !isAiProcessing && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 animate-in fade-in">
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl overflow-hidden flex flex-col">
-            <div className="p-5 border-b border-slate-100 flex justify-between items-center bg-slate-50">
+          <div className="glass-panel rounded-3xl shadow-2xl w-full max-w-2xl overflow-hidden flex flex-col border border-slate-200">
+            <div className="p-5 border-b border-slate-200/50 flex justify-between items-center bg-slate-50/60">
               <h3 className="font-bold text-lg text-slate-800 flex items-center gap-2">
-                <Sparkles className="text-indigo-600" size={24} /> AI Magic
-                Import
+                <Sparkles className="text-indigo-600" size={24} /> AI Magic Import
               </h3>
               <button
                 onClick={() => setIsImportOpen(false)}
@@ -435,12 +804,12 @@ export default function POSPage() {
               </div>
               <textarea
                 className="w-full h-64 border-2 border-slate-200 rounded-xl p-4 font-mono text-sm focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 outline-none resize-none transition-all"
-                placeholder="Contoh:&#10;Bwg mrh 2kg&#10;Jasa antar barang 50000"
+                placeholder={"Contoh:\nBwg mrh 2kg\nJasa antar barang 50000"}
                 value={importText}
                 onChange={(e) => setImportText(e.target.value)}
               />
             </div>
-            <div className="p-5 border-t border-slate-100 bg-slate-50 flex justify-end gap-3">
+            <div className="p-5 border-t border-slate-200/50 bg-slate-50/60 flex justify-end gap-3">
               <button
                 onClick={() => setIsImportOpen(false)}
                 className="px-6 py-2.5 rounded-xl font-bold text-slate-600 bg-white border border-slate-200 hover:bg-slate-100"
@@ -458,15 +827,31 @@ export default function POSPage() {
         </div>
       )}
 
+      {/* MOBILE CART BOTTOM SHEET */}
+      {isMobileCartOpen && (
+        <div className="fixed inset-0 z-40 md:hidden flex flex-col">
+          <div
+            className="flex-1 bg-slate-900/50 backdrop-blur-sm"
+            onClick={() => setIsMobileCartOpen(false)}
+          />
+          <div className="bg-white rounded-t-3xl max-h-[90vh] flex flex-col shadow-2xl animate-in slide-in-from-bottom duration-300 border-t border-slate-200">
+            <div className="flex justify-center pt-3 pb-2">
+              <div className="w-10 h-1 bg-slate-200 rounded-full" />
+            </div>
+            <CartPanel />
+          </div>
+        </div>
+      )}
+
       {/* --- BAGIAN KIRI: KATALOG PRODUK --- */}
-      <div className="flex-1 flex flex-col min-w-0 bg-slate-50">
+      <div className="flex-1 flex flex-col min-w-0 bg-transparent">
         {/* HEADER KATALOG */}
-        <div className="px-6 py-5 bg-white border-b border-slate-200 shadow-[0_2px_10px_rgba(0,0,0,0.02)] z-10">
+        <div className="px-6 py-5 glass-panel !bg-white/70 border-b border-slate-200 z-10">
           <div className="flex flex-col xl:flex-row justify-between items-center w-full mb-4 gap-4">
             <div className="flex items-center gap-4 w-full xl:w-auto">
               <Link
                 href="/"
-                className="p-2.5 rounded-xl bg-white border border-slate-200 text-slate-500 hover:bg-indigo-50 hover:text-indigo-600 transition-all shadow-sm"
+                className="p-2.5 rounded-xl glass-panel text-slate-500 hover:bg-indigo-50 hover:text-indigo-600 transition-all shadow-sm"
               >
                 <ArrowLeft size={20} />
               </Link>
@@ -509,310 +894,163 @@ export default function POSPage() {
             </div>
           </div>
 
-          {/* FILTER KATEGORI */}
+          {/* FILTER KATEGORI dengan emoji & count */}
           <div className="flex space-x-2 overflow-x-auto pb-2 scrollbar-hide">
-            {CATEGORIES.map((cat) => (
-              <button
-                key={cat}
-                onClick={() => setSelectedCategory(cat)}
-                className={`px-5 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all border-2 ${selectedCategory === cat ? "bg-indigo-50 text-indigo-700 border-indigo-200 shadow-sm" : "bg-white text-slate-500 border-slate-100 hover:border-slate-200 hover:bg-slate-50"}`}
-              >
-                {cat}
-              </button>
-            ))}
+            {CATEGORIES.map(({ key, emoji }) => {
+              const count =
+                key === "SEMUA"
+                  ? products.length
+                  : productCountByCategory[key] || 0;
+              const isActive = selectedCategory === key;
+              return (
+                <button
+                  key={key}
+                  onClick={() => setSelectedCategory(key)}
+                  className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all border-2 ${
+                    isActive
+                      ? "bg-indigo-50 text-indigo-700 border-indigo-300 shadow-sm shadow-indigo-100"
+                      : "bg-white text-slate-500 border-slate-100 hover:border-slate-200 hover:bg-slate-50"
+                  }`}
+                >
+                  <span>{emoji}</span>
+                  <span>{key}</span>
+                  <span
+                    className={`text-[10px] font-black px-1.5 py-0.5 rounded-full ${
+                      isActive
+                        ? "bg-indigo-200 text-indigo-800"
+                        : "bg-slate-100 text-slate-400"
+                    }`}
+                  >
+                    {count}
+                  </span>
+                </button>
+              );
+            })}
           </div>
         </div>
 
         {/* GRID PRODUK */}
-        <div className="flex-1 overflow-y-auto p-6 custom-scrollbar pb-24">
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4">
-            {products
-              .filter((p) => {
-                const matchesSearch = p.name
-                  .toLowerCase()
-                  .includes(search.toLowerCase());
-                const matchesCategory =
-                  selectedCategory === "SEMUA" ||
-                  (p.category || "LAINNYA") === selectedCategory;
-                return matchesSearch && matchesCategory;
-              })
-              .map((p) => (
-                <button
-                  key={p.id}
-                  onClick={() => addToCart(p)}
-                  className="bg-white border border-slate-200 p-4 rounded-2xl text-left hover:border-indigo-400 hover:shadow-lg hover:-translate-y-1 active:translate-y-0 active:scale-95 transition-all flex flex-col justify-between h-[120px] group relative overflow-hidden"
-                >
-                  <div className="absolute top-0 right-0 w-10 h-10 bg-indigo-50 rounded-bl-2xl opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                    <Plus size={18} className="text-indigo-600" />
-                  </div>
-                  <span className="font-bold text-slate-700 text-sm leading-snug line-clamp-2 pr-6 group-hover:text-indigo-700 transition-colors">
-                    {p.name}
-                  </span>
-                  <div className="mt-2 flex items-end justify-between">
-                    <div>
-                      <span className="block text-[10px] font-bold text-slate-400 mb-0.5 uppercase tracking-wider bg-slate-100 px-1.5 py-0.5 rounded w-fit">
-                        {p.unit}
-                      </span>
-                      <span className="font-black text-slate-900 text-base">
-                        Rp {p.price.toLocaleString()}
-                      </span>
-                    </div>
-                  </div>
-                </button>
-              ))}
-          </div>
-        </div>
-      </div>
-
-      {/* --- BAGIAN KANAN: KERANJANG (CART) --- */}
-      <div className="w-full md:w-[450px] bg-white border-l border-slate-200 flex flex-col h-full shadow-2xl z-20 shrink-0">
-        {/* HEADER KERANJANG: INFORMASI TRANSAKSI */}
-        <div className="p-5 bg-slate-50 border-b border-slate-200 space-y-4 shadow-inner">
-          <div className="flex justify-between items-center bg-white p-3 rounded-xl border border-slate-200 shadow-sm">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-indigo-100 rounded-lg flex items-center justify-center text-indigo-600">
-                <ShoppingCart size={20} />
-              </div>
-              <div>
-                <h2 className="text-sm font-black text-slate-800 uppercase tracking-widest">
-                  Keranjang
-                </h2>
-                <div className="text-[10px] font-mono font-bold text-slate-400 mt-0.5">
-                  {invNumber}
-                </div>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <span className="text-xs font-bold text-slate-500 flex items-center gap-1">
-                <CalendarDays size={14} />
-              </span>
-              <input
-                type="date"
-                className="bg-transparent font-bold text-sm text-slate-800 outline-none cursor-pointer hover:text-indigo-600 transition-colors"
-                value={invDate}
-                onChange={(e) => setInvDate(e.target.value)}
-              />
-            </div>
-          </div>
-
-          <div className="bg-white p-3 rounded-xl border border-slate-200 shadow-sm space-y-3">
-            <div className="relative z-40">
-              <label className="text-[10px] font-bold text-slate-400 uppercase mb-1 flex items-center gap-1">
-                <Store size={12} /> Penerbit Transaksi
-              </label>
-              <SearchableSelect
-                options={issuerOptions}
-                value={selectedIssuerId}
-                onChange={(val) => setSelectedIssuerId(val)}
-                placeholder="Pilih Cabang Penerbit..."
-              />
-            </div>
-
-            <div className="relative z-30">
-              <label className="text-[10px] font-bold text-slate-400 uppercase mb-1 flex items-center gap-1">
-                <User size={12} /> Tagihan Kepada (Pelanggan)
-              </label>
-              <SearchableSelect
-                options={contactOptions}
-                value={selectedContactId}
-                onChange={(val) => setSelectedContactId(val)}
-                placeholder="Pilih Pelanggan..."
-              />
-            </div>
-          </div>
-
-          <div className="flex bg-slate-200/60 p-1 rounded-xl border border-slate-200">
-            <button
-              onClick={() => setInvoiceCategory("BAHAN_BAKU")}
-              className={`flex-1 py-2 text-xs font-bold rounded-lg transition-all ${invoiceCategory === "BAHAN_BAKU" ? "bg-white text-indigo-600 shadow-sm border border-slate-200" : "text-slate-500 hover:text-slate-700"}`}
-            >
-              Bahan Baku
-            </button>
-            <button
-              onClick={() => setInvoiceCategory("OPERASIONAL")}
-              className={`flex-1 py-2 text-xs font-bold rounded-lg transition-all ${invoiceCategory === "OPERASIONAL" ? "bg-white text-rose-600 shadow-sm border border-slate-200" : "text-slate-500 hover:text-slate-700"}`}
-            >
-              Beban Operasional
-            </button>
-          </div>
-        </div>
-
-        {/* ISI KERANJANG */}
-        <div className="flex-1 overflow-y-auto p-4 bg-white relative z-0 custom-scrollbar">
-          {cart.length === 0 ? (
-            <div className="h-full flex flex-col items-center justify-center text-slate-300 space-y-4 opacity-70">
-              <div className="w-24 h-24 bg-slate-50 rounded-full flex items-center justify-center border-2 border-dashed border-slate-200">
-                <ShoppingCart size={40} className="text-slate-300" />
-              </div>
-              <p className="text-sm font-bold text-slate-400">
-                Keranjang belanja kosong
-              </p>
+        <div className="flex-1 overflow-y-auto p-6 custom-scrollbar pb-32 md:pb-6">
+          {filteredProducts.length === 0 ? (
+            <div className="flex flex-col items-center justify-center h-64 text-slate-300 gap-4">
+              <Package size={48} className="opacity-30" />
+              <p className="text-slate-400 font-semibold text-sm">Produk tidak ditemukan</p>
             </div>
           ) : (
-            <div className="space-y-3">
-              {cart.map((item, idx) => (
-                <div
-                  key={`${item.id}-${idx}`}
-                  className="bg-white border-2 border-slate-100 p-4 rounded-2xl shadow-sm flex flex-col gap-3 group hover:border-indigo-100 transition-colors relative"
-                >
-                  {/* TOMBOL HAPUS (ABSOLUTE DI KANAN ATAS) */}
-                  <button
-                    onClick={() => removeFromCart(item.id)}
-                    className="absolute top-4 right-4 text-slate-300 hover:text-rose-500 bg-white hover:bg-rose-50 p-1.5 rounded-lg transition-all opacity-0 group-hover:opacity-100"
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4">
+              {filteredProducts.map((p) => {
+                const qtyInCart = cartQtyMap[p.id] || 0;
+                const isInCart = qtyInCart > 0;
+                const catColor =
+                  CATEGORY_COLORS[p.category || "LAINNYA"] ||
+                  CATEGORY_COLORS["LAINNYA"];
+
+                return (
+                  <div
+                    key={p.id}
+                    className={`glass-panel p-4 rounded-2xl flex flex-col justify-between h-[130px] group relative overflow-hidden transition-all duration-200 cursor-pointer
+                      ${isInCart
+                        ? "border-indigo-400 shadow-lg shadow-indigo-500/15 hover:border-indigo-500"
+                        : "hover:border-indigo-300 hover:shadow-xl hover:shadow-indigo-500/10 hover:-translate-y-0.5"
+                      }`}
+                    onClick={() => addToCart(p)}
                   >
-                    <Trash2 size={16} />
-                  </button>
-
-                  {/* EDIT NAMA DAN SATUAN */}
-                  <div className="pr-10">
-                    <div className="relative">
-                      <input
-                        type="text"
-                        value={item.custom_name || item.name}
-                        onChange={(e) =>
-                          updateItemName(item.id, e.target.value)
-                        }
-                        className="w-full font-black text-sm text-slate-800 bg-transparent border-b border-dashed border-transparent hover:border-slate-300 focus:border-indigo-500 outline-none pb-0.5 transition-colors"
-                        title="Edit nama barang"
-                        placeholder="Ketik nama barang..."
-                      />
-                    </div>
-                  </div>
-
-                  {/* BARIS HARGA & MODAL */}
-                  <div className="flex items-center gap-3">
-                    <div className="flex-1 bg-slate-50 rounded-xl p-2.5 border border-slate-100">
-                      <label className="text-[10px] font-bold text-indigo-400 uppercase tracking-wider block mb-1">
-                        Harga Jual
-                      </label>
-                      <div className="flex items-center gap-1.5">
-                        <span className="text-[11px] text-slate-400 font-black">
-                          Rp
-                        </span>
-                        <input
-                          type="number"
-                          step="any"
-                          className="w-full text-sm font-black text-slate-800 bg-transparent outline-none"
-                          value={item.price || ""}
-                          onFocus={(e) => e.target.select()}
-                          onChange={(e) => updatePrice(item.id, e.target.value)}
-                        />
+                    {/* Cart counter badge */}
+                    {isInCart && (
+                      <div className="absolute top-2 right-2 bg-indigo-600 text-white text-[10px] font-black rounded-full w-5 h-5 flex items-center justify-center shadow-md z-10 animate-in zoom-in duration-150">
+                        {qtyInCart % 1 === 0 ? qtyInCart : qtyInCart.toFixed(1)}
                       </div>
-                    </div>
-                    <div className="flex-1 bg-orange-50/50 rounded-xl p-2.5 border border-orange-100/50">
-                      <label className="text-[10px] font-bold text-orange-400 uppercase tracking-wider flex items-center gap-1 mb-1">
-                        Modal Beli <Edit3 size={10} />
-                      </label>
-                      <div className="flex items-center gap-1.5">
-                        <span className="text-[11px] text-orange-300 font-black">
-                          Rp
-                        </span>
-                        <input
-                          type="number"
-                          step="any"
-                          className="w-full text-sm font-bold text-orange-700 bg-transparent outline-none"
-                          value={item.custom_cost || ""}
-                          onFocus={(e) => e.target.select()}
-                          onChange={(e) => updateCost(item.id, e.target.value)}
-                        />
+                    )}
+
+                    {/* Quick +1 button when not in cart */}
+                    {!isInCart && (
+                      <div className="absolute top-2 right-2 w-6 h-6 bg-indigo-50 rounded-full opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                        <Plus size={14} className="text-indigo-600" />
                       </div>
-                    </div>
-                  </div>
+                    )}
 
-                  {/* BARIS QTY & SUBTOTAL */}
-                  <div className="flex items-center justify-between pt-3 border-t border-slate-100 mt-1">
-                    <div className="flex items-center bg-slate-100 rounded-lg p-1 border border-slate-200">
-                      <button
-                        onClick={() =>
-                          updateQty(
-                            item.id,
-                            Math.max(
-                              0,
-                              (typeof item.qty === "string"
-                                ? parseFloat(item.qty) || 0
-                                : item.qty) - 1,
-                            ),
-                          )
-                        }
-                        className="w-8 h-8 flex justify-center items-center bg-white rounded-md text-slate-600 shadow-sm hover:text-indigo-600 hover:bg-indigo-50 active:scale-95 transition-all"
-                      >
-                        <Minus size={14} strokeWidth={3} />
-                      </button>
-
-                      <input
-                        type="number"
-                        step="any"
-                        value={item.qty || ""}
-                        onFocus={(e) => e.target.select()}
-                        onChange={(e) => updateQty(item.id, e.target.value)}
-                        className="w-14 text-center text-sm font-black text-slate-800 bg-transparent outline-none appearance-none"
-                      />
-
-                      <button
-                        onClick={() =>
-                          updateQty(
-                            item.id,
-                            (typeof item.qty === "string"
-                              ? parseFloat(item.qty) || 0
-                              : item.qty) + 1,
-                          )
-                        }
-                        className="w-8 h-8 flex justify-center items-center bg-white rounded-md text-slate-600 shadow-sm hover:text-indigo-600 hover:bg-indigo-50 active:scale-95 transition-all"
-                      >
-                        <Plus size={14} strokeWidth={3} />
-                      </button>
+                    {/* Category badge */}
+                    <div className={`text-[9px] font-black px-1.5 py-0.5 rounded border w-fit ${catColor}`}>
+                      {getCategoryEmoji(p.category || "LAINNYA")}{" "}
+                      {(p.category || "LAINNYA").slice(0, 5)}
                     </div>
 
-                    <div className="flex flex-col items-end">
-                      <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-0.5">
-                        Subtotal
+                    <div>
+                      <span
+                        className={`font-bold text-sm leading-snug line-clamp-2 pr-5 transition-colors ${
+                          isInCart ? "text-indigo-700" : "text-slate-700 group-hover:text-indigo-700"
+                        }`}
+                      >
+                        {p.name}
                       </span>
-                      <div className="font-black text-base text-slate-800 flex items-start gap-1">
-                        <span className="text-[10px] font-bold text-slate-400 mt-1">
-                          Rp
+                    </div>
+
+                    <div className="flex items-end justify-between mt-1">
+                      <div>
+                        <span className="block text-[10px] font-bold text-slate-400 mb-0.5 uppercase tracking-wider bg-slate-100 px-1.5 py-0.5 rounded w-fit">
+                          {p.unit}
                         </span>
-                        {item.subtotal.toLocaleString()}
+                        <span className="font-black text-slate-900 text-sm">
+                          Rp {p.price.toLocaleString()}
+                        </span>
                       </div>
+                      {isInCart && (
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            updateQty(
+                              p.id,
+                              Math.max(
+                                0,
+                                (cartQtyMap[p.id] || 0) - 1
+                              )
+                            );
+                            if (cartQtyMap[p.id] <= 1) removeFromCart(p.id);
+                          }}
+                          className="w-6 h-6 bg-white border border-slate-200 rounded-lg flex items-center justify-center text-slate-500 hover:text-rose-500 hover:border-rose-200 hover:bg-rose-50 transition-all shadow-sm"
+                        >
+                          <Minus size={11} strokeWidth={3} />
+                        </button>
+                      )}
                     </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </div>
+      </div>
 
-        {/* FOOTER TOTAL & CHECKOUT */}
-        <div className="p-6 bg-white border-t border-slate-200 z-30 shadow-[0_-15px_40px_rgba(0,0,0,0.05)]">
-          <div className="flex justify-between items-end mb-5">
-            <div>
-              <span className="text-[11px] font-bold text-slate-400 uppercase tracking-widest block mb-1">
-                Total Pembayaran
+      {/* --- BAGIAN KANAN: KERANJANG (Desktop Only) --- */}
+      <div className="hidden md:flex w-full md:w-[450px] glass-panel !bg-white/80 border-l border-slate-200 flex-col h-full shadow-2xl z-20 shrink-0">
+        <CartPanel />
+      </div>
+
+      {/* FLOATING CART BUTTON (Mobile Only) */}
+      <div className="md:hidden fixed bottom-6 right-6 z-30">
+        <button
+          onClick={() => setIsMobileCartOpen(true)}
+          className={`flex items-center gap-3 px-5 py-4 rounded-2xl font-black text-white shadow-2xl transition-all active:scale-95 ${
+            invoiceCategory === "OPERASIONAL"
+              ? "bg-gradient-to-r from-rose-500 to-pink-600 shadow-rose-300"
+              : "bg-gradient-to-r from-indigo-600 to-slate-800 shadow-indigo-300"
+          }`}
+        >
+          <div className="relative">
+            <ShoppingCart size={22} />
+            {cart.length > 0 && (
+              <span className="absolute -top-2 -right-2 bg-white text-indigo-700 text-[10px] font-black w-4 h-4 rounded-full flex items-center justify-center shadow-sm">
+                {cart.length}
               </span>
-              <span className="text-sm font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md">
-                {cart.length} Item
-              </span>
-            </div>
-            <div className="text-4xl font-black text-slate-900 tracking-tighter flex items-start">
-              <span className="text-lg font-bold text-slate-400 mt-1 mr-1">
-                Rp
-              </span>
-              {grandTotal.toLocaleString()}
-            </div>
-          </div>
-          <button
-            onClick={handleCheckout}
-            disabled={loading || cart.length === 0}
-            className={`w-full text-white font-black text-lg py-4 rounded-xl shadow-xl transition-all active:scale-[0.98] disabled:bg-slate-200 disabled:text-slate-400 disabled:shadow-none flex justify-center items-center gap-3 ${invoiceCategory === "OPERASIONAL" ? "bg-gradient-to-r from-rose-500 to-pink-600 hover:from-rose-600 hover:to-pink-700 shadow-rose-200" : "bg-gradient-to-r from-slate-800 to-slate-900 hover:from-slate-900 hover:to-black shadow-slate-300"}`}
-          >
-            {loading ? (
-              <Loader2 className="animate-spin" size={24} />
-            ) : (
-              <Save size={24} />
             )}
-            {loading ? "MEMPROSES..." : `SIMPAN TRANSAKSI`}
-          </button>
-        </div>
+          </div>
+          <div className="text-left">
+            <p className="text-[10px] font-bold opacity-75">Total</p>
+            <p className="text-sm font-black leading-none">
+              Rp {grandTotal.toLocaleString()}
+            </p>
+          </div>
+        </button>
       </div>
     </div>
   );

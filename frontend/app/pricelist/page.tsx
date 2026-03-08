@@ -59,7 +59,7 @@ export default function PricelistPage() {
     products.filter((p) => (p.category || "LAINNYA") === cat);
 
   return (
-    <div className="min-h-screen bg-slate-100 text-slate-900 p-6 font-sans print:p-0 print:bg-white">
+    <div className="min-h-screen bg-transparent text-slate-900 p-6 font-sans print:p-0 print:bg-white">
       {/* TOMBOL NAVIGASI (Print Hidden) */}
       <div className="print:hidden max-w-[210mm] mx-auto mb-6 flex justify-between items-center">
         <Link

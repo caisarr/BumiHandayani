@@ -84,8 +84,8 @@ interface Account {
 
 // --- KOMPONEN FORM INPUT SLIP ---
 const SlipForm = ({ title, data, setData }: any) => (
-  <div className="print:hidden bg-white p-5 rounded-xl shadow-sm border border-slate-200 space-y-4">
-    <h3 className="font-bold text-slate-700 border-b border-slate-100 pb-2">
+  <div className="print:hidden glass-panel p-5 rounded-2xl shadow-sm border border-slate-200 space-y-4">
+    <h3 className="font-bold text-slate-700 border-b border-slate-200/50 pb-2">
       {title}
     </h3>
     <div>
@@ -304,7 +304,7 @@ export default function SalarySlipsPage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-100 p-4 md:p-8">
+    <div className="min-h-screen bg-transparent p-4 md:p-8">
       <div className="max-w-[210mm] mx-auto space-y-6">
         {/* HEADER & SETTING AKUN (NON-PRINT) */}
         <div className="print:hidden">
@@ -313,7 +313,7 @@ export default function SalarySlipsPage() {
             Slip Gaji
           </h1>
 
-          <div className="bg-white border border-slate-200 p-5 rounded-2xl shadow-sm grid grid-cols-1 md:grid-cols-3 gap-5">
+          <div className="glass-panel border border-slate-200 p-6 rounded-3xl shadow-sm grid grid-cols-1 md:grid-cols-3 gap-5">
             <div>
               <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block mb-1.5 flex items-center gap-1.5">
                 <Calendar size={14} className="text-indigo-500" /> Tanggal

@@ -305,6 +305,17 @@ def parse_order_with_ai(payload: AIParseRequest):
     try:
         products = supabase.table("products").select("id, name, price, unit").eq("is_active", True).execute().data
         catalog_str = "\n".join([f"{p['id']}:{p['name']}:{p['price']}" for p in products])
+        
+        # Find Lain Lain product ID
+        lain_lain_id = None
+        for p in products:
+            if "lain" in p['name'].lower() or "custom" in p['name'].lower():
+                lain_lain_id = p['id']
+                break
+        
+        # Fallback to the first product if no Lain Lain product exists
+        if not lain_lain_id and products:
+            lain_lain_id = products[0]['id']
 
         prompt = f"""
         Role: Kasir Cerdas.
@@ -318,13 +329,15 @@ def parse_order_with_ai(payload: AIParseRequest):
 
         INSTRUKSI:
         1. Cocokkan produk. Toleransi typo/singkatan (bwg=bawang, mnyak=minyak).
-        2. Jika ada harga (misal "Sawi 5000"), pakai sbg 'price'. Jika tidak, null.
-        3. Jika ada jumlah, pakai sbg 'qty'. Default 1.
-        4. Abaikan baris sampah.
+        2. Jika barang tidak ditemukan di database, GUNAKAN product_id: {lain_lain_id} (ini adalah barang "Lain-lain").
+        3. Jika menggunakan barang "Lain-lain" atau barang tidak cocok persis, isi 'custom_name' dengan nama asli dari input. Jika cocok persis, 'custom_name' boleh null.
+        4. Jika ada harga (misal "Sawi 5000"), pakai sbg 'price'. Jika tidak, null.
+        5. Jika ada jumlah, pakai sbg 'qty'. Default 1.
+        6. Abaikan baris sampah.
         
         OUTPUT JSON:
         [
-            {{ "product_id": 123, "qty": 1, "price": null, "confidence": 0.9 }}
+            {{ "product_id": 123, "qty": 1, "price": null, "custom_name": "Sawi hijau manis", "confidence": 0.9 }}
         ]
         """
 

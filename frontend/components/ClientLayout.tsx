@@ -21,9 +21,9 @@ export default function ClientLayout({ children }: { children: ReactNode }) {
       </div>
 
       {isLoginPage ? (
-        <main className="w-full min-h-screen bg-slate-50">{children}</main>
+        <main className="w-full min-h-screen bg-transparent">{children}</main>
       ) : (
-        <div className="flex min-h-screen bg-slate-50 relative overflow-x-hidden">
+        <div className="flex min-h-screen bg-transparent relative overflow-x-hidden">
           {/* Sidebar */}
           <Sidebar
             mobileOpen={mobileMenuOpen}
@@ -40,7 +40,7 @@ export default function ClientLayout({ children }: { children: ReactNode }) {
               }`}
             >
               {/* MOBILE HEADER */}
-              <div className="md:hidden print:hidden flex items-center justify-between p-4 bg-white border-b border-slate-200 sticky top-0 z-20 shadow-sm">
+              <div className="md:hidden print:hidden flex items-center justify-between p-4 bg-white/80 backdrop-blur-md border-b border-slate-200 sticky top-0 z-20 shadow-sm">
                 <div className="flex items-center gap-3">
                   <button
                     onClick={() => setMobileMenuOpen(true)}

@@ -150,7 +150,7 @@ export default function ContactsPage() {
   );
 
   return (
-    <div className="min-h-screen bg-slate-50 p-8 font-sans text-slate-900">
+    <div className="min-h-screen bg-transparent p-8 font-sans text-slate-900">
       <Toaster position="top-right" />
       <div className="max-w-6xl mx-auto">
         {/* Header */}
@@ -170,8 +170,8 @@ export default function ContactsPage() {
         </div>
 
         {/* Search */}
-        <div className="bg-white p-4 rounded-xl shadow-sm border border-slate-200 mb-6">
-          <div className="relative">
+        <div className="glass-panel p-4 rounded-xl shadow-sm border border-slate-200 mb-6 flex flex-col sm:flex-row gap-4">
+          <div className="relative flex-1">
             <Search
               className="absolute left-3 top-3 text-slate-400"
               size={20}
@@ -187,9 +187,9 @@ export default function ContactsPage() {
         </div>
 
         {/* Tabel */}
-        <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden min-h-[300px]">
+        <div className="glass-panel rounded-2xl shadow-sm border border-slate-200 overflow-hidden min-h-[300px]">
           <table className="w-full text-left">
-            <thead className="bg-slate-50 border-b border-slate-200">
+            <thead className="bg-slate-50/50 border-b border-slate-200/60">
               <tr>
                 <th className="p-4 font-bold text-slate-700">Nama</th>
                 <th className="p-4 font-bold text-slate-700">Tipe</th>
@@ -277,9 +277,9 @@ export default function ContactsPage() {
 
       {/* MODAL (SAMA) */}
       {showModal && (
-        <div className="fixed inset-0 bg-black/60 flex items-center justify-center p-4 z-50 backdrop-blur-sm">
-          <div className="bg-white rounded-2xl w-full max-w-lg p-6 shadow-2xl overflow-y-auto max-h-[90vh]">
-            <div className="flex justify-between items-center mb-6 border-b border-slate-100 pb-4">
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50 backdrop-blur-sm animate-in fade-in duration-200">
+          <div className="glass-panel rounded-3xl w-full max-w-lg p-6 shadow-2xl overflow-y-auto max-h-[90vh]">
+            <div className="flex justify-between items-center mb-6 border-b border-slate-200/50 pb-4">
               <h2 className="text-xl font-bold text-slate-900">
                 {formData.id ? "Edit Kontak" : "Kontak Baru"}
               </h2>

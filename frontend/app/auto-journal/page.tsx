@@ -172,7 +172,7 @@ export default function AutoJournalPage() {
   const duplicateCount = parsedData.filter((row) => row.is_duplicate).length;
 
   return (
-    <div className="min-h-screen bg-slate-50 p-4 md:p-8 pb-32">
+    <div className="min-h-screen bg-transparent p-4 md:p-8 pb-32">
       <div className="max-w-6xl mx-auto space-y-6">
         <div>
           <h1 className="text-3xl font-bold text-slate-800 flex items-center gap-3">
@@ -184,7 +184,7 @@ export default function AutoJournalPage() {
           </p>
         </div>
 
-        <div className="bg-white p-6 rounded-xl shadow-sm border border-slate-200 grid grid-cols-1 md:grid-cols-2 gap-8">
+        <div className="glass-panel p-6 rounded-3xl shadow-sm border border-slate-200 grid grid-cols-1 md:grid-cols-2 gap-8">
           <div className="space-y-6">
             <div>
               <label className="block text-xs font-bold text-slate-500 mb-2 uppercase">
@@ -239,7 +239,7 @@ export default function AutoJournalPage() {
             </label>
             <div
               onClick={() => fileInputRef.current?.click()}
-              className={`flex-1 border-2 border-dashed rounded-xl flex flex-col items-center justify-center p-6 cursor-pointer transition ${selectedFile ? "border-purple-500 bg-purple-50" : "border-slate-300 hover:border-purple-400 hover:bg-slate-50"}`}
+              className={`flex-1 border-2 border-dashed rounded-2xl flex flex-col items-center justify-center p-6 cursor-pointer transition ${selectedFile ? "border-purple-500 bg-purple-50/50" : "border-slate-300 hover:border-purple-400 hover:bg-slate-50/50"}`}
             >
               <FileUp
                 size={48}
@@ -290,8 +290,8 @@ export default function AutoJournalPage() {
 
         {/* PREVIEW SECTION */}
         {parsedData.length > 0 && (
-          <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden animate-in fade-in duration-500">
-            <div className="bg-slate-100 px-4 py-3 border-b border-slate-200 flex justify-between items-center flex-wrap gap-2">
+          <div className="glass-panel rounded-3xl shadow-sm border border-slate-200 overflow-hidden animate-in fade-in duration-500">
+            <div className="bg-slate-50/50 px-4 py-4 border-b border-slate-200/60 flex justify-between items-center flex-wrap gap-2">
               <span className="font-bold text-slate-700 text-sm">
                 Pratinjau Hasil Jurnal (Bisa Diedit)
               </span>
@@ -426,7 +426,7 @@ export default function AutoJournalPage() {
               </table>
             </div>
 
-            <div className="bg-white border-t border-slate-200 p-4 flex flex-col md:flex-row justify-between items-center gap-4">
+            <div className="bg-transparent border-t border-slate-200/60 p-5 flex flex-col md:flex-row justify-between items-center gap-4">
               <div className="flex flex-col">
                 <span className="text-xs font-bold text-slate-500 uppercase">
                   Total Nominal Terdeteksi

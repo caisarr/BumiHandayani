@@ -111,7 +111,7 @@ export default function ReceiptsPage() {
   });
 
   return (
-    <div className="min-h-screen bg-slate-50 p-4 md:p-8 font-sans text-slate-900">
+    <div className="min-h-screen bg-transparent p-4 md:p-8 font-sans text-slate-900">
       <div className="max-w-6xl mx-auto space-y-6">
         {/* HEADER */}
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
@@ -135,10 +135,10 @@ export default function ReceiptsPage() {
         </div>
 
         {/* TABS & SEARCH */}
-        <div className="bg-white p-2 rounded-xl shadow-sm border border-slate-200 sticky top-4 z-20">
+        <div className="glass-panel p-3 rounded-2xl shadow-sm border border-slate-200 sticky top-4 z-20">
           <div className="flex flex-col md:flex-row gap-3">
             {/* Tab Switcher */}
-            <div className="bg-slate-100 p-1 rounded-lg flex shrink-0">
+            <div className="bg-slate-100/50 p-1 rounded-xl flex shrink-0">
               <button
                 onClick={() => setActiveTab("auto")}
                 className={`px-4 py-2 rounded-md text-sm font-bold transition-all ${
@@ -174,7 +174,7 @@ export default function ReceiptsPage() {
                     ? "Cari Dapur / Invoice..."
                     : "Cari No Kuitansi / Nama..."
                 }
-                className="w-full pl-10 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:outline-none transition-all"
+                className="w-full pl-10 pr-4 py-2 bg-transparent border border-slate-200 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:outline-none transition-all"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
               />
@@ -197,7 +197,7 @@ export default function ReceiptsPage() {
                   return (
                     <div
                       key={group.contactName}
-                      className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden"
+                      className="glass-panel rounded-3xl border border-slate-200 shadow-sm overflow-hidden"
                     >
                       <div
                         onClick={() =>
@@ -272,9 +272,9 @@ export default function ReceiptsPage() {
 
             {/* --- VIEW 2: MANUAL (TABLE) --- */}
             {activeTab === "manual" && (
-              <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+              <div className="glass-panel rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
                 <table className="w-full text-left text-sm">
-                  <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase text-xs font-bold">
+                  <thead className="bg-slate-50/50 border-b border-slate-200/60 text-slate-500 uppercase text-xs font-bold">
                     <tr>
                       <th className="p-4">No. Kuitansi</th>
                       <th className="p-4">Tanggal</th>

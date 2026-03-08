@@ -139,13 +139,13 @@ export default function PurchasePage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 p-6 md:p-8 font-sans text-slate-800">
+    <div className="min-h-screen bg-transparent p-6 md:p-8 font-sans text-slate-800">
       <div className="max-w-5xl mx-auto">
         {/* HEADER */}
         <div className="flex items-center gap-4 mb-8">
           <Link
             href="/"
-            className="bg-white border border-slate-200 p-2.5 rounded-xl hover:bg-slate-50 text-slate-500 hover:text-slate-800 transition shadow-sm"
+            className="glass-panel border border-slate-200 p-2.5 rounded-xl hover:text-slate-800 transition shadow-sm"
           >
             <ArrowLeft size={20} />
           </Link>
@@ -159,9 +159,9 @@ export default function PurchasePage() {
           </div>
         </div>
 
-        <div className="bg-white shadow-sm rounded-2xl border border-slate-200 overflow-hidden">
+        <div className="glass-panel shadow-sm rounded-3xl border border-slate-200 overflow-hidden">
           {/* Form Header Info */}
-          <div className="p-6 md:p-8 border-b border-slate-100 bg-slate-50/50">
+          <div className="p-6 md:p-8 border-b border-slate-200/50 bg-slate-50/50">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               <div>
                 <label className="block text-xs font-bold text-slate-500 uppercase mb-2">
@@ -217,10 +217,10 @@ export default function PurchasePage() {
 
           {/* Tabel Items */}
           <div className="p-6 md:p-8">
-            <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm mb-6">
+            <div className="bg-transparent rounded-2xl border border-slate-200 overflow-hidden shadow-sm mb-6">
               <table className="w-full">
                 <thead>
-                  <tr className="bg-slate-50 border-b border-slate-200 text-left text-xs font-bold text-slate-500 uppercase">
+                  <tr className="bg-slate-50/50 border-b border-slate-200/60 text-left text-xs font-bold text-slate-500 uppercase">
                     <th className="p-4">Produk</th>
                     <th className="p-4 w-24 text-center">Qty</th>
                     <th className="p-4 w-32 text-right">Harga Beli</th>
@@ -335,8 +335,8 @@ export default function PurchasePage() {
             </button>
 
             {/* Footer Total & Action */}
-            <div className="border-t border-slate-100 pt-6 flex flex-col md:flex-row justify-between items-center gap-6">
-              <div className="text-slate-400 text-xs italic bg-slate-50 px-3 py-1.5 rounded-lg border border-slate-100">
+            <div className="border-t border-slate-200/50 pt-6 flex flex-col md:flex-row justify-between items-center gap-6">
+              <div className="text-slate-500 font-medium text-xs bg-slate-50/50 px-4 py-2 rounded-xl border border-slate-200/50">
                 ℹ️ Stok akan bertambah otomatis setelah disimpan.
               </div>
               <div className="flex items-center gap-6">

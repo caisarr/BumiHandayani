@@ -101,14 +101,14 @@ export default function LedgerPage() {
   }));
 
   return (
-    <div className="min-h-screen bg-slate-50/50 font-sans text-slate-800 p-4 md:p-8">
+    <div className="min-h-screen bg-transparent font-sans text-slate-800 p-4 md:p-8">
       <div className="max-w-6xl mx-auto space-y-6">
         {/* HEADER */}
         <div className="flex flex-col md:flex-row items-start md:items-center gap-4 mb-2">
           <div className="flex items-center gap-4">
             <Link
               href="/"
-              className="p-2.5 bg-white rounded-xl shadow-sm border border-slate-200 hover:bg-slate-50 text-slate-600 transition group"
+              className="p-2.5 glass-panel rounded-xl shadow-sm border border-slate-200 hover:text-indigo-600 transition group"
             >
               <ArrowLeft
                 size={20}
@@ -127,7 +127,7 @@ export default function LedgerPage() {
         </div>
 
         {/* CONTROLS CARD */}
-        <div className="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 flex flex-col lg:flex-row gap-4 items-end z-20 relative">
+        <div className="glass-panel p-5 rounded-3xl shadow-sm border border-slate-200 flex flex-col lg:flex-row gap-4 items-end z-20 relative">
           {/* PILIH AKUN DENGAN SEARCHABLE SELECT */}
           <div className="w-full lg:flex-1 relative z-30">
             <label className="text-[11px] font-bold text-slate-500 uppercase flex items-center gap-1.5 mb-2 ml-1">
@@ -143,8 +143,8 @@ export default function LedgerPage() {
           </div>
 
           {/* PILIH TANGGAL */}
-          <div className="w-full lg:w-auto flex items-center bg-slate-50 p-1.5 rounded-xl border border-slate-200 overflow-hidden relative z-10">
-            <div className="flex items-center gap-2 px-3 py-1.5 hover:bg-white rounded-lg transition">
+          <div className="w-full lg:w-auto flex items-center bg-transparent border border-slate-300 p-1.5 rounded-2xl overflow-hidden relative z-10">
+            <div className="flex items-center gap-2 px-3 py-1.5 hover:bg-slate-50/50 rounded-xl transition">
               <Calendar size={18} className="text-slate-400 shrink-0" />
               <div className="flex flex-col">
                 <span className="text-[10px] font-bold text-slate-400 uppercase leading-none mb-1">
@@ -178,7 +178,7 @@ export default function LedgerPage() {
         </div>
 
         {/* DATA TABLE */}
-        <div className="bg-white rounded-2xl shadow-sm border border-slate-200 flex flex-col overflow-hidden">
+        <div className="glass-panel rounded-3xl shadow-sm border border-slate-200 flex flex-col overflow-hidden">
           <div className="overflow-x-auto max-h-[60vh] relative custom-scrollbar">
             <table className="w-full text-sm text-left">
               <thead className="bg-slate-50/90 backdrop-blur-md text-slate-500 font-bold uppercase text-[11px] tracking-wider border-b border-slate-200 sticky top-0 z-10 shadow-sm">

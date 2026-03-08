@@ -78,7 +78,7 @@ export default function ManualReceiptPrintPage({
   const textTerbilang = terbilang(data.amount) + " Rupiah";
 
   return (
-    <div className="min-h-screen bg-slate-100 flex flex-col items-center py-8 print:bg-white print:p-0">
+    <div className="min-h-screen bg-transparent flex flex-col items-center py-8 print:bg-white print:p-0">
       <nav className="w-full max-w-[210mm] mb-6 flex justify-between items-center print:hidden px-4">
         <button
           onClick={() => router.back()}
@@ -96,7 +96,7 @@ export default function ManualReceiptPrintPage({
       </nav>
 
       {/* --- KERTAS KUITANSI --- */}
-      <div className="bg-white shadow-2xl print:shadow-none w-[210mm] h-[148mm] relative overflow-hidden border border-slate-200 print:border-none print:w-full print:h-full flex">
+      <div className="glass-panel shadow-2xl print:shadow-none w-[210mm] h-[148mm] relative overflow-hidden border border-slate-200 print:bg-white print:border-none print:w-full print:h-full flex rounded-3xl print:rounded-none">
         {/* SIDEBAR */}
         <div className="w-[15%] bg-slate-800 text-white flex flex-col justify-center items-center relative">
           <div className="rotate-[-90deg] whitespace-nowrap text-xs font-mono tracking-[0.3em] opacity-50 uppercase">

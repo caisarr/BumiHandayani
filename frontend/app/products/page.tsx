@@ -159,7 +159,7 @@ export default function ProductsPage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 p-4 md:p-6 lg:p-8 font-sans text-slate-800">
+    <div className="min-h-screen bg-transparent p-4 md:p-6 lg:p-8 font-sans text-slate-800">
       <div className="max-w-7xl mx-auto">
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4">
           <div>
@@ -188,7 +188,7 @@ export default function ProductsPage() {
           <input
             type="text"
             placeholder="Cari nama produk..."
-            className="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500 transition shadow-sm"
+            className="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500 transition shadow-sm glass-panel"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
           />
@@ -213,10 +213,10 @@ export default function ProductsPage() {
         </div>
 
         {/* Tabel Data */}
-        <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden flex flex-col">
+        <div className="glass-panel rounded-2xl shadow-sm border border-slate-200 overflow-hidden flex flex-col">
           <div className="overflow-x-auto">
             <table className="w-full text-left min-w-[600px]">
-              <thead className="bg-slate-50 border-b border-slate-200">
+              <thead className="bg-slate-50/50 border-b border-slate-200/60">
                 <tr>
                   <th className="p-4 font-bold text-slate-600 text-sm">
                     Nama Produk
@@ -332,8 +332,8 @@ export default function ProductsPage() {
       {/* MODAL INPUT PRODUK */}
       {isModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm overflow-y-auto">
-          <div className="bg-white w-full max-w-lg rounded-2xl shadow-2xl overflow-hidden animate-in fade-in zoom-in duration-200 my-auto">
-            <div className="p-6 border-b border-slate-100 flex justify-between items-center bg-slate-50">
+          <div className="glass-panel w-full max-w-lg rounded-2xl shadow-2xl overflow-hidden animate-in fade-in zoom-in duration-200 my-auto">
+            <div className="p-6 border-b border-slate-100/50 flex justify-between items-center bg-slate-50/50">
               <h3 className="font-bold text-lg text-slate-800">
                 {isEditing ? "Edit Produk" : "Produk Baru"}
               </h3>

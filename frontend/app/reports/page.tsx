@@ -417,7 +417,7 @@ export default function ReportsPage() {
 
   const EmptyState = () => (
     <div className="flex flex-col items-center justify-center h-64 text-slate-400">
-      <div className="bg-slate-100 p-4 rounded-full mb-3">
+      <div className="bg-slate-100/50 p-4 rounded-full mb-3">
         <FileText size={40} className="text-slate-300" />
       </div>
       <p className="font-medium text-slate-600">Tidak ada data laporan.</p>
@@ -428,7 +428,7 @@ export default function ReportsPage() {
   );
 
   return (
-    <div className="min-h-screen bg-slate-50/50 p-6 md:p-8 font-sans text-slate-800">
+    <div className="min-h-screen bg-transparent p-6 md:p-8 font-sans text-slate-800">
       <div className="max-w-7xl mx-auto">
         {/* HEADER */}
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4">
@@ -449,8 +449,8 @@ export default function ReportsPage() {
         </div>
 
         {/* --- FILTER BAR --- */}
-        <div className="bg-white p-2 rounded-xl shadow-sm border border-slate-200 mb-6 flex flex-col md:flex-row gap-4 items-center">
-          <div className="bg-slate-100 p-1 rounded-lg flex self-start md:self-auto">
+        <div className="glass-panel p-3 rounded-2xl shadow-sm border border-slate-200 mb-6 flex flex-col md:flex-row gap-4 items-center">
+          <div className="bg-slate-100/50 p-1 rounded-xl flex self-start md:self-auto">
             <button
               onClick={() => setFilterMode("daily")}
               className={`px-4 py-2 rounded-md text-sm font-bold transition ${
@@ -475,7 +475,7 @@ export default function ReportsPage() {
 
           <div className="flex-1 flex items-center gap-2 w-full">
             {filterMode === "daily" ? (
-              <div className="flex items-center gap-2 bg-slate-50 p-1 rounded-lg border border-slate-200 hover:border-blue-300 transition-colors">
+              <div className="flex items-center gap-2 bg-transparent p-1 rounded-xl border border-slate-200 hover:border-blue-300 transition-colors">
                 <button
                   onClick={() => changeDay(-1)}
                   className="p-2 hover:bg-white hover:shadow-sm rounded-md text-slate-500 transition"
@@ -507,7 +507,7 @@ export default function ReportsPage() {
               </div>
             ) : (
               <div className="flex flex-col md:flex-row items-center gap-2 w-full md:w-auto">
-                <div className="flex items-center gap-2 bg-slate-50 p-1 rounded-lg border border-slate-200 w-full md:w-auto hover:border-blue-300 transition-colors">
+                <div className="flex items-center gap-2 bg-transparent p-1 rounded-xl border border-slate-200 w-full md:w-auto hover:border-blue-300 transition-colors">
                   <input
                     type="date"
                     value={startDate}
@@ -547,8 +547,8 @@ export default function ReportsPage() {
               onClick={() => setActiveTab(tab.id as any)}
               className={`px-4 py-3 text-sm font-bold border-b-2 transition whitespace-nowrap flex items-center gap-2 ${
                 activeTab === tab.id
-                  ? "border-blue-600 text-blue-700 bg-blue-50/50 rounded-t-lg"
-                  : "border-transparent text-slate-500 hover:text-slate-700 hover:bg-slate-50 rounded-t-lg"
+                  ? "border-blue-600 text-blue-700 bg-blue-50/50 rounded-t-xl"
+                  : "border-transparent text-slate-500 hover:text-slate-700 hover:bg-slate-50/50 rounded-t-xl"
               }`}
             >
               {tab.icon && <tab.icon size={16} />}
@@ -558,7 +558,7 @@ export default function ReportsPage() {
         </div>
 
         {/* DATA CONTAINER */}
-        <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden min-h-[400px]">
+        <div className="glass-panel rounded-3xl shadow-sm border border-slate-200 overflow-hidden min-h-[400px]">
           {activeTab === "IS" && renderFinancialTable(reportData.IS)}
           {activeTab === "BS" && renderFinancialTable(reportData.BS)}
           {activeTab === "CF" && renderFinancialTable(reportData.CF)}

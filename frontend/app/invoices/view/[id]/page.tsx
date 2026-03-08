@@ -127,9 +127,9 @@ export default function InvoiceViewPage({
   if (!data) return null;
 
   return (
-    <div className="min-h-screen bg-slate-100 font-sans text-slate-800 print:bg-white print:text-black">
+    <div className="min-h-screen bg-transparent font-sans text-slate-800 print:bg-white print:text-black">
       {/* NAVBAR */}
-      <nav className="print:hidden bg-white border-b border-slate-200 px-6 py-4 flex justify-between items-center sticky top-0 z-50 shadow-sm">
+      <nav className="print:hidden glass-panel border-b border-slate-200/50 px-6 py-4 flex justify-between items-center sticky top-0 z-50 shadow-sm">
         <div className="flex items-center gap-4">
           <button
             onClick={() => router.back()}
@@ -166,7 +166,7 @@ export default function InvoiceViewPage({
       {/* AREA KERTAS INVOICE */}
       <main className="py-8 px-4 print:p-0 print:m-0 touch-scroll overflow-x-auto">
         {/* Tambahkan print:w-full print:min-w-0 print:max-w-none print:min-h-0 agar iPad otomatis menyesuaikan ukuran kertas */}
-        <div className="mx-auto bg-white shadow-xl rounded-xl overflow-hidden print:shadow-none print:rounded-none max-w-[210mm] min-h-[297mm] relative min-w-[700px] print:w-full print:min-w-0 print:max-w-none print:min-h-0">
+        <div className="mx-auto glass-panel shadow-xl rounded-3xl overflow-hidden print:shadow-none print:rounded-none max-w-[210mm] min-h-[297mm] relative min-w-[700px] print:w-full print:min-w-0 print:max-w-none print:min-h-0 border border-slate-200 print:border-none">
           <div className="p-8 md:p-12 print:p-0">
             {/* SUB-KOMPONEN UNTUK KEMUDAHAN BACA */}
             <InvoiceHeaderSection header={data.header} />
@@ -286,7 +286,7 @@ function InvoiceRecipientSection({
 }) {
   return (
     <div className="flex gap-8 mb-8 print:mb-6">
-      <div className="flex-1 bg-slate-50 rounded-lg p-4 border border-slate-100 print:bg-transparent print:border-slate-300 print:p-2 print:border">
+      <div className="flex-1 bg-slate-50/50 rounded-xl p-4 border border-slate-200/50 print:bg-transparent print:border-slate-300 print:p-2 print:border">
         <label className="text-xs font-bold text-slate-400 uppercase mb-2 block">
           Tagihan Kepada:
         </label>
@@ -311,16 +311,16 @@ function InvoiceItemsTable({
       <table className="w-full text-left border-collapse">
         <thead className="table-header-group">
           <tr className="border-b-2 border-slate-800">
-            <th className="py-2 px-2 text-xs font-bold text-slate-700 uppercase w-[40%] bg-slate-50 print:bg-transparent">
+            <th className="py-2 px-2 text-xs font-bold text-slate-700 uppercase w-[40%] bg-slate-50/50 print:bg-transparent">
               Deskripsi Barang
             </th>
-            <th className="py-2 px-2 text-center text-xs font-bold text-slate-700 uppercase w-[15%] bg-slate-50 print:bg-transparent">
+            <th className="py-2 px-2 text-center text-xs font-bold text-slate-700 uppercase w-[15%] bg-slate-50/50 print:bg-transparent">
               Qty
             </th>
-            <th className="py-2 px-2 text-right text-xs font-bold text-slate-700 uppercase w-[20%] bg-slate-50 print:bg-transparent">
+            <th className="py-2 px-2 text-right text-xs font-bold text-slate-700 uppercase w-[20%] bg-slate-50/50 print:bg-transparent">
               Harga (@)
             </th>
-            <th className="py-2 px-2 text-right text-xs font-bold text-slate-700 uppercase w-[25%] bg-slate-50 print:bg-transparent">
+            <th className="py-2 px-2 text-right text-xs font-bold text-slate-700 uppercase w-[25%] bg-slate-50/50 print:bg-transparent">
               Total
             </th>
           </tr>
