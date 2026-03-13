@@ -370,11 +370,22 @@ export default function GeneralJournalPage() {
 
   // Filter pencarian
   const filteredJournals = searchQuery.trim()
-    ? journals.filter((j) =>
-        j.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        j.transaction_date.includes(searchQuery) ||
-        j.journal_lines.some((l: any) => l.account_code?.includes(searchQuery))
-      )
+    ? journals.filter((j) => {
+        const searchLower = searchQuery.toLowerCase();
+        // Menghapus titik jika user mencari dengan format ribuan (misal: 100.000 menjadi 100000)
+        const searchNominal = searchQuery.replace(/\./g, "");
+
+        return (
+          j.description.toLowerCase().includes(searchLower) ||
+          j.transaction_date.includes(searchLower) ||
+          j.journal_lines.some(
+            (l: any) =>
+              l.account_code?.toLowerCase().includes(searchLower) ||
+              String(l.debit_amount).includes(searchNominal) ||
+              String(l.credit_amount).includes(searchNominal)
+          )
+        );
+      })
     : journals;
 
   const totalPages = Math.max(1, Math.ceil(filteredJournals.length / PAGE_SIZE));
@@ -499,7 +510,7 @@ export default function GeneralJournalPage() {
                 <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
                 <input
                   type="text"
-                  placeholder="Filter cepat: deskripsi, kode akun, tanggal..."
+                  placeholder="Filter cepat: deskripsi, kode akun, tanggal, atau nominal..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   className="w-full pl-8 pr-3 py-2 text-sm border border-slate-200 rounded-lg outline-none focus:border-blue-400 bg-white"

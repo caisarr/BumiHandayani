@@ -1,12 +1,14 @@
 "use client";
 import { useState, useEffect } from "react";
 import { api } from "@/lib/axios";
-import { ArrowLeft, Book, Calendar, Filter, Wallet } from "lucide-react";
+import { ArrowLeft, Book, Calendar, Filter, Wallet, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { Skeleton } from "@/components/ui/skeleton";
-import SearchableSelect from "@/components/SearchableSelect"; // <-- Import Komponen Searchable
+import SearchableSelect from "@/components/SearchableSelect"; 
+import { toast } from "sonner"; // Tambahkan import toast
 
 type Transaction = {
+  journal_id?: number; // Tambahkan journal_id
   date: string;
   description: string;
   ref: string;
@@ -20,7 +22,6 @@ type Account = {
   account_name: string;
 };
 
-// --- HELPER TIMEZONE ---
 const toLocalISOString = (date: Date) => {
   const offset = date.getTimezoneOffset() * 60000;
   return new Date(date.getTime() - offset).toISOString().split("T")[0];
@@ -30,21 +31,19 @@ export default function LedgerPage() {
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [selectedAccount, setSelectedAccount] = useState("");
 
-  // --- INISIALISASI TANGGAL FIXED ---
   const [startDate, setStartDate] = useState(() => {
     const d = new Date();
-    d.setDate(1); // Tanggal 1 bulan ini
+    d.setDate(1); 
     return toLocalISOString(d);
   });
 
   const [endDate, setEndDate] = useState(() => {
-    return toLocalISOString(new Date()); // Hari ini
+    return toLocalISOString(new Date()); 
   });
 
   const [ledgerData, setLedgerData] = useState<Transaction[]>([]);
   const [loading, setLoading] = useState(false);
 
-  // Helper Format Rupiah
   const formatRupiah = (value: number) => {
     return new Intl.NumberFormat("id-ID", {
       style: "currency",
@@ -62,38 +61,56 @@ export default function LedgerPage() {
     });
   };
 
-  useEffect(() => {
+  const fetchAccounts = async () => {
     api.get("/accounts").then((res) => {
       setAccounts(res.data);
       if (res.data.length > 0) setSelectedAccount(res.data[0].account_code);
     });
+  };
+
+  const fetchLedger = async () => {
+    if (!selectedAccount) return;
+    setLoading(true);
+    try {
+      const res = await api.get(`/ledger`, {
+        params: {
+          account_code: selectedAccount,
+          start_date: startDate,
+          end_date: endDate,
+        },
+      });
+      setLedgerData(res.data.transactions);
+    } catch (err) {
+      console.error(err);
+      toast.error("Gagal memuat data buku besar");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchAccounts();
   }, []);
 
   useEffect(() => {
-    if (!selectedAccount) return;
-
-    const fetchLedger = async () => {
-      setLoading(true);
-      try {
-        const res = await api.get(`/ledger`, {
-          params: {
-            account_code: selectedAccount,
-            start_date: startDate,
-            end_date: endDate,
-          },
-        });
-        setLedgerData(res.data.transactions);
-      } catch (err) {
-        console.error(err);
-      } finally {
-        setLoading(false);
-      }
-    };
-
     fetchLedger();
   }, [selectedAccount, startDate, endDate]);
 
-  // Transform data accounts agar sesuai dengan prop 'options' di SearchableSelect
+  // Fungsi Hapus Jurnal
+  const handleDelete = async (journalId: number | undefined) => {
+    if (!journalId) return;
+    if (!confirm("Peringatan: Menghapus baris ini akan menghapus seluruh Jurnal terkait (Double Entry). Anda yakin?")) return;
+    
+    const tid = toast.loading("Menghapus jurnal...");
+    try {
+      await api.delete(`/journal-entries/${journalId}`);
+      toast.success("Jurnal berhasil dihapus", { id: tid });
+      fetchLedger(); // Refresh tabel
+    } catch (error: any) {
+      toast.error(error.response?.data?.detail || "Gagal menghapus jurnal", { id: tid });
+    }
+  };
+
   const accountOptions = accounts.map((a) => ({
     value: a.account_code,
     label: `${a.account_code} - ${a.account_name}`,
@@ -127,7 +144,7 @@ export default function LedgerPage() {
 
         {/* CONTROLS CARD */}
         <div className="glass-panel p-5 rounded-3xl shadow-sm border border-slate-200 flex flex-col lg:flex-row gap-4 items-end z-20 relative">
-          {/* PILIH AKUN DENGAN SEARCHABLE SELECT */}
+          {/* PILIH AKUN */}
           <div className="w-full lg:flex-1 relative z-30">
             <label className="text-[11px] font-bold text-slate-500 uppercase flex items-center gap-1.5 mb-2 ml-1">
               <Wallet size={14} /> Pilih Akun (Ketik untuk cari)
@@ -184,16 +201,11 @@ export default function LedgerPage() {
                 <tr>
                   <th className="p-4 whitespace-nowrap w-[15%]">Tanggal</th>
                   <th className="p-4 whitespace-nowrap w-[10%]">Ref</th>
-                  <th className="p-4 whitespace-nowrap w-[35%]">Keterangan</th>
-                  <th className="p-4 text-right whitespace-nowrap w-[13%]">
-                    Debit
-                  </th>
-                  <th className="p-4 text-right whitespace-nowrap w-[13%]">
-                    Kredit
-                  </th>
-                  <th className="p-4 text-right whitespace-nowrap w-[14%] bg-slate-100/50">
-                    Saldo
-                  </th>
+                  <th className="p-4 whitespace-nowrap w-[30%]">Keterangan</th>
+                  <th className="p-4 text-right whitespace-nowrap w-[12%]">Debit</th>
+                  <th className="p-4 text-right whitespace-nowrap w-[12%]">Kredit</th>
+                  <th className="p-4 text-right whitespace-nowrap w-[13%] bg-slate-100/50">Saldo</th>
+                  <th className="p-4 text-center whitespace-nowrap w-[8%]">Aksi</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 text-slate-600">
@@ -201,53 +213,34 @@ export default function LedgerPage() {
                   // Skeleton Loading
                   [1, 2, 3, 4, 5].map((i) => (
                     <tr key={i}>
-                      <td className="p-4">
-                        <Skeleton className="h-5 w-[80px]" />
-                      </td>
-                      <td className="p-4">
-                        <Skeleton className="h-5 w-[50px]" />
-                      </td>
-                      <td className="p-4">
-                        <Skeleton className="h-5 w-[220px]" />
-                      </td>
-                      <td className="p-4 text-right">
-                        <Skeleton className="h-5 w-[90px]" />
-                      </td>
-                      <td className="p-4 text-right">
-                        <Skeleton className="h-5 w-[90px]" />
-                      </td>
-                      <td className="p-4 text-right bg-slate-50/50">
-                        <Skeleton className="h-5 w-[110px]" />
-                      </td>
+                      <td className="p-4"><Skeleton className="h-5 w-[80px]" /></td>
+                      <td className="p-4"><Skeleton className="h-5 w-[50px]" /></td>
+                      <td className="p-4"><Skeleton className="h-5 w-[220px]" /></td>
+                      <td className="p-4 text-right"><Skeleton className="h-5 w-[90px]" /></td>
+                      <td className="p-4 text-right"><Skeleton className="h-5 w-[90px]" /></td>
+                      <td className="p-4 text-right bg-slate-50/50"><Skeleton className="h-5 w-[110px]" /></td>
+                      <td className="p-4 text-center"><Skeleton className="h-6 w-6 rounded-full mx-auto" /></td>
                     </tr>
                   ))
                 ) : ledgerData.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="p-16 text-center text-slate-400">
+                    <td colSpan={7} className="p-16 text-center text-slate-400">
                       <div className="bg-slate-50 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4 border border-slate-100">
                         <Filter className="text-slate-300" size={32} />
                       </div>
-                      <p className="font-medium text-slate-500">
-                        Tidak ada transaksi pada periode ini.
-                      </p>
-                      <p className="text-xs mt-1">
-                        Coba sesuaikan rentang tanggal pencarian.
-                      </p>
+                      <p className="font-medium text-slate-500">Tidak ada transaksi pada periode ini.</p>
+                      <p className="text-xs mt-1">Coba sesuaikan rentang tanggal pencarian.</p>
                     </td>
                   </tr>
                 ) : (
                   ledgerData.map((row, idx) => {
-                    const isOpeningBalance = row.description
-                      .toLowerCase()
-                      .includes("saldo awal");
+                    const isOpeningBalance = row.description.toLowerCase().includes("saldo awal");
 
                     return (
                       <tr
                         key={idx}
-                        className={`hover:bg-blue-50/30 transition-colors duration-150 ${
-                          isOpeningBalance
-                            ? "bg-indigo-50/40"
-                            : "even:bg-slate-50/50"
+                        className={`hover:bg-blue-50/30 transition-colors duration-150 group ${
+                          isOpeningBalance ? "bg-indigo-50/40" : "even:bg-slate-50/50"
                         }`}
                       >
                         <td className="p-4 font-medium whitespace-nowrap text-slate-700">
@@ -263,36 +256,34 @@ export default function LedgerPage() {
                           )}
                         </td>
                         <td className="p-4 text-slate-800">
-                          <span
-                            className={
-                              isOpeningBalance
-                                ? "font-bold text-indigo-700 text-xs uppercase tracking-wide"
-                                : ""
-                            }
-                          >
+                          <span className={isOpeningBalance ? "font-bold text-indigo-700 text-xs uppercase tracking-wide" : ""}>
                             {row.description}
                           </span>
                         </td>
                         <td className="p-4 text-right font-mono font-medium">
-                          {row.debit > 0 ? (
-                            <span className="text-emerald-600">
-                              {formatRupiah(row.debit)}
-                            </span>
-                          ) : (
-                            <span className="text-slate-300">-</span>
-                          )}
+                          {row.debit > 0 ? <span className="text-emerald-600">{formatRupiah(row.debit)}</span> : <span className="text-slate-300">-</span>}
                         </td>
                         <td className="p-4 text-right font-mono font-medium">
-                          {row.credit > 0 ? (
-                            <span className="text-rose-600">
-                              {formatRupiah(row.credit)}
-                            </span>
-                          ) : (
-                            <span className="text-slate-300">-</span>
-                          )}
+                          {row.credit > 0 ? <span className="text-rose-600">{formatRupiah(row.credit)}</span> : <span className="text-slate-300">-</span>}
                         </td>
                         <td className="p-4 text-right font-mono font-bold text-slate-800 bg-slate-50/50">
                           {formatRupiah(row.balance)}
+                        </td>
+                        <td className="p-4 text-center">
+                          {!isOpeningBalance && row.journal_id && (
+                            <div className="flex justify-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                              <Link href="/general-journal" className="p-1.5 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-md transition" title="Ke Jurnal Umum">
+                                <Book size={16} />
+                              </Link>
+                              <button 
+                                onClick={() => handleDelete(row.journal_id)} 
+                                className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-md transition"
+                                title="Hapus Jurnal"
+                              >
+                                <Trash2 size={16} />
+                              </button>
+                            </div>
+                          )}
                         </td>
                       </tr>
                     );

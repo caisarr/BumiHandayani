@@ -1250,9 +1250,10 @@ def get_ledger(account_code: str, start_date: str, end_date: str):
             val = row['debit_amount'] - row['credit_amount']
             saldo_awal += val if is_debit_normal else -val
 
-        lines_res = supabase.table("journal_lines").select("*, journal_entries!inner(transaction_date, description, invoice_number:reference_id)").eq("account_code", account_code).gte("journal_entries.transaction_date", start_date).lte("journal_entries.transaction_date", end_date).order("journal_entries(transaction_date)", desc=False).execute()
+        # PERUBAHAN: Tambahkan 'id' di dalam select journal_entries
+        lines_res = supabase.table("journal_lines").select("*, journal_entries!inner(id, transaction_date, description, invoice_number:reference_id)").eq("account_code", account_code).gte("journal_entries.transaction_date", start_date).lte("journal_entries.transaction_date", end_date).order("journal_entries(transaction_date)", desc=False).execute()
         
-        transactions = [{"date": start_date, "description": "Saldo Awal", "ref": "-", "debit": 0, "credit": 0, "balance": saldo_awal}]
+        transactions = [{"journal_id": None, "date": start_date, "description": "Saldo Awal", "ref": "-", "debit": 0, "credit": 0, "balance": saldo_awal}]
         running = saldo_awal
         
         for item in lines_res.data:
@@ -1260,6 +1261,7 @@ def get_ledger(account_code: str, start_date: str, end_date: str):
             val = d - c
             running += val if is_debit_normal else -val
             transactions.append({
+                "journal_id": item['journal_entries']['id'], # PERUBAHAN: Tangkap journal_id
                 "date": item['journal_entries']['transaction_date'],
                 "description": item['journal_entries']['description'],
                 "ref": str(item['journal_entries'].get('invoice_number') or "-"),
@@ -1267,7 +1269,7 @@ def get_ledger(account_code: str, start_date: str, end_date: str):
             })
         return {"account_code": account_code, "transactions": transactions}
     except Exception as e: raise HTTPException(500, str(e))
-
+    
 @app.get("/journal")
 async def get_journals(
     start_date: str = None, 

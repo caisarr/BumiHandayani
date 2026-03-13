@@ -15,7 +15,7 @@
   },
   {
     "transaction_date": "2026-03-01",
-    "description": "Pemindahan dana MCM InhouseTrf DARI KOPERASI KONSUMEN BAHARI BERDIKARI Transfer Fee",
+    "description": "Pemindahan dana MCM InhouseTrf DARI KOPERASI KONSUMEN BAHARI BERDIKARI Transfer Fee 20260301093376874999102",
     "debit_account_code": "1-1102",
     "credit_account_code": "1-1101",
     "amount": 144600000
@@ -23,14 +23,14 @@
   {
     "transaction_date": "2026-03-01",
     "description": "Payment susu ultrami MCM InhouseTrf KE BONDAN PRASETIO Transfer Fee 20260301104380281299102",
-    "debit_account_code": "5-1100",
+    "debit_account_code": "",
     "credit_account_code": "1-1102",
     "amount": 600000
   },
   {
     "transaction_date": "2026-03-01",
     "description": "Payment toko setia MCM InhouseTrf KE IWAN SETIADI Transfer Fee 20260301105380943599102",
-    "debit_account_code": "5-1100",
+    "debit_account_code": "",
     "credit_account_code": "1-1102",
     "amount": 2235300
   },
@@ -99,28 +99,28 @@
   },
   {
     "transaction_date": "2026-03-01",
-    "description": "DARI KOPERASI KONSUMEN BERSATU MAKMUR SE Transfer ATM S1RK1CFN /6770788183/ATM-",
+    "description": "DARI KOPERASI KONSUMEN BERSATU MAKMUR SE Transfer ATM S1RK1CFN /6770788183/ATM- BANYUMANIK 99105",
     "debit_account_code": "1-1102",
     "credit_account_code": "1-1106",
     "amount": 50000000
   },
   {
     "transaction_date": "2026-03-01",
-    "description": "DARI KOPERASI KONSUMEN BERSATU MAKMUR SE Transfer ATM S1RK1CFN /6770788185/ATM-",
+    "description": "DARI KOPERASI KONSUMEN BERSATU MAKMUR SE Transfer ATM S1RK1CFN /6770788185/ATM- BANYUMANIK 99105",
     "debit_account_code": "1-1102",
     "credit_account_code": "1-1106",
     "amount": 13200000
   },
   {
     "transaction_date": "2026-03-01",
-    "description": "DARI KOPERASI KONSUMEN BHAKTI SENTOSA MA Transfer ATM S1RK1CFN /6770788188/ATM-",
+    "description": "DARI KOPERASI KONSUMEN BHAKTI SENTOSA MA Transfer ATM S1RK1CFN /6770788188/ATM- BANYUMANIK 99105",
     "debit_account_code": "1-1102",
     "credit_account_code": "1-1104",
     "amount": 50000000
   },
   {
     "transaction_date": "2026-03-01",
-    "description": "DARI KOPERASI KONSUMEN BHAKTI SENTOSA MA Transfer ATM S1RK1CFN /6770788192/ATM-",
+    "description": "DARI KOPERASI KONSUMEN BHAKTI SENTOSA MA Transfer ATM S1RK1CFN /6770788192/ATM- BANYUMANIK 99105",
     "debit_account_code": "1-1102",
     "credit_account_code": "1-1104",
     "amount": 25000000
@@ -281,6 +281,13 @@
   },
   {
     "transaction_date": "2026-03-01",
+    "description": "Transaksi Bank",
+    "debit_account_code": "9-1100",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-01",
     "description": "20260301BMRIIDJA010O9933069106 BRINIDJA /SUMARMAN Gaji Februari 202699102",
     "debit_account_code": "6-1500",
     "credit_account_code": "1-1102",
@@ -295,7 +302,7 @@
   },
   {
     "transaction_date": "2026-03-01",
-    "description": "Pindah Dana Jepara K MCM InhouseTrf DARI KOPERASI KONSUMEN BAHARI BERDIKARI Transfer Fee",
+    "description": "Pindah Dana Jepara K MCM InhouseTrf DARI KOPERASI KONSUMEN BAHARI BERDIKARI Transfer Fee 20260301130586277299102",
     "debit_account_code": "1-1102",
     "credit_account_code": "1-1101",
     "amount": 131500000
@@ -323,8 +330,8 @@
   },
   {
     "transaction_date": "2026-03-01",
-    "description": "20260301BMRIIDJA010O9933072053 BNINIDJA /MUHAMMD GOFARUDIN ZAKARIA Reimburse dana",
-    "debit_account_code": "",
+    "description": "20260301BMRIIDJA010O9933072053 BNINIDJA /MUHAMMD GOFARUDIN ZAKARIA Reimburse dana talan99102",
+    "debit_account_code": "5-1100",
     "credit_account_code": "1-1102",
     "amount": 31264000
   },
@@ -337,7 +344,7 @@
   },
   {
     "transaction_date": "2026-03-01",
-    "description": "Pemindahan dana MCM InhouseTrf DARI KOPERASI KONSUMEN PERSATUAN BHAKTI Transfer Fee",
+    "description": "Pemindahan dana MCM InhouseTrf DARI KOPERASI KONSUMEN PERSATUAN BHAKTI Transfer Fee 20260301132187048899102",
     "debit_account_code": "1-1102",
     "credit_account_code": "1-1103",
     "amount": 38300000
@@ -467,6 +474,13 @@
     "debit_account_code": "",
     "credit_account_code": "1-1102",
     "amount": 18000000
+  },
+  {
+    "transaction_date": "2026-03-01",
+    "description": "Transaksi Bank",
+    "debit_account_code": "9-1100",
+    "credit_account_code": "1-1102",
+    "amount": 2500
   },
   {
     "transaction_date": "2026-03-01",
@@ -617,7 +631,7 @@
   },
   {
     "transaction_date": "2026-03-01",
-    "description": "Pemindahan dana MCM InhouseTrf DARI KOPERASI KONSUMEN PERSATUAN BHAKTI Transfer Fee",
+    "description": "Pemindahan dana MCM InhouseTrf DARI KOPERASI KONSUMEN PERSATUAN BHAKTI Transfer Fee 20260301190897774299102",
     "debit_account_code": "1-1102",
     "credit_account_code": "1-1103",
     "amount": 67700000
@@ -625,7 +639,7 @@
   {
     "transaction_date": "2026-03-01",
     "description": "Payment bumbu nota t MCM InhouseTrf KE TRI GUNAWAN Transfer Fee 20260301191497876299102",
-    "debit_account_code": "5-1100",
+    "debit_account_code": "",
     "credit_account_code": "1-1102",
     "amount": 2947500
   },
@@ -646,7 +660,7 @@
   {
     "transaction_date": "2026-03-01",
     "description": "Payment keju nota tg MCM InhouseTrf KE TRI GUNAWAN Transfer Fee 20260301191697955699102",
-    "debit_account_code": "5-1100",
+    "debit_account_code": "",
     "credit_account_code": "1-1102",
     "amount": 2337500
   },
@@ -656,6 +670,13 @@
     "debit_account_code": "5-1100",
     "credit_account_code": "1-1102",
     "amount": 2287500
+  },
+  {
+    "transaction_date": "2026-03-01",
+    "description": "Transaksi Bank",
+    "debit_account_code": "9-1100",
+    "credit_account_code": "1-1102",
+    "amount": 2500
   },
   {
     "transaction_date": "2026-03-01",
@@ -681,13 +702,13 @@
   {
     "transaction_date": "2026-03-01",
     "description": "Payment bolu coklat MCM InhouseTrf KE LAILI FITRIYATIN Transfer Fee 20260301195598641499102",
-    "debit_account_code": "5-1100",
+    "debit_account_code": "",
     "credit_account_code": "1-1102",
     "amount": 3880000
   },
   {
     "transaction_date": "2026-03-02",
-    "description": "Pemindahan dana MCM InhouseTrf DARI KOPERASI KONSUMEN PERSATUAN BHAKTI Transfer Fee",
+    "description": "Pemindahan dana MCM InhouseTrf DARI KOPERASI KONSUMEN PERSATUAN BHAKTI Transfer Fee 20260302100578645299102",
     "debit_account_code": "1-1102",
     "credit_account_code": "1-1103",
     "amount": 31300000
@@ -723,7 +744,7 @@
   {
     "transaction_date": "2026-03-02",
     "description": "payment toko setia MCM InhouseTrf KE IWAN SETIADI Transfer Fee 20260302110391509199102",
-    "debit_account_code": "5-1100",
+    "debit_account_code": "",
     "credit_account_code": "1-1102",
     "amount": 2720004
   },
@@ -828,7 +849,7 @@
   {
     "transaction_date": "2026-03-02",
     "description": "Payment snack jepara MCM InhouseTrf KE NOFI MERTA Transfer Fee 20260302124561264499102",
-    "debit_account_code": "5-1100",
+    "debit_account_code": "",
     "credit_account_code": "1-1102",
     "amount": 20572500
   },
@@ -883,7 +904,7 @@
   },
   {
     "transaction_date": "2026-03-02",
-    "description": "20260302BMRIIDJA010O9933273810 SSPIIDJA /SUNGKAR SURYO SAPUTRO Uang bensin 300k +",
+    "description": "20260302BMRIIDJA010O9933273810 SSPIIDJA /SUNGKAR SURYO SAPUTRO Uang bensin 300k + u99102",
     "debit_account_code": "6-2500",
     "credit_account_code": "1-1102",
     "amount": 400000
@@ -996,13 +1017,13 @@
   {
     "transaction_date": "2026-03-03",
     "description": "Payment toko setia MCM InhouseTrf KE IWAN SETIADI Transfer Fee 20260303094597300199102",
-    "debit_account_code": "5-1100",
+    "debit_account_code": "",
     "credit_account_code": "1-1102",
     "amount": 3330000
   },
   {
     "transaction_date": "2026-03-03",
-    "description": "Pemindahan dana MCM InhouseTrf DARI KOPERASI KONSUMEN SATU ASA NUSANTAR Transfer Fee",
+    "description": "Pemindahan dana MCM InhouseTrf DARI KOPERASI KONSUMEN SATU ASA NUSANTAR Transfer Fee 20260303100250340999102",
     "debit_account_code": "1-1102",
     "credit_account_code": "1-1105",
     "amount": 37200000
@@ -1044,7 +1065,7 @@
   },
   {
     "transaction_date": "2026-03-03",
-    "description": "20260303BMRIIDJA010O9933566735 SSPIIDJA /SUNGKAR SURYO SAPUTRO Uang bensin 300k +",
+    "description": "20260303BMRIIDJA010O9933566735 SSPIIDJA /SUNGKAR SURYO SAPUTRO Uang bensin 300k + u99102",
     "debit_account_code": "6-2500",
     "credit_account_code": "1-1102",
     "amount": 400000
@@ -1066,7 +1087,7 @@
   {
     "transaction_date": "2026-03-03",
     "description": "Payment gula 1 sak MCM InhouseTrf KE IWAN SETIADI Transfer Fee 20260303110162400299102",
-    "debit_account_code": "5-1100",
+    "debit_account_code": "",
     "credit_account_code": "1-1102",
     "amount": 862000
   },
@@ -1107,7 +1128,7 @@
   },
   {
     "transaction_date": "2026-03-03",
-    "description": "DARI KOPERASI KONSUMEN BERSATU MAKMUR SE Transfer ATM S1RK1CFS /6770833142/ATM-",
+    "description": "DARI KOPERASI KONSUMEN BERSATU MAKMUR SE Transfer ATM S1RK1CFS /6770833142/ATM- BANYUMANIK 99105",
     "debit_account_code": "1-1102",
     "credit_account_code": "1-1106",
     "amount": 37000000
@@ -1129,21 +1150,21 @@
   {
     "transaction_date": "2026-03-03",
     "description": "Payment toko setia MCM InhouseTrf KE IWAN SETIADI Transfer Fee 20260303183375466399102",
-    "debit_account_code": "5-1100",
+    "debit_account_code": "",
     "credit_account_code": "1-1102",
     "amount": 1162700
   },
   {
     "transaction_date": "2026-03-03",
     "description": "Payment snack jepara MCM InhouseTrf KE NOFI MERTA Transfer Fee 20260303183875696399102",
-    "debit_account_code": "5-1100",
+    "debit_account_code": "",
     "credit_account_code": "1-1102",
     "amount": 15237500
   },
   {
     "transaction_date": "2026-03-03",
     "description": "20260303BMRIIDJA010O9933775722 CENAIDJA/ANDI HARISA PANE DP 1 Mobil99102",
-    "debit_account_code": "",
+    "debit_account_code": "6-2700",
     "credit_account_code": "1-1102",
     "amount": 39700000
   },
@@ -1213,7 +1234,7 @@
   {
     "transaction_date": "2026-03-04",
     "description": "Payment toko setia MCM InhouseTrf KE IWAN SETIADI Transfer Fee 20260304102971217399102",
-    "debit_account_code": "5-1100",
+    "debit_account_code": "",
     "credit_account_code": "1-1102",
     "amount": 176100
   },
@@ -1268,7 +1289,7 @@
   },
   {
     "transaction_date": "2026-03-04",
-    "description": "20260304BMRIIDJA010O9933894158 SSPIIDJA /SUNGKAR SURYO SAPUTRO uang jalan dan",
+    "description": "20260304BMRIIDJA010O9933894158 SSPIIDJA /SUNGKAR SURYO SAPUTRO uang jalan dan bensi99102",
     "debit_account_code": "6-2500",
     "credit_account_code": "1-1102",
     "amount": 400000
@@ -1346,7 +1367,7 @@
   {
     "transaction_date": "2026-03-04",
     "description": "Payment es kristal p MCM InhouseTrf KE ILLA MASRIFAH Transfer Fee 20260304142470671899102",
-    "debit_account_code": "5-1100",
+    "debit_account_code": "",
     "credit_account_code": "1-1102",
     "amount": 90000
   },
@@ -1366,7 +1387,7 @@
   },
   {
     "transaction_date": "2026-03-04",
-    "description": "20260304BMRIIDJA010O9934037493 CENAIDJA /PAMUNGKAS BAYU SETIAWAN Penggantian MCB",
+    "description": "20260304BMRIIDJA010O9934037493 CENAIDJA /PAMUNGKAS BAYU SETIAWAN Penggantian MCB prod99102",
     "debit_account_code": "",
     "credit_account_code": "1-1102",
     "amount": 275000
@@ -1387,7 +1408,7 @@
   },
   {
     "transaction_date": "2026-03-04",
-    "description": "Pemindahan dana MCM InhouseTrf DARI KOPERASI KONSUMEN PERSATUAN BHAKTI Transfer Fee",
+    "description": "Pemindahan dana MCM InhouseTrf DARI KOPERASI KONSUMEN PERSATUAN BHAKTI Transfer Fee 20260304185959350299102",
     "debit_account_code": "1-1102",
     "credit_account_code": "1-1103",
     "amount": 11200000
@@ -1415,14 +1436,14 @@
   },
   {
     "transaction_date": "2026-03-04",
-    "description": "Pemindahan dana MCM InhouseTrf DARI KOPERASI KONSUMEN SATU ASA NUSANTAR Transfer Fee",
+    "description": "Pemindahan dana MCM InhouseTrf DARI KOPERASI KONSUMEN SATU ASA NUSANTAR Transfer Fee 20260304205464926999102",
     "debit_account_code": "1-1102",
     "credit_account_code": "1-1105",
     "amount": 18500000
   },
   {
     "transaction_date": "2026-03-04",
-    "description": "Pemindahan dana MCM InhouseTrf DARI KOPERASI KONSUMEN SATU ASA NUSANTAR Transfer Fee",
+    "description": "Pemindahan dana MCM InhouseTrf DARI KOPERASI KONSUMEN SATU ASA NUSANTAR Transfer Fee 20260304220467545099102",
     "debit_account_code": "1-1102",
     "credit_account_code": "1-1105",
     "amount": 32900000
@@ -1457,7 +1478,7 @@
   },
   {
     "transaction_date": "2026-03-05",
-    "description": "Pemindahan dana MCM InhouseTrf DARI KOPERASI KONSUMEN SATU ASA NUSANTAR Transfer Fee",
+    "description": "Pemindahan dana MCM InhouseTrf DARI KOPERASI KONSUMEN SATU ASA NUSANTAR Transfer Fee 20260305001269974999102",
     "debit_account_code": "1-1102",
     "credit_account_code": "1-1105",
     "amount": 35400000
@@ -1471,7 +1492,7 @@
   },
   {
     "transaction_date": "2026-03-05",
-    "description": "Pemindahan dana MCM InhouseTrf DARI KOPERASI KONSUMEN BAHARI BERDIKARI Transfer Fee",
+    "description": "Pemindahan dana MCM InhouseTrf DARI KOPERASI KONSUMEN BAHARI BERDIKARI Transfer Fee 20260305111992595299102",
     "debit_account_code": "1-1102",
     "credit_account_code": "1-1101",
     "amount": 41100000
@@ -1486,7 +1507,7 @@
   {
     "transaction_date": "2026-03-05",
     "description": "Payment toko setia MCM InhouseTrf KE IWAN SETIADI Transfer Fee 20260305112895139799102",
-    "debit_account_code": "5-1100",
+    "debit_account_code": "",
     "credit_account_code": "1-1102",
     "amount": 80000
   },
@@ -1590,7 +1611,7 @@
   },
   {
     "transaction_date": "2026-03-05",
-    "description": "Pemindahan dana MCM InhouseTrf DARI KOPERASI KONSUMEN PERSATUAN BHAKTI Transfer Fee",
+    "description": "Pemindahan dana MCM InhouseTrf DARI KOPERASI KONSUMEN PERSATUAN BHAKTI Transfer Fee 20260305171660848599102",
     "debit_account_code": "1-1102",
     "credit_account_code": "1-1103",
     "amount": 38500000
@@ -1605,7 +1626,7 @@
   {
     "transaction_date": "2026-03-05",
     "description": "Payment goodybag MCM InhouseTrf KE APRIANA J. R. CORPUTTY Transfer Fee 20260305173162049899102",
-    "debit_account_code": "5-1100",
+    "debit_account_code": "",
     "credit_account_code": "1-1102",
     "amount": 250000
   },
@@ -1653,7 +1674,7 @@
   },
   {
     "transaction_date": "2026-03-05",
-    "description": "20260305BMRIIDJA010O9934427265 BDINIDJA/ADIRA INDRA ASHOKA MAHENDRAYANA Angsuran mobil",
+    "description": "20260305BMRIIDJA010O9934427265 BDINIDJA/ADIRA INDRA ASHOKA MAHENDRAYANA Angsuran mobil daiha99102",
     "debit_account_code": "6-2700",
     "credit_account_code": "1-1102",
     "amount": 5350000
@@ -1674,7 +1695,7 @@
   },
   {
     "transaction_date": "2026-03-05",
-    "description": "20260305BMRIIDJA010O9934427269 CENAIDJA /TEGUH IRAWAN - PT BCA FINANCE Angsuran mobil",
+    "description": "20260305BMRIIDJA010O9934427269 CENAIDJA /TEGUH IRAWAN - PT BCA FINANCE Angsuran mobil picku99102",
     "debit_account_code": "6-2700",
     "credit_account_code": "1-1102",
     "amount": 4833600
@@ -1688,7 +1709,7 @@
   },
   {
     "transaction_date": "2026-03-05",
-    "description": "Angsuran mobil (kont 8808253380009849 /OI36000846542391 Transfer Fee",
+    "description": "Angsuran mobil (kont 8808253380009849 /OI36000846542391 Transfer Fee 20260305173562746699102",
     "debit_account_code": "6-2700",
     "credit_account_code": "1-1102",
     "amount": 11525000
@@ -1702,21 +1723,21 @@
   },
   {
     "transaction_date": "2026-03-05",
-    "description": "Pemindahan dana MCM InhouseTrf DARI KOPERASI KONSUMEN BAHARI BERDIKARI Transfer Fee",
+    "description": "Pemindahan dana MCM InhouseTrf DARI KOPERASI KONSUMEN BAHARI BERDIKARI Transfer Fee 20260305223184573299102",
     "debit_account_code": "1-1102",
     "credit_account_code": "1-1101",
     "amount": 69500000
   },
   {
     "transaction_date": "2026-03-05",
-    "description": "Pemindahan dana MCM InhouseTrf DARI KOPERASI KONSUMEN SATU ASA NUSANTAR Transfer Fee",
+    "description": "Pemindahan dana MCM InhouseTrf DARI KOPERASI KONSUMEN SATU ASA NUSANTAR Transfer Fee 20260305223784406999102",
     "debit_account_code": "1-1102",
     "credit_account_code": "1-1105",
     "amount": 3100000
   },
   {
     "transaction_date": "2026-03-05",
-    "description": "DARI KOPERASI KONSUMEN BHAKTI SENTOSA MA Transfer ATM S1RK1CFS /6770833895/ATM-",
+    "description": "DARI KOPERASI KONSUMEN BHAKTI SENTOSA MA Transfer ATM S1RK1CFS /6770833895/ATM- BANYUMANIK 99105",
     "debit_account_code": "1-1102",
     "credit_account_code": "1-1104",
     "amount": 28000000
@@ -1752,7 +1773,7 @@
   {
     "transaction_date": "2026-03-05",
     "description": "20260305BMRIIDJA010O9934474333 CENAIDJA/ANDI HARISA PANE DP Mobil99102",
-    "debit_account_code": "",
+    "debit_account_code": "6-2700",
     "credit_account_code": "1-1102",
     "amount": 39700000
   },
@@ -1773,14 +1794,14 @@
   {
     "transaction_date": "2026-03-05",
     "description": "Payment snack jepara MCM InhouseTrf KE NOFI MERTA Transfer Fee 20260305232285615799102",
-    "debit_account_code": "5-1100",
+    "debit_account_code": "",
     "credit_account_code": "1-1102",
     "amount": 7194000
   },
   {
     "transaction_date": "2026-03-05",
-    "description": "20260305BMRIIDJA010O9934474366 BNINIDJA /MUHAMMD GOFARUDIN ZAKARIA Reimburse dana",
-    "debit_account_code": "",
+    "description": "20260305BMRIIDJA010O9934474366 BNINIDJA /MUHAMMD GOFARUDIN ZAKARIA Reimburse dana talan99102",
+    "debit_account_code": "5-1100",
     "credit_account_code": "1-1102",
     "amount": 12333250
   },
@@ -1822,7 +1843,7 @@
   {
     "transaction_date": "2026-03-05",
     "description": "Payment snack jepara MCM InhouseTrf KE NOFI MERTA Transfer Fee 20260305232385778799102",
-    "debit_account_code": "5-1100",
+    "debit_account_code": "",
     "credit_account_code": "1-1102",
     "amount": 19922200
   },
@@ -1836,7 +1857,7 @@
   {
     "transaction_date": "2026-03-06",
     "description": "Payment susu ultrami MCM InhouseTrf KE BONDAN PRASETIO Transfer Fee 20260306071795009099102",
-    "debit_account_code": "5-1100",
+    "debit_account_code": "",
     "credit_account_code": "1-1102",
     "amount": 1440000
   },
@@ -1996,21 +2017,28 @@
   },
   {
     "transaction_date": "2026-03-06",
-    "description": "Pemindahan dana MCM InhouseTrf DARI KOPERASI KONSUMEN PERSATUAN BHAKTI Transfer Fee",
+    "description": "Transaksi Bank",
+    "debit_account_code": "9-1100",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-06",
+    "description": "Pemindahan dana MCM InhouseTrf DARI KOPERASI KONSUMEN PERSATUAN BHAKTI Transfer Fee 20260306230999754799102",
     "debit_account_code": "1-1102",
     "credit_account_code": "1-1103",
     "amount": 80200000
   },
   {
     "transaction_date": "2026-03-06",
-    "description": "Pemindahan dana MCM InhouseTrf DARI KOPERASI KONSUMEN BAHARI BERDIKARI Transfer Fee",
+    "description": "Pemindahan dana MCM InhouseTrf DARI KOPERASI KONSUMEN BAHARI BERDIKARI Transfer Fee 20260306231999967999102",
     "debit_account_code": "1-1102",
     "credit_account_code": "1-1101",
     "amount": 42900000
   },
   {
     "transaction_date": "2026-03-06",
-    "description": "Pemindahan dana MCM InhouseTrf DARI KOPERASI KONSUMEN SATU ASA NUSANTAR Transfer Fee",
+    "description": "Pemindahan dana MCM InhouseTrf DARI KOPERASI KONSUMEN SATU ASA NUSANTAR Transfer Fee 20260306231299826999102",
     "debit_account_code": "1-1102",
     "credit_account_code": "1-1105",
     "amount": 60400000
@@ -2031,7 +2059,7 @@
   },
   {
     "transaction_date": "2026-03-07",
-    "description": "Pemindahan dana MCM InhouseTrf DARI KOPERASI KONSUMEN SATU ASA NUSANTAR Transfer Fee",
+    "description": "Pemindahan dana MCM InhouseTrf DARI KOPERASI KONSUMEN SATU ASA NUSANTAR Transfer Fee 20260307043954169399102",
     "debit_account_code": "1-1102",
     "credit_account_code": "1-1105",
     "amount": 29900000
@@ -2045,15 +2073,15 @@
   },
   {
     "transaction_date": "2026-03-07",
-    "description": "ATMB trf Credt 01000670 /0331168820/ATB- 0000000000920 DARI KOPERASI KONSUMEN",
+    "description": "ATMB trf Credt 01000670 /0331168820/ATB- 0000000000920 DARI KOPERASI KONSUMEN BERSATU MAKMUR SE99105",
     "debit_account_code": "1-1102",
-    "credit_account_code": "4-1100",
+    "credit_account_code": "1-1106",
     "amount": 6800000
   },
   {
     "transaction_date": "2026-03-07",
     "description": "Payment susu ultrami MCM InhouseTrf KE BONDAN PRASETIO Transfer Fee 20260307111568140699102",
-    "debit_account_code": "5-1100",
+    "debit_account_code": "",
     "credit_account_code": "1-1102",
     "amount": 1200000
   },
@@ -2115,7 +2143,7 @@
   },
   {
     "transaction_date": "2026-03-07",
-    "description": "20260307BMRIIDJA010O9934914957 CENAIDJA /TRISARANA USAHA LANGGENG Payment susu bubuk",
+    "description": "20260307BMRIIDJA010O9934914957 CENAIDJA /TRISARANA USAHA LANGGENG Payment susu bubuk (99102",
     "debit_account_code": "5-1100",
     "credit_account_code": "1-1102",
     "amount": 32500023
@@ -2164,7 +2192,7 @@
   },
   {
     "transaction_date": "2026-03-07",
-    "description": "Pemindahan dana MCM InhouseTrf DARI KOPERASI KONSUMEN BAHARI BERDIKARI Transfer Fee",
+    "description": "Pemindahan dana MCM InhouseTrf DARI KOPERASI KONSUMEN BAHARI BERDIKARI Transfer Fee 20260307202395247499102",
     "debit_account_code": "1-1102",
     "credit_account_code": "1-1101",
     "amount": 155400000
@@ -2200,7 +2228,7 @@
   {
     "transaction_date": "2026-03-07",
     "description": "Reimburse bayar serv MCM InhouseTrf KE ALYA NOVITA SISWATI Transfer Fee 20260307220397178199102",
-    "debit_account_code": "5-1100",
+    "debit_account_code": "",
     "credit_account_code": "1-1102",
     "amount": 1410000
   },
@@ -2256,7 +2284,7 @@
   {
     "transaction_date": "2026-03-08",
     "description": "payment toko setia MCM InhouseTrf KE IWAN SETIADI Transfer Fee 20260308122557571799102",
-    "debit_account_code": "5-1100",
+    "debit_account_code": "",
     "credit_account_code": "1-1102",
     "amount": 3871000
   },
@@ -2283,7 +2311,7 @@
   },
   {
     "transaction_date": "2026-03-08",
-    "description": "20260308BMRIIDJA010O9935045275 SSPIIDJA /SUNGKAR SURYO SAPUTRO uang jalan dan",
+    "description": "20260308BMRIIDJA010O9935045275 SSPIIDJA /SUNGKAR SURYO SAPUTRO uang jalan dan bensi99102",
     "debit_account_code": "6-2500",
     "credit_account_code": "1-1102",
     "amount": 400000
@@ -2318,8 +2346,8 @@
   },
   {
     "transaction_date": "2026-03-08",
-    "description": "Payment kentang ff d MCM InhouseTrf KE SARANA PATRA JATENG Transfer Fee",
-    "debit_account_code": "5-1100",
+    "description": "Payment kentang ff d MCM InhouseTrf KE SARANA PATRA JATENG Transfer Fee 20260308145261648599102",
+    "debit_account_code": "",
     "credit_account_code": "1-1102",
     "amount": 43361000
   },
@@ -2473,7 +2501,7 @@
   {
     "transaction_date": "2026-03-09",
     "description": "Payment snack jepara MCM InhouseTrf KE NOFI MERTA Transfer Fee 20260309123587106399102",
-    "debit_account_code": "5-1100",
+    "debit_account_code": "",
     "credit_account_code": "1-1102",
     "amount": 11764000
   },
@@ -2487,7 +2515,7 @@
   {
     "transaction_date": "2026-03-09",
     "description": "Payment bumbu nota t MCM InhouseTrf KE TRI GUNAWAN Transfer Fee 20260309125992174999102",
-    "debit_account_code": "5-1100",
+    "debit_account_code": "",
     "credit_account_code": "1-1102",
     "amount": 4416000
   },
@@ -2528,7 +2556,7 @@
   },
   {
     "transaction_date": "2026-03-09",
-    "description": "DARI KOPERASI KONSUMEN BHAKTI SENTOSA MA Transfer ATM S1RK1CFV /6770869480/ATM-",
+    "description": "DARI KOPERASI KONSUMEN BHAKTI SENTOSA MA Transfer ATM S1RK1CFV /6770869480/ATM- BANYUMANIK 99105",
     "debit_account_code": "1-1102",
     "credit_account_code": "1-1104",
     "amount": 33600000
@@ -2626,7 +2654,7 @@
   },
   {
     "transaction_date": "2026-03-10",
-    "description": "20260310BMRIIDJA010O9935536808 SSPIIDJA /SUNGKAR SURYO SAPUTRO Uang bensin 300k +",
+    "description": "20260310BMRIIDJA010O9935536808 SSPIIDJA /SUNGKAR SURYO SAPUTRO Uang bensin 300k + u99102",
     "debit_account_code": "6-2500",
     "credit_account_code": "1-1102",
     "amount": 400000
@@ -2640,7 +2668,7 @@
   },
   {
     "transaction_date": "2026-03-10",
-    "description": "Pemindahan dana MCM InhouseTrf DARI KOPERASI KONSUMEN SATU ASA NUSANTAR Transfer Fee",
+    "description": "Pemindahan dana MCM InhouseTrf DARI KOPERASI KONSUMEN SATU ASA NUSANTAR Transfer Fee 20260310115667235399102",
     "debit_account_code": "1-1102",
     "credit_account_code": "1-1105",
     "amount": 92700000
@@ -2696,7 +2724,7 @@
   },
   {
     "transaction_date": "2026-03-10",
-    "description": "DARI KOPERASI KONSUMEN BERSATU MAKMUR SE Transfer ATM S1RK1CFS /6770835659/ATM-",
+    "description": "DARI KOPERASI KONSUMEN BERSATU MAKMUR SE Transfer ATM S1RK1CFS /6770835659/ATM- BANYUMANIK 99105",
     "debit_account_code": "1-1102",
     "credit_account_code": "1-1106",
     "amount": 18400000
@@ -2704,7 +2732,7 @@
   {
     "transaction_date": "2026-03-11",
     "description": "Payment susu 20 dus MCM InhouseTrf KE BONDAN PRASETIO Transfer Fee 20260311081780671499102",
-    "debit_account_code": "5-1100",
+    "debit_account_code": "",
     "credit_account_code": "1-1102",
     "amount": 2400000
   },
@@ -2732,7 +2760,7 @@
   {
     "transaction_date": "2026-03-11",
     "description": "Payment toko setia MCM InhouseTrf KE IWAN SETIADI Transfer Fee 20260311092694052099102",
-    "debit_account_code": "5-1100",
+    "debit_account_code": "",
     "credit_account_code": "1-1102",
     "amount": 1298000
   },
@@ -2767,7 +2795,7 @@
   {
     "transaction_date": "2026-03-11",
     "description": "Payment snack jepara MCM InhouseTrf KE NOFI MERTA Transfer Fee 20260311110167521499102",
-    "debit_account_code": "5-1100",
+    "debit_account_code": "",
     "credit_account_code": "1-1102",
     "amount": 15634400
   },
@@ -2780,14 +2808,14 @@
   },
   {
     "transaction_date": "2026-03-11",
-    "description": "Pemindahan dana MCM InhouseTrf DARI KOPERASI KONSUMEN PERSATUAN BHAKTI Transfer Fee",
+    "description": "Pemindahan dana MCM InhouseTrf DARI KOPERASI KONSUMEN PERSATUAN BHAKTI Transfer Fee 20260311112172562199102",
     "debit_account_code": "1-1102",
     "credit_account_code": "1-1103",
     "amount": 98500000
   },
   {
     "transaction_date": "2026-03-11",
-    "description": "Pemindahan dana MCM InhouseTrf DARI KOPERASI KONSUMEN SATU ASA NUSANTAR Transfer Fee",
+    "description": "Pemindahan dana MCM InhouseTrf DARI KOPERASI KONSUMEN SATU ASA NUSANTAR Transfer Fee 20260311112773379999102",
     "debit_account_code": "1-1102",
     "credit_account_code": "1-1105",
     "amount": 47700000
@@ -2886,7 +2914,7 @@
   {
     "transaction_date": "2026-03-11",
     "description": "Payment snack jepara MCM InhouseTrf KE NOFI MERTA Transfer Fee 20260311144470658599102",
-    "debit_account_code": "5-1100",
+    "debit_account_code": "",
     "credit_account_code": "1-1102",
     "amount": 3319300
   },
@@ -2899,7 +2927,7 @@
   },
   {
     "transaction_date": "2026-03-11",
-    "description": "20260311BMRIIDJA010O9936026159 CENAIDJA /MUHAMMAD KHAERUL AMILIN Reimburse seragam",
+    "description": "20260311BMRIIDJA010O9936026159 CENAIDJA /MUHAMMAD KHAERUL AMILIN Reimburse seragam re99102",
     "debit_account_code": "",
     "credit_account_code": "1-1102",
     "amount": 1988190
@@ -2991,7 +3019,7 @@
   {
     "transaction_date": "2026-03-12",
     "description": "Payment toko setia MCM InhouseTrf KE IWAN SETIADI Transfer Fee 20260312091754280399102",
-    "debit_account_code": "5-1100",
+    "debit_account_code": "",
     "credit_account_code": "1-1102",
     "amount": 319000
   },
@@ -3039,7 +3067,7 @@
   },
   {
     "transaction_date": "2026-03-12",
-    "description": "Pemindahan dana MCM InhouseTrf DARI KOPERASI KONSUMEN SATU ASA NUSANTAR Transfer Fee",
+    "description": "Pemindahan dana MCM InhouseTrf DARI KOPERASI KONSUMEN SATU ASA NUSANTAR Transfer Fee 20260312114853165499102",
     "debit_account_code": "1-1102",
     "credit_account_code": "1-1105",
     "amount": 29600000
@@ -3061,7 +3089,7 @@
   {
     "transaction_date": "2026-03-12",
     "description": "Payment toko setia MCM InhouseTrf KE IWAN SETIADI Transfer Fee 20260312120056791699102",
-    "debit_account_code": "5-1100",
+    "debit_account_code": "",
     "credit_account_code": "1-1102",
     "amount": 358000
   },
@@ -3088,7 +3116,7 @@
   },
   {
     "transaction_date": "2026-03-12",
-    "description": "20260312BMRIIDJA010O9936348509 SSPIIDJA /SUNGKAR SURYO SAPUTRO Uang bensin 300k +",
+    "description": "20260312BMRIIDJA010O9936348509 SSPIIDJA /SUNGKAR SURYO SAPUTRO Uang bensin 300k + u99102",
     "debit_account_code": "6-2500",
     "credit_account_code": "1-1102",
     "amount": 400000
@@ -3172,14 +3200,14 @@
   },
   {
     "transaction_date": "2026-03-12",
-    "description": "DARI KOPERASI KONSUMEN BHAKTI SENTOSA MA Transfer ATM S1RK1CFS /6770836377/ATM-",
+    "description": "DARI KOPERASI KONSUMEN BHAKTI SENTOSA MA Transfer ATM S1RK1CFS /6770836377/ATM- BANYUMANIK 99105",
     "debit_account_code": "1-1102",
     "credit_account_code": "1-1104",
     "amount": 50000000
   },
   {
     "transaction_date": "2026-03-12",
-    "description": "DARI KOPERASI KONSUMEN BHAKTI SENTOSA MA Transfer ATM S1RK1CFS /6770836379/ATM-",
+    "description": "DARI KOPERASI KONSUMEN BHAKTI SENTOSA MA Transfer ATM S1RK1CFS /6770836379/ATM- BANYUMANIK 99105",
     "debit_account_code": "1-1102",
     "credit_account_code": "1-1104",
     "amount": 5800000
@@ -3201,7 +3229,7 @@
   {
     "transaction_date": "2026-03-12",
     "description": "Payment bumbu nota t MCM InhouseTrf KE TRI GUNAWAN Transfer Fee 20260312161076550799102",
-    "debit_account_code": "5-1100",
+    "debit_account_code": "",
     "credit_account_code": "1-1102",
     "amount": 7495900
   },
@@ -3222,7 +3250,7 @@
   {
     "transaction_date": "2026-03-12",
     "description": "Payment bumbu nota t MCM InhouseTrf KE TRI GUNAWAN Transfer Fee 20260312161176650299102",
-    "debit_account_code": "5-1100",
+    "debit_account_code": "",
     "credit_account_code": "1-1102",
     "amount": 2060000
   },
@@ -3236,7 +3264,7 @@
   {
     "transaction_date": "2026-03-12",
     "description": "Payment bumbu nota t MCM InhouseTrf KE TRI GUNAWAN Transfer Fee 20260312161176628299102",
-    "debit_account_code": "5-1100",
+    "debit_account_code": "",
     "credit_account_code": "1-1102",
     "amount": 2152000
   },
@@ -3257,7 +3285,7 @@
   {
     "transaction_date": "2026-03-12",
     "description": "Payment bumbu nota t MCM InhouseTrf KE TRI GUNAWAN Transfer Fee 20260312161076353299102",
-    "debit_account_code": "5-1100",
+    "debit_account_code": "",
     "credit_account_code": "1-1102",
     "amount": 3826500
   },
@@ -3326,14 +3354,14 @@
   },
   {
     "transaction_date": "2026-03-12",
-    "description": "DARI KOPERASI KONSUMEN PERSATUAN BHAKTI Transfer ATM S1RK1CFS /6770836543/ATM-",
+    "description": "DARI KOPERASI KONSUMEN PERSATUAN BHAKTI Transfer ATM S1RK1CFS /6770836543/ATM- BANYUMANIK 99105",
     "debit_account_code": "1-1102",
     "credit_account_code": "1-1103",
     "amount": 50000000
   },
   {
     "transaction_date": "2026-03-12",
-    "description": "DARI KOPERASI KONSUMEN PERSATUAN BHAKTI Transfer ATM S1RK1CFS /6770836547/ATM-",
+    "description": "DARI KOPERASI KONSUMEN PERSATUAN BHAKTI Transfer ATM S1RK1CFS /6770836547/ATM- BANYUMANIK 99105",
     "debit_account_code": "1-1102",
     "credit_account_code": "1-1103",
     "amount": 16800000
@@ -3354,7 +3382,7 @@
   },
   {
     "transaction_date": "2026-03-12",
-    "description": "20260312BMRIIDJA010O9936509744 SSPIIDJA /SUNGKAR SURYO SAPUTRO Tambahan uang",
+    "description": "20260312BMRIIDJA010O9936509744 SSPIIDJA /SUNGKAR SURYO SAPUTRO Tambahan uang bensin99102",
     "debit_account_code": "6-2500",
     "credit_account_code": "1-1102",
     "amount": 100000
