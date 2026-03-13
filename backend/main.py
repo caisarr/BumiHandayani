@@ -1036,44 +1036,77 @@ Teks Mutasi Bank:
                 all_parsed_data.extend(chunk_result)
 
         if analysis_mode == "revenue" and all_parsed_data:
-            all_invoices = supabase.table("invoices").select("invoice_number, transaction_date, total_amount, contacts(name, sales_account_code)").execute().data
+            all_invoices = supabase.table("invoices").select(
+                "invoice_number, transaction_date, total_amount, contacts(name, sales_account_code)"
+            ).execute().data
             
             filtered_data = []
+            used_invoice_numbers = set()  # Tracker agar invoice tidak dipasangkan dua kali
+
             for item in all_parsed_data:
                 amt = float(item.get('amount', 0))
-                
-                matched_invoices = [inv for inv in all_invoices if abs(float(inv['total_amount']) - amt) <= 6500]
-                
-                if matched_invoices:
-                    inv = matched_invoices[0]
-                    contact = inv.get('contacts')
+                desc = item.get('description', '').upper()
+
+                matched_inv = None
+
+                # === LEVEL 1: Cocokkan berdasarkan Nomor Invoice di deskripsi ===
+                for inv in all_invoices:
+                    inv_num = inv.get('invoice_number', '')
+                    if inv_num and inv_num.upper() in desc and inv_num not in used_invoice_numbers:
+                        matched_inv = inv
+                        break
+
+                # === LEVEL 2: Cocokkan berdasarkan nominal (toleransi Rp6.500) ===
+                if not matched_inv:
+                    candidates = [
+                        inv for inv in all_invoices
+                        if abs(float(inv['total_amount']) - amt) <= 6500
+                        and inv.get('invoice_number') not in used_invoice_numbers
+                    ]
+                    if candidates:
+                        # Beri skor: nama contact disebut di deskripsi = +5 poin
+                        def score(inv):
+                            s = 0
+                            contact = inv.get('contacts')
+                            if contact and contact.get('name') and contact['name'].upper() in desc:
+                                s += 5
+                            return s
+
+                        candidates.sort(key=score, reverse=True)
+                        matched_inv = candidates[0]
+
+                # === Terapkan hasil pencocokan ===
+                if matched_inv:
+                    inv_num = matched_inv.get('invoice_number', '')
+                    used_invoice_numbers.add(inv_num)  # Tandai sudah dipakai
+
+                    contact = matched_inv.get('contacts')
                     c_name = contact['name'] if contact else 'UMUM'
-                    inv_date = inv.get('transaction_date', '')
-                    
+                    inv_date = matched_inv.get('transaction_date', '')
+
                     specific_account = contact.get('sales_account_code') if contact else None
-                    
+
                     if not specific_account:
                         for acc in coa_data:
                             if acc['account_code'].startswith('4-') and acc['account_code'] != '4-1100':
                                 acc_keyword = re.sub(r'pendapatan\s*-\s*', '', acc['account_name'], flags=re.IGNORECASE).strip().lower()
                                 acc_keyword = acc_keyword.replace('pendapatan ', '').strip()
-                                
                                 if acc_keyword and acc_keyword in c_name.lower():
                                     specific_account = acc['account_code']
                                     break
-                                    
+
                     if not specific_account:
-                        specific_account = "4-1100" 
-                        
-                    item['description'] = f"PEMBAYARAN INVOICE {c_name.upper()} TANGGAL {inv_date}"
+                        specific_account = "4-1100"
+
+                    item['description'] = f"PEMBAYARAN INVOICE {inv_num} - {c_name.upper()} TGL {inv_date}"
                     item['credit_account_code'] = specific_account
                 else:
-                    item['credit_account_code'] = "4-1100" 
-                    original_desc = item.get('description', 'Uang Masuk').replace('Pendapatan lain-lain', '')
+                    item['credit_account_code'] = "4-1100"
+                    original_desc = item.get('description', 'Uang Masuk')
                     item['description'] = f"PENDAPATAN MUTASI: {original_desc.upper()}"
-                    
+
                 filtered_data.append(item)
-                
+
             all_parsed_data = filtered_data
 
         if not all_parsed_data:

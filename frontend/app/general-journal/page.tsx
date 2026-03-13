@@ -11,6 +11,8 @@ import {
   Edit3,
   X,
   AlertCircle,
+  ChevronDown,
+  ChevronRight,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -55,6 +57,10 @@ export default function GeneralJournalPage() {
     new Date().toISOString().split("T")[0],
   );
   const [isLoading, setIsLoading] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [expandedIds, setExpandedIds] = useState<Set<number>>(new Set());
+  const [currentPage, setCurrentPage] = useState(1);
+  const PAGE_SIZE = 20;
 
   // State untuk Edit Modal
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
@@ -85,7 +91,6 @@ export default function GeneralJournalPage() {
       const res = await api.get(
         `/journal?start_date=${startDate}&end_date=${endDate}`,
       );
-      // Filter hanya menampilkan jurnal manual agar tidak merusak jurnal sistem (POS/Pembelian)
       const manualOnly = res.data.filter((j: any) => j.entry_type === "MANUAL");
       setJournals(manualOnly);
     } catch (error) {
@@ -93,6 +98,29 @@ export default function GeneralJournalPage() {
     } finally {
       setIsLoading(false);
     }
+  };
+
+  // Quick date range shortcuts
+  const setQuickRange = (type: "this_month" | "last_month" | "3_months") => {
+    const now = new Date();
+    if (type === "this_month") {
+      setStartDate(new Date(now.getFullYear(), now.getMonth(), 1).toISOString().split("T")[0]);
+      setEndDate(now.toISOString().split("T")[0]);
+    } else if (type === "last_month") {
+      setStartDate(new Date(now.getFullYear(), now.getMonth() - 1, 1).toISOString().split("T")[0]);
+      setEndDate(new Date(now.getFullYear(), now.getMonth(), 0).toISOString().split("T")[0]);
+    } else {
+      setStartDate(new Date(now.getFullYear(), now.getMonth() - 2, 1).toISOString().split("T")[0]);
+      setEndDate(now.toISOString().split("T")[0]);
+    }
+  };
+
+  const toggleExpand = (id: number) => {
+    setExpandedIds(prev => {
+      const next = new Set(prev);
+      next.has(id) ? next.delete(id) : next.add(id);
+      return next;
+    });
   };
 
   // --- FUNGSI CREATE / INPUT ---
@@ -124,7 +152,6 @@ export default function GeneralJournalPage() {
       currentLines.map((l) => {
         if (l.id === id) {
           const updated = { ...l, [field]: value };
-          // Pastikan tidak bisa diisi debit dan kredit sekaligus di satu baris
           if (field === "debit" && Number(value) > 0) updated.credit = 0;
           if (field === "credit" && Number(value) > 0) updated.debit = 0;
           return updated;
@@ -153,7 +180,7 @@ export default function GeneralJournalPage() {
   const handleSave = async () => {
     if (!description.trim())
       return toast.error("Keterangan jurnal wajib diisi!");
-    const { totalDebit, isBalanced } = calculateTotals(lines);
+    const { isBalanced } = calculateTotals(lines);
     if (!isBalanced)
       return toast.error("Total Debit dan Kredit harus seimbang (Balance)!");
 
@@ -201,25 +228,15 @@ export default function GeneralJournalPage() {
     setEditId(journal.id);
     setEditDate(journal.transaction_date);
     setEditDescription(journal.description);
-
-    // Konversi format database ke state frontend
     const mappedLines = journal.journal_lines.map((l: any, idx: number) => ({
       id: Date.now() + idx,
       account_code: l.account_code,
       debit: l.debit_amount,
       credit: l.credit_amount,
     }));
-
-    // Pastikan minimal ada 2 baris
     while (mappedLines.length < 2) {
-      mappedLines.push({
-        id: Date.now() + Math.random(),
-        account_code: "",
-        debit: 0,
-        credit: 0,
-      });
+      mappedLines.push({ id: Date.now() + Math.random(), account_code: "", debit: 0, credit: 0 });
     }
-
     setEditLines(mappedLines);
     setIsEditModalOpen(true);
   };
@@ -227,7 +244,7 @@ export default function GeneralJournalPage() {
   const handleUpdateSave = async () => {
     if (!editDescription.trim())
       return toast.error("Keterangan jurnal wajib diisi!");
-    const { totalDebit, isBalanced } = calculateTotals(editLines);
+    const { isBalanced } = calculateTotals(editLines);
     if (!isBalanced)
       return toast.error("Total Debit dan Kredit harus seimbang (Balance)!");
 
@@ -255,8 +272,7 @@ export default function GeneralJournalPage() {
   };
 
   const renderLinesEditor = (currentLines: JournalLine[], isEdit: boolean) => {
-    const { totalDebit, totalCredit, isBalanced } =
-      calculateTotals(currentLines);
+    const { totalDebit, totalCredit, isBalanced } = calculateTotals(currentLines);
     const selisih = Math.abs(totalDebit - totalCredit);
 
     return (
@@ -268,30 +284,19 @@ export default function GeneralJournalPage() {
           <div className="w-10"></div>
         </div>
 
-        {currentLines.map((line, index) => (
+        {currentLines.map((line) => (
           <div
             key={line.id}
             className="flex flex-col md:flex-row gap-3 items-center bg-slate-50 p-3 md:p-2 rounded-xl border border-slate-200"
           >
             <div className="w-full md:flex-1">
-              <label className="md:hidden text-xs font-bold text-slate-500 mb-1 block">
-                Pilih Akun
-              </label>
+              <label className="md:hidden text-xs font-bold text-slate-500 mb-1 block">Pilih Akun</label>
               <select
                 value={line.account_code}
-                onChange={(e) =>
-                  handleUpdateLine(
-                    line.id,
-                    "account_code",
-                    e.target.value,
-                    isEdit,
-                  )
-                }
+                onChange={(e) => handleUpdateLine(line.id, "account_code", e.target.value, isEdit)}
                 className="w-full px-3 py-2.5 bg-white border border-slate-300 rounded-lg outline-none focus:border-blue-500 font-semibold text-slate-700"
               >
-                <option value="" disabled>
-                  -- Pilih Akun --
-                </option>
+                <option value="" disabled>-- Pilih Akun --</option>
                 {accounts.map((a) => (
                   <option key={a.account_code} value={a.account_code}>
                     {a.account_code} - {a.account_name}
@@ -300,40 +305,28 @@ export default function GeneralJournalPage() {
               </select>
             </div>
 
-            <div className="w-full md:w-40 flex gap-2 md:block">
-              <div className="flex-1">
-                <label className="md:hidden text-xs font-bold text-slate-500 mb-1 block">
-                  Debit (Rp)
-                </label>
-                <input
-                  type="number"
-                  value={line.debit || ""}
-                  onFocus={(e) => e.target.select()}
-                  onChange={(e) =>
-                    handleUpdateLine(line.id, "debit", e.target.value, isEdit)
-                  }
-                  placeholder="0"
-                  className="w-full px-3 py-2.5 bg-white border border-slate-300 rounded-lg outline-none focus:border-blue-500 md:text-right font-mono font-bold"
-                />
-              </div>
+            <div className="w-full md:w-40">
+              <label className="md:hidden text-xs font-bold text-slate-500 mb-1 block">Debit (Rp)</label>
+              <input
+                type="number"
+                value={line.debit || ""}
+                onFocus={(e) => e.target.select()}
+                onChange={(e) => handleUpdateLine(line.id, "debit", e.target.value, isEdit)}
+                placeholder="0"
+                className="w-full px-3 py-2.5 bg-white border border-slate-300 rounded-lg outline-none focus:border-blue-500 md:text-right font-mono font-bold"
+              />
             </div>
 
-            <div className="w-full md:w-40 flex gap-2 md:block">
-              <div className="flex-1">
-                <label className="md:hidden text-xs font-bold text-slate-500 mb-1 block">
-                  Kredit (Rp)
-                </label>
-                <input
-                  type="number"
-                  value={line.credit || ""}
-                  onFocus={(e) => e.target.select()}
-                  onChange={(e) =>
-                    handleUpdateLine(line.id, "credit", e.target.value, isEdit)
-                  }
-                  placeholder="0"
-                  className="w-full px-3 py-2.5 bg-white border border-slate-300 rounded-lg outline-none focus:border-blue-500 md:text-right font-mono font-bold text-rose-600"
-                />
-              </div>
+            <div className="w-full md:w-40">
+              <label className="md:hidden text-xs font-bold text-slate-500 mb-1 block">Kredit (Rp)</label>
+              <input
+                type="number"
+                value={line.credit || ""}
+                onFocus={(e) => e.target.select()}
+                onChange={(e) => handleUpdateLine(line.id, "credit", e.target.value, isEdit)}
+                placeholder="0"
+                className="w-full px-3 py-2.5 bg-white border border-slate-300 rounded-lg outline-none focus:border-blue-500 md:text-right font-mono font-bold text-rose-600"
+              />
             </div>
 
             <button
@@ -355,35 +348,37 @@ export default function GeneralJournalPage() {
         <div className="mt-6 border-t border-slate-200 pt-4 flex flex-col md:flex-row justify-between items-end md:items-center gap-4">
           {!isBalanced && (totalDebit > 0 || totalCredit > 0) ? (
             <div className="bg-rose-50 text-rose-600 px-3 py-2 rounded-lg text-xs font-bold flex items-center gap-2 border border-rose-100 w-full md:w-auto">
-              <AlertCircle size={16} /> Selisih: Rp{" "}
-              {selisih.toLocaleString("id-ID")}
+              <AlertCircle size={16} /> Selisih: Rp {selisih.toLocaleString("id-ID")}
             </div>
           ) : (
             <div></div>
           )}
-
           <div className="flex gap-6 w-full md:w-auto bg-slate-800 text-white p-4 rounded-xl shadow-inner">
             <div className="flex-1 md:flex-none">
-              <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider mb-1">
-                Total Debit
-              </p>
-              <p className="text-lg font-mono font-bold">
-                Rp {totalDebit.toLocaleString("id-ID")}
-              </p>
+              <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider mb-1">Total Debit</p>
+              <p className="text-lg font-mono font-bold">Rp {totalDebit.toLocaleString("id-ID")}</p>
             </div>
             <div className="flex-1 md:flex-none">
-              <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider mb-1">
-                Total Kredit
-              </p>
-              <p className="text-lg font-mono font-bold">
-                Rp {totalCredit.toLocaleString("id-ID")}
-              </p>
+              <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider mb-1">Total Kredit</p>
+              <p className="text-lg font-mono font-bold">Rp {totalCredit.toLocaleString("id-ID")}</p>
             </div>
           </div>
         </div>
       </div>
     );
   };
+
+  // Filter pencarian
+  const filteredJournals = searchQuery.trim()
+    ? journals.filter((j) =>
+        j.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        j.transaction_date.includes(searchQuery) ||
+        j.journal_lines.some((l: any) => l.account_code?.includes(searchQuery))
+      )
+    : journals;
+
+  const totalPages = Math.max(1, Math.ceil(filteredJournals.length / PAGE_SIZE));
+  const pagedJournals = filteredJournals.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
 
   return (
     <div className="min-h-screen bg-transparent p-4 md:p-8 pb-32">
@@ -395,10 +390,7 @@ export default function GeneralJournalPage() {
               <h2 className="font-bold text-lg text-slate-800 flex items-center gap-2">
                 <Edit3 size={20} className="text-blue-600" /> Edit Jurnal Manual
               </h2>
-              <button
-                onClick={() => setIsEditModalOpen(false)}
-                className="text-slate-400 hover:bg-slate-200 p-1.5 rounded-lg"
-              >
+              <button onClick={() => setIsEditModalOpen(false)} className="text-slate-400 hover:bg-slate-200 p-1.5 rounded-lg">
                 <X size={20} />
               </button>
             </div>
@@ -406,9 +398,7 @@ export default function GeneralJournalPage() {
             <div className="p-6 overflow-y-auto custom-scrollbar flex-1 space-y-6">
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 <div>
-                  <label className="block text-xs font-bold text-slate-500 mb-2 uppercase">
-                    Tanggal Jurnal
-                  </label>
+                  <label className="block text-xs font-bold text-slate-500 mb-2 uppercase">Tanggal Jurnal</label>
                   <input
                     type="date"
                     value={editDate}
@@ -417,9 +407,7 @@ export default function GeneralJournalPage() {
                   />
                 </div>
                 <div className="md:col-span-2">
-                  <label className="block text-xs font-bold text-slate-500 mb-2 uppercase">
-                    Keterangan / Deskripsi
-                  </label>
+                  <label className="block text-xs font-bold text-slate-500 mb-2 uppercase">Keterangan / Deskripsi</label>
                   <input
                     type="text"
                     value={editDescription}
@@ -434,16 +422,10 @@ export default function GeneralJournalPage() {
             </div>
 
             <div className="p-5 border-t border-slate-200/50 bg-slate-50/50 flex justify-end gap-3 rounded-b-3xl">
-              <button
-                onClick={() => setIsEditModalOpen(false)}
-                className="px-6 py-2.5 rounded-xl font-bold text-slate-600 hover:bg-slate-200"
-              >
+              <button onClick={() => setIsEditModalOpen(false)} className="px-6 py-2.5 rounded-xl font-bold text-slate-600 hover:bg-slate-200">
                 Batal
               </button>
-              <button
-                onClick={handleUpdateSave}
-                className="px-8 py-2.5 rounded-xl font-bold text-white bg-blue-600 hover:bg-blue-700 shadow-md flex items-center gap-2"
-              >
+              <button onClick={handleUpdateSave} className="px-8 py-2.5 rounded-xl font-bold text-white bg-blue-600 hover:bg-blue-700 shadow-md flex items-center gap-2">
                 <Save size={18} /> Perbarui Data
               </button>
             </div>
@@ -457,9 +439,7 @@ export default function GeneralJournalPage() {
             <h1 className="text-2xl font-bold text-slate-800 flex items-center gap-3">
               <FileText className="text-blue-600" /> Jurnal Manual
             </h1>
-            <p className="text-slate-500 text-sm mt-1">
-              Catat dan kelola transaksi penyesuaian di luar operasional kasir.
-            </p>
+            <p className="text-slate-500 text-sm mt-1">Catat dan kelola transaksi penyesuaian di luar operasional kasir.</p>
           </div>
           <div className="flex bg-slate-200/50 p-1 rounded-lg">
             <button
@@ -479,130 +459,176 @@ export default function GeneralJournalPage() {
 
         {/* TAB HISTORY */}
         {activeTab === "history" && (
-          <div className="space-y-6 animate-in fade-in">
-            <div className="glass-panel p-5 rounded-3xl border border-slate-200 shadow-sm flex flex-col sm:flex-row gap-4 items-end">
-              <div className="flex-1 w-full">
-                <label className="block text-xs font-bold text-slate-500 mb-2 uppercase">
-                  Dari Tanggal
-                </label>
+          <div className="space-y-4 animate-in fade-in">
+            {/* Filter Panel */}
+            <div className="glass-panel p-4 rounded-3xl border border-slate-200 shadow-sm space-y-3">
+              {/* Quick shortcuts */}
+              <div className="flex gap-2 flex-wrap">
+                <span className="text-xs font-bold text-slate-400 uppercase self-center">Cepat:</span>
+                {[
+                  { label: "Bulan Ini", type: "this_month" as const },
+                  { label: "Bulan Lalu", type: "last_month" as const },
+                  { label: "3 Bulan", type: "3_months" as const },
+                ].map((s) => (
+                  <button key={s.type} onClick={() => setQuickRange(s.type)}
+                    className="text-xs px-3 py-1.5 rounded-lg bg-blue-50 text-blue-700 font-bold hover:bg-blue-100 transition border border-blue-100">
+                    {s.label}
+                  </button>
+                ))}
+              </div>
+
+              <div className="flex flex-col sm:flex-row gap-3 items-end">
+                <div className="flex-1 w-full">
+                  <label className="block text-xs font-bold text-slate-500 mb-1.5 uppercase">Dari</label>
+                  <input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)}
+                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 font-bold outline-none" />
+                </div>
+                <div className="flex-1 w-full">
+                  <label className="block text-xs font-bold text-slate-500 mb-1.5 uppercase">Sampai</label>
+                  <input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)}
+                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 font-bold outline-none" />
+                </div>
+                <button onClick={fetchJournals}
+                  className="w-full sm:w-auto bg-slate-800 hover:bg-slate-900 text-white px-5 py-2 rounded-lg font-bold flex justify-center items-center gap-2">
+                  <Search size={16} /> Cari
+                </button>
+              </div>
+
+              {/* Inline search */}
+              <div className="relative">
+                <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
                 <input
-                  type="date"
-                  value={startDate}
-                  onChange={(e) => setStartDate(e.target.value)}
-                  className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 font-bold outline-none"
+                  type="text"
+                  placeholder="Filter cepat: deskripsi, kode akun, tanggal..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="w-full pl-8 pr-3 py-2 text-sm border border-slate-200 rounded-lg outline-none focus:border-blue-400 bg-white"
                 />
               </div>
-              <div className="flex-1 w-full">
-                <label className="block text-xs font-bold text-slate-500 mb-2 uppercase">
-                  Sampai Tanggal
-                </label>
-                <input
-                  type="date"
-                  value={endDate}
-                  onChange={(e) => setEndDate(e.target.value)}
-                  className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 font-bold outline-none"
-                />
+
+              <div className="text-xs text-slate-400 font-semibold">
+                Menampilkan <b className="text-slate-600">{filteredJournals.length}</b> dari <b className="text-slate-600">{journals.length}</b> jurnal
+                {totalPages > 1 && <span className="ml-2 text-slate-400">· Halaman {currentPage}/{totalPages}</span>}
               </div>
-              <button
-                onClick={fetchJournals}
-                className="w-full sm:w-auto bg-slate-800 hover:bg-slate-900 text-white px-6 py-2 rounded-lg font-bold flex justify-center items-center gap-2"
-              >
-                <Search size={18} /> Cari
-              </button>
             </div>
 
-            <div className="space-y-4">
+            {/* Journal list */}
+            <div className="space-y-2">
               {isLoading ? (
-                <div className="text-center py-10 text-slate-500">
-                  Memuat data jurnal...
-                </div>
-              ) : journals.length === 0 ? (
+                <div className="text-center py-10 text-slate-500">Memuat data jurnal...</div>
+              ) : filteredJournals.length === 0 ? (
                 <div className="text-center py-10 text-slate-400 glass-panel rounded-3xl border border-slate-200">
-                  Belum ada jurnal manual di periode ini.
+                  Belum ada jurnal di periode / filter ini.
                 </div>
               ) : (
-                journals.map((journal) => (
-                  <div
-                    key={journal.id}
-                    className="glass-panel rounded-3xl shadow-sm border border-slate-200 overflow-hidden group hover:border-blue-300 transition-all"
-                  >
-                    <div className="bg-slate-50/50 px-5 py-4 border-b border-slate-200/50 flex justify-between items-center">
-                      <div>
-                        <p className="font-bold text-slate-800">
-                          {journal.description}
-                        </p>
-                        <p className="text-xs font-semibold text-slate-500 mt-0.5">
-                          {journal.transaction_date}
-                        </p>
-                      </div>
-                      <div className="flex gap-2">
-                        <button
-                          onClick={() => openEditModal(journal)}
-                          className="bg-white border border-slate-200 text-blue-600 hover:bg-blue-50 px-3 py-1.5 rounded text-xs font-bold flex items-center gap-1 shadow-sm transition"
-                        >
-                          <Edit3 size={14} /> Edit
+                pagedJournals.map((journal) => {
+                  const totalD = journal.journal_lines.reduce((s: number, l: any) => s + Number(l.debit_amount || 0), 0);
+                  const isExpanded = expandedIds.has(journal.id);
+                  return (
+                    <div key={journal.id}
+                      className="glass-panel rounded-2xl shadow-sm border border-slate-200 overflow-hidden hover:border-blue-200 transition-all">
+                      {/* Header row - always visible */}
+                      <div className="px-4 py-3 flex justify-between items-center gap-3">
+                        <button onClick={() => toggleExpand(journal.id)} className="flex items-center gap-3 text-left flex-1 min-w-0">
+                          {isExpanded
+                            ? <ChevronDown size={16} className="text-blue-500 shrink-0" />
+                            : <ChevronRight size={16} className="text-slate-400 shrink-0" />}
+                          <div className="min-w-0">
+                            <p className="font-bold text-slate-800 text-sm truncate">{journal.description}</p>
+                            <p className="text-xs text-slate-400 mt-0.5">{journal.transaction_date}</p>
+                          </div>
                         </button>
-                        <button
-                          onClick={() => handleDelete(journal.id)}
-                          className="bg-white border border-slate-200 text-rose-500 hover:bg-rose-50 px-3 py-1.5 rounded text-xs font-bold flex items-center gap-1 shadow-sm transition"
-                        >
-                          <Trash2 size={14} /> Hapus
-                        </button>
+                        <div className="flex items-center gap-3 shrink-0">
+                          <span className="text-sm font-bold font-mono text-slate-700 hidden sm:block">
+                            Rp {totalD.toLocaleString("id-ID")}
+                          </span>
+                          <button onClick={() => openEditModal(journal)}
+                            className="bg-white border border-slate-200 text-blue-600 hover:bg-blue-50 px-2.5 py-1.5 rounded text-xs font-bold flex items-center gap-1 shadow-sm transition">
+                            <Edit3 size={13} /> Edit
+                          </button>
+                          <button onClick={() => handleDelete(journal.id)}
+                            className="bg-white border border-slate-200 text-rose-500 hover:bg-rose-50 px-2.5 py-1.5 rounded text-xs font-bold flex items-center gap-1 shadow-sm transition">
+                            <Trash2 size={13} /> Hapus
+                          </button>
+                        </div>
                       </div>
+
+                      {/* Collapsible detail */}
+                      {isExpanded && (
+                        <div className="px-4 pb-3 border-t border-slate-100">
+                          <table className="w-full text-sm text-left mt-2">
+                            <thead className="text-slate-400 text-xs border-b border-slate-100">
+                              <tr>
+                                <th className="pb-2 font-semibold">Kode Akun</th>
+                                <th className="pb-2 font-semibold text-right w-32">Debit</th>
+                                <th className="pb-2 font-semibold text-right w-32">Kredit</th>
+                              </tr>
+                            </thead>
+                            <tbody className="divide-y divide-slate-50">
+                              {journal.journal_lines.map((line: any, idx: number) => {
+                                const accName = accounts.find((a) => a.account_code === line.account_code)?.account_name || "";
+                                return (
+                                  <tr key={idx} className="hover:bg-slate-50">
+                                    <td className="py-2 text-slate-700">
+                                      <span className="font-mono bg-slate-100 px-1.5 py-0.5 rounded text-xs mr-2">{line.account_code}</span>
+                                      {accName}
+                                    </td>
+                                    <td className="py-2 text-right font-mono font-bold text-slate-800">
+                                      {Number(line.debit_amount) > 0 ? line.debit_amount.toLocaleString("id-ID") : "-"}
+                                    </td>
+                                    <td className="py-2 text-right font-mono font-bold text-rose-600">
+                                      {Number(line.credit_amount) > 0 ? line.credit_amount.toLocaleString("id-ID") : "-"}
+                                    </td>
+                                  </tr>
+                                );
+                              })}
+                            </tbody>
+                          </table>
+                        </div>
+                      )}
                     </div>
-                    <div className="p-4">
-                      <table className="w-full text-sm text-left">
-                        <thead className="text-slate-400 text-xs border-b border-slate-100">
-                          <tr>
-                            <th className="pb-2 font-semibold">Kode Akun</th>
-                            <th className="pb-2 font-semibold text-right w-32">
-                              Debit
-                            </th>
-                            <th className="pb-2 font-semibold text-right w-32">
-                              Kredit
-                            </th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-slate-50">
-                          {journal.journal_lines.map(
-                            (line: any, idx: number) => {
-                              const accName =
-                                accounts.find(
-                                  (a) => a.account_code === line.account_code,
-                                )?.account_name || "";
-                              return (
-                                <tr key={idx} className="hover:bg-slate-50">
-                                  <td className="py-2.5 text-slate-700">
-                                    <span className="font-mono bg-slate-100 px-1.5 py-0.5 rounded text-xs mr-2">
-                                      {line.account_code}
-                                    </span>
-                                    {accName}
-                                  </td>
-                                  <td className="py-2.5 text-right font-mono font-bold text-slate-800">
-                                    {Number(line.debit_amount) > 0
-                                      ? line.debit_amount.toLocaleString(
-                                          "id-ID",
-                                        )
-                                      : "-"}
-                                  </td>
-                                  <td className="py-2.5 text-right font-mono font-bold text-rose-600">
-                                    {Number(line.credit_amount) > 0
-                                      ? line.credit_amount.toLocaleString(
-                                          "id-ID",
-                                        )
-                                      : "-"}
-                                  </td>
-                                </tr>
-                              );
-                            },
-                          )}
-                        </tbody>
-                      </table>
-                    </div>
-                  </div>
-                ))
+                  );
+                })
               )}
             </div>
+
+            {/* Pagination controls */}
+            {totalPages > 1 && (
+              <div className="flex justify-center items-center gap-2 pt-2">
+                <button
+                  onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                  disabled={currentPage === 1}
+                  className="px-3 py-1.5 text-sm font-bold rounded-lg border border-slate-200 bg-white hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed"
+                >← Prev</button>
+                {Array.from({ length: totalPages }, (_, i) => i + 1)
+                  .filter(p => p === 1 || p === totalPages || Math.abs(p - currentPage) <= 1)
+                  .reduce<(number | string)[]>((acc, p, idx, arr) => {
+                    if (idx > 0 && (p as number) - (arr[idx - 1] as number) > 1) acc.push('...');
+                    acc.push(p);
+                    return acc;
+                  }, [])
+                  .map((p, idx) =>
+                    p === '...' ? (
+                      <span key={`dots-${idx}`} className="px-2 text-slate-400">…</span>
+                    ) : (
+                      <button key={p}
+                        onClick={() => setCurrentPage(p as number)}
+                        className={`px-3 py-1.5 text-sm font-bold rounded-lg border ${
+                          currentPage === p
+                            ? 'bg-blue-600 text-white border-blue-600'
+                            : 'border-slate-200 bg-white hover:bg-slate-50 text-slate-700'
+                        }`}
+                      >{p}</button>
+                    )
+                  )
+                }
+                <button
+                  onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+                  disabled={currentPage === totalPages}
+                  className="px-3 py-1.5 text-sm font-bold rounded-lg border border-slate-200 bg-white hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed"
+                >Next →</button>
+              </div>
+            )}
           </div>
         )}
 
@@ -611,9 +637,7 @@ export default function GeneralJournalPage() {
           <div className="glass-panel p-5 md:p-8 rounded-3xl shadow-sm border border-slate-200 animate-in fade-in space-y-6">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               <div>
-                <label className="block text-xs font-bold text-slate-500 mb-2 uppercase">
-                  Tanggal Jurnal
-                </label>
+                <label className="block text-xs font-bold text-slate-500 mb-2 uppercase">Tanggal Jurnal</label>
                 <input
                   type="date"
                   value={date}
@@ -622,9 +646,7 @@ export default function GeneralJournalPage() {
                 />
               </div>
               <div className="md:col-span-2">
-                <label className="block text-xs font-bold text-slate-500 mb-2 uppercase">
-                  Keterangan / Deskripsi
-                </label>
+                <label className="block text-xs font-bold text-slate-500 mb-2 uppercase">Keterangan / Deskripsi</label>
                 <input
                   type="text"
                   placeholder="Misal: Penyesuaian penyusutan aset bulan Januari"
@@ -636,9 +658,7 @@ export default function GeneralJournalPage() {
             </div>
 
             <div className="pt-4">
-              <h3 className="font-bold text-slate-700 mb-4 border-b border-slate-100 pb-2">
-                Rincian Transaksi
-              </h3>
+              <h3 className="font-bold text-slate-700 mb-4 border-b border-slate-100 pb-2">Rincian Transaksi</h3>
               {renderLinesEditor(lines, false)}
             </div>
 

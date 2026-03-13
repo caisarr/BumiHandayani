@@ -33,9 +33,9 @@ nama_penipuan = [
 
 def generate_monthly_journals(pdf_path):
     monthly_data = defaultdict(list)
+    seen_keys = set()  # Untuk mencegah duplikat transaksi
     print(f"Mulai membaca {pdf_path}...")
     
-    # Buka file PDF mutasi
     with pdfplumber.open(pdf_path) as pdf:
         total_pages = len(pdf.pages)
         print(f"Total halaman: {total_pages}")
@@ -53,110 +53,128 @@ def generate_monthly_journals(pdf_path):
                 date_match = re.search(r'(\d{2})/(\d{2})/(\d{4})', block)
                 amount_match = re.search(r'IDR\s+([0-9,]+\.\d{2})', block)
                 
-                if date_match and amount_match:
-                    day, month, year = date_match.groups()
-                    formatted_date = f"{year}-{month}-{day}"
-                    amount = int(float(amount_match.group(1).replace(',', '')))
-                    
-                    # Mendeteksi uang Masuk (Credit) atau Keluar (Debit) dari mutasi bank
-                    is_credit = "Credit Account No" in block
-                    
-                    # Mengekstrak baris Deskripsi Transaksi
-                    desc_lines = block.split('\n')
-                    description = "Transaksi Bank"
-                    for i, line in enumerate(desc_lines):
-                        if "Transaction Description" in line:
-                            description = line.replace("Transaction Description", "").strip()
-                            # Gabungkan dengan baris di bawahnya jika deskripsi terpotong menjadi 2 baris
-                            if i+1 < len(desc_lines) and "Reference No" not in desc_lines[i+1]:
-                                description += " " + desc_lines[i+1].strip()
-                            break
-                    
-                    desc_upper = description.upper()
-                    
-                    # ==========================================
-                    # LOGIKA PENENTUAN AKUN SESUAI ATURAN
-                    # ==========================================
-                    
-                    if is_credit: 
-                        # JIKA UANG MASUK (Penerimaan)
-                        debit_acc = "1-1102" # Nilai default: Kas-Semarang
-                        
-                        # Cek Setor Tunai / ATM -> Modal
-                        keyword_modal = ["SETOR TUNAI", "SETOR ATM", "CASH DEPOSIT", "CDM", "SETORAN TUNAI"]
-                        if any(k in desc_upper for k in keyword_modal):
-                            credit_acc = "3-1100" # Akun Modal
-                        else:
-                            # Cek apakah transfer berasal dari salah satu cabang Koperasi
-                            for keyword, acc_code in koperasi_mapping.items():
-                                if keyword in desc_upper:
-                                    debit_acc = acc_code
-                                    break
-                            credit_acc = "" # Dikosongkan untuk diisi akun Pendapatan/Lawan nanti
-                    
-                    else: 
-                        # JIKA UANG KELUAR (Pengeluaran)
-                        credit_acc = "1-1102" # Nilai default sumber dana: Kas-Semarang
-                        
-                        # Keyword cicilan/angsuran mobil (pengecualian, bukan pembelian)
-                        keyword_cicilan_mobil = ["CICILAN", "ANGSURAN", "MOBIL", "LEASING", "FIF", "ACC ", " OTO ", "KREDITPLUS", "BAF "]
-                        is_cicilan_mobil = any(k in desc_upper for k in keyword_cicilan_mobil)
-                        
-                        # Keyword pembayaran/pembelian umum
-                        keyword_pembelian = ["PEMBAYARAN", "PEMBELIAN", "PAYMENT", "PAY ", "BAYAR", "BELI", "PURCHASE"]
-                        is_pembayaran = any(k in desc_upper for k in keyword_pembelian)
-                        
-                        # Aturan 1: Cek nama terkait kerugian penipuan (prioritas tertinggi)
-                        if any(nama in desc_upper for nama in nama_penipuan):
-                            debit_acc = "6-3100" # Akun Kerugian Akibat Penipuan
-                        
-                        # Aturan 2: Cek nama penerima Produksi Susu
-                        elif any(nama in desc_upper for nama in nama_produksi_susu):
-                            debit_acc = "5-1200" # Akun Pembelian Produksi Susu
-                        
-                        # Aturan 2: Cek nama driver/staff Transportasi Operasional
-                        elif any(nama in desc_upper for nama in nama_transportasi):
-                            debit_acc = "6-2500" # Akun Beban Transportasi - Operasional
-                            
-                        # Aturan 2: Cek keyword "talangan"
-                        elif "TALAN" in desc_upper or "TALANGAN" in desc_upper:
-                            debit_acc = "5-1100" # Akun Pembelian
-                        
-                        # Aturan 3: Pembayaran/pembelian BUKAN cicilan mobil -> Akun Pembelian
-                        elif is_pembayaran and not is_cicilan_mobil:
-                            debit_acc = "5-1100" # Akun Pembelian
-                        
-                        # Aturan 4: Sewa Mobil -> Beban Sewa Mobil
-                        elif "SEWA MOBIL" in desc_upper or "RENTAL MOBIL" in desc_upper:
-                            debit_acc = "6-1700" # Akun Beban Sewa Mobil
-                        
-                        # Aturan 5: Angsuran/Cicilan Mobil -> Beban Angsuran Mobil
-                        elif "ANGSURAN MOBIL" in desc_upper or "CICILAN MOBIL" in desc_upper:
-                            debit_acc = "6-2700" # Akun Beban Angsuran Mobil
-                        
-                        # Aturan 6: Toll -> Beban Transportasi Toll
-                        elif "TOLL" in desc_upper or "TOL " in desc_upper or "E-TOLL" in desc_upper:
-                            debit_acc = "6-2300" # Akun Beban Transportasi Toll
-                        
-                        # Aturan 6: Nominal 2.500 atau 6.500 -> Beban Administrasi Bank
-                        elif amount in (2500, 6500):
-                            debit_acc = "9-1100" # Akun Beban Administrasi
-                            
-                        # Default jika tidak ada yang cocok
-                        else:
-                            debit_acc = "" # Dikosongkan untuk diisi akun Beban/Lawan nanti
-                    
-                    # Kelompokkan data ke dalam batch bulan bersangkutan (YYYY-MM)
-                    month_key = f"{year}-{month}"
-                    monthly_data[month_key].append({
-                        "transaction_date": formatted_date,
-                        "description": description.strip(), # Tidak dibatasi panjangnya
-                        "debit_account_code": debit_acc,
-                        "credit_account_code": credit_acc,
-                        "amount": amount
-                    })
+                if not (date_match and amount_match):
+                    continue
 
-    # Menyimpan data yang sudah dikelompokkan menjadi file JSON terpisah per bulan
+                day, month, year = date_match.groups()
+                formatted_date = f"{year}-{month}-{day}"
+                amount = int(float(amount_match.group(1).replace(',', '')))
+                
+                # Mendeteksi uang Masuk (Credit) atau Keluar (Debit) dari mutasi bank
+                is_credit = "Credit Account No" in block
+                
+                # Mengekstrak baris Deskripsi Transaksi
+                desc_lines = block.split('\n')
+                description = "Transaksi Bank"
+                ref_no = None
+                for i, line in enumerate(desc_lines):
+                    if "Reference No" in line:
+                        ref_no = line.replace("Reference No", "").strip()
+                    if "Transaction Description" in line:
+                        description = line.replace("Transaction Description", "").strip()
+                        # Gabungkan dengan baris di bawahnya jika deskripsi terpotong
+                        if i+1 < len(desc_lines) and "Reference No" not in desc_lines[i+1]:
+                            description += " " + desc_lines[i+1].strip()
+                        break
+                
+                desc_upper = description.upper()
+                
+                # ==========================================
+                # CEK DUPLIKAT: skip jika kombinasi sudah pernah ada
+                # Kunci unik: Reference No (jika ada) ATAU (tanggal + nominal + 40 karakter pertama deskripsi + arah transaksi)
+                # ==========================================
+                dup_key = ref_no if ref_no else (formatted_date, amount, desc_upper[:40], is_credit)
+                if dup_key in seen_keys:
+                    continue  # Lewati transaksi duplikat
+                seen_keys.add(dup_key)
+                
+                # ==========================================
+                # LOGIKA PENENTUAN AKUN SESUAI ATURAN
+                # ==========================================
+                
+                if is_credit: 
+                    # JIKA UANG MASUK (Penerimaan)
+                    debit_acc = "1-1102"  # SELALU Kas-Semarang untuk uang masuk
+                    
+                    # Cek Setor Tunai / ATM -> Modal
+                    keyword_modal = ["SETOR TUNAI", "SETOR ATM", "CASH DEPOSIT", "CDM", "SETORAN TUNAI"]
+                    if any(k in desc_upper for k in keyword_modal):
+                        credit_acc = "3-1100"  # Akun Modal
+                    else:
+                        # Cek remark: apakah ada nama koperasi? -> kode akun koperasi jadi KREDIT
+                        credit_acc = "4-1100"  # Default: Pendapatan Umum
+                        for keyword, acc_code in koperasi_mapping.items():
+                            if keyword in desc_upper:
+                                credit_acc = acc_code  # Akun koperasi terkait jadi KREDIT
+                                break
+                
+                else: 
+                    # JIKA UANG KELUAR (Pengeluaran)
+                    credit_acc = "1-1102"  # Nilai default sumber dana: Kas-Semarang
+                    
+                    # Keyword cicilan/angsuran mobil (pengecualian, bukan pembelian umum)
+                    keyword_cicilan_mobil = ["CICILAN", "ANGSURAN", "MOBIL", "LEASING", "FIF", "ACC ", " OTO ", "KREDITPLUS", "BAF "]
+                    is_cicilan_mobil = any(k in desc_upper for k in keyword_cicilan_mobil)
+                    
+                    # Keyword pembayaran/pembelian umum
+                    keyword_pembelian = ["PEMBAYARAN", "PEMBELIAN", "PAYMENT", "PAY ", "BAYAR", "BELI", "PURCHASE"]
+                    is_pembayaran = any(k in desc_upper for k in keyword_pembelian)
+                    
+                    # Aturan 1: Kerugian Penipuan (prioritas tertinggi)
+                    if any(nama in desc_upper for nama in nama_penipuan):
+                        debit_acc = "6-3100"
+                    
+                    # Aturan 2: Pembelian Produksi Susu
+                    elif any(nama in desc_upper for nama in nama_produksi_susu):
+                        debit_acc = "5-1200"
+                    
+                    # Aturan 3: Beban Transportasi Operasional (nama driver)
+                    elif any(nama in desc_upper for nama in nama_transportasi):
+                        debit_acc = "6-2500"
+                    
+                    # Aturan 4: Beban Gaji
+                    elif "GAJI" in desc_upper or "SALARY" in desc_upper:
+                        debit_acc = "6-1500"
+                    
+                    # Aturan 5: Talangan/Pembelian
+                    elif "TALAN" in desc_upper or "TALANGAN" in desc_upper:
+                        debit_acc = "5-1100"
+                    
+                    # Aturan 6: Beban Sewa Mobil
+                    elif "SEWA MOBIL" in desc_upper or "RENTAL MOBIL" in desc_upper:
+                        debit_acc = "6-1700"
+                    
+                    # Aturan 7: Beban Angsuran Mobil
+                    elif "ANGSURAN MOBIL" in desc_upper or "CICILAN MOBIL" in desc_upper:
+                        debit_acc = "6-2700"
+                    
+                    # Aturan 8: Beban Transportasi Toll
+                    elif "TOLL" in desc_upper or "TOL " in desc_upper or "E-TOLL" in desc_upper:
+                        debit_acc = "6-2300"
+                    
+                    # Aturan 9: Nominal 1, 2500, 3000, 6200 -> Beban Administrasi Bank
+                    elif amount in (1, 2500, 3000, 6200):
+                        debit_acc = "9-1100"
+                    
+                    # Aturan 10: Pembayaran/pembelian umum BUKAN cicilan mobil
+                    elif is_pembayaran and not is_cicilan_mobil:
+                        debit_acc = "5-1100"
+                    
+                    # Default: kosong untuk diisi manual atau AI
+                    else:
+                        debit_acc = ""
+                
+                # Kelompokkan ke bulan bersangkutan (YYYY-MM)
+                month_key = f"{year}-{month}"
+                monthly_data[month_key].append({
+                    "transaction_date": formatted_date,
+                    "description": description.strip(),
+                    "debit_account_code": debit_acc,
+                    "credit_account_code": credit_acc,
+                    "amount": amount
+                })
+
+    # Simpan ke file JSON per bulan
     print("\nMenyimpan hasil ekstraksi...")
     for month, transactions in monthly_data.items():
         filename = f"jurnal_mutasi_{month}.json"
