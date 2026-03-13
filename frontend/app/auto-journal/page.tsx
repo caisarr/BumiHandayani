@@ -12,6 +12,7 @@ import {
   CheckCircle2,
   XCircle,
   ClipboardCheck,
+  Search,
 } from "lucide-react";
 import { api } from "@/lib/axios";
 import { toast } from "sonner";
@@ -45,6 +46,7 @@ export default function AutoJournalPage() {
   const [parsedData, setParsedData] = useState<AIJournalRow[]>([]);
   const [rawText, setRawText] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
+  const [searchQuery, setSearchQuery] = useState("");
   const ITEMS_PER_PAGE = 50;
 
   useEffect(() => {
@@ -194,8 +196,17 @@ export default function AutoJournalPage() {
   const emptyCreditCount = parsedData.filter((row) => !row.credit_account_code).length;
   const incompleteCount = parsedData.filter((row) => !row.debit_account_code || !row.credit_account_code).length;
   const okCount = parsedData.length - incompleteCount - duplicateCount;
-  const totalPages = Math.ceil(parsedData.length / ITEMS_PER_PAGE);
-  const paginatedData = parsedData.slice((currentPage - 1) * ITEMS_PER_PAGE, currentPage * ITEMS_PER_PAGE);
+
+  // Filter pencarian
+  const filteredData = searchQuery.trim()
+    ? parsedData.filter((row) =>
+        [row.description, row.debit_account_code, row.credit_account_code, row.transaction_date, String(row.amount)]
+          .join(" ").toLowerCase().includes(searchQuery.toLowerCase())
+      )
+    : parsedData;
+
+  const totalPages = Math.ceil(filteredData.length / ITEMS_PER_PAGE);
+  const paginatedData = filteredData.slice((currentPage - 1) * ITEMS_PER_PAGE, currentPage * ITEMS_PER_PAGE);
 
   return (
     <div className="min-h-screen bg-transparent p-4 md:p-8 pb-32">
@@ -397,14 +408,24 @@ export default function AutoJournalPage() {
             </div>
 
             <div className="overflow-x-auto touch-scroll custom-scrollbar">
-              <div className="bg-slate-50/50 px-4 py-2 border-b border-slate-100 flex items-center justify-between">
-                <span className="text-xs text-slate-500">
-                  Menampilkan <b>{(currentPage-1)*ITEMS_PER_PAGE+1}–{Math.min(currentPage*ITEMS_PER_PAGE, parsedData.length)}</b> dari <b>{parsedData.length}</b> transaksi
+              <div className="bg-slate-50/50 px-4 py-2 border-b border-slate-100 flex items-center justify-between gap-3 flex-wrap">
+                <div className="relative flex-1 min-w-[200px]">
+                  <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                  <input
+                    type="text"
+                    placeholder="Cari deskripsi, akun, tanggal..."
+                    value={searchQuery}
+                    onChange={(e) => { setSearchQuery(e.target.value); setCurrentPage(1); }}
+                    className="w-full pl-8 pr-3 py-1.5 text-xs border border-slate-200 rounded-lg outline-none focus:border-purple-400 bg-white"
+                  />
+                </div>
+                <span className="text-xs text-slate-500 whitespace-nowrap">
+                  {searchQuery ? <><b>{filteredData.length}</b> hasil dari </> : <>Menampilkan <b>{(currentPage-1)*ITEMS_PER_PAGE+1}–{Math.min(currentPage*ITEMS_PER_PAGE, filteredData.length)}</b> dari </> }<b>{parsedData.length}</b> transaksi
                 </span>
                 <div className="flex gap-1">
                   <button onClick={() => setCurrentPage(p => Math.max(1, p-1))} disabled={currentPage === 1} className="px-3 py-1 text-xs rounded-lg border border-slate-200 disabled:opacity-40 hover:bg-slate-100 transition font-bold">&larr; Prev</button>
-                  <span className="px-3 py-1 text-xs font-bold text-slate-600">{currentPage}/{totalPages}</span>
-                  <button onClick={() => setCurrentPage(p => Math.min(totalPages, p+1))} disabled={currentPage === totalPages} className="px-3 py-1 text-xs rounded-lg border border-slate-200 disabled:opacity-40 hover:bg-slate-100 transition font-bold">Next &rarr;</button>
+                  <span className="px-3 py-1 text-xs font-bold text-slate-600">{currentPage}/{totalPages || 1}</span>
+                  <button onClick={() => setCurrentPage(p => Math.min(totalPages, p+1))} disabled={currentPage === totalPages || totalPages === 0} className="px-3 py-1 text-xs rounded-lg border border-slate-200 disabled:opacity-40 hover:bg-slate-100 transition font-bold">Next &rarr;</button>
                 </div>
               </div>
               <table className="w-full text-sm text-left whitespace-nowrap">

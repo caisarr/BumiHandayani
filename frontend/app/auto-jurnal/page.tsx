@@ -11,6 +11,7 @@ import {
   AlertTriangle,
   CheckCircle2,
   ClipboardCheck,
+  Search,
 } from "lucide-react";
 import { api } from "@/lib/axios";
 import { toast } from "sonner";
@@ -43,6 +44,9 @@ export default function AutoJournalPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [parsedData, setParsedData] = useState<AIJournalRow[]>([]);
   const [rawText, setRawText] = useState("");
+  const [currentPage, setCurrentPage] = useState(1);
+  const [searchQuery, setSearchQuery] = useState("");
+  const ITEMS_PER_PAGE = 50;
 
   useEffect(() => {
     fetchAccounts();
@@ -105,6 +109,7 @@ export default function AutoJournalPage() {
 
       if (res.data && res.data.data) {
         setParsedData(res.data.data);
+        setCurrentPage(1); // Reset ke halaman pertama
         toast.success("Berhasil! Silakan periksa hasil bacaan AI.", {
           id: toastId,
         });
@@ -190,6 +195,17 @@ export default function AutoJournalPage() {
   const emptyCreditCount = parsedData.filter((row) => !row.credit_account_code).length;
   const incompleteCount = parsedData.filter((row) => !row.debit_account_code || !row.credit_account_code).length;
   const okCount = parsedData.length - incompleteCount - duplicateCount;
+
+  // Filter pencarian
+  const filteredData = searchQuery.trim()
+    ? parsedData.filter((row) =>
+        [row.description, row.debit_account_code, row.credit_account_code, row.transaction_date, String(row.amount)]
+          .join(" ").toLowerCase().includes(searchQuery.toLowerCase())
+      )
+    : parsedData;
+
+  const totalPages = Math.ceil(filteredData.length / ITEMS_PER_PAGE);
+  const paginatedData = filteredData.slice((currentPage - 1) * ITEMS_PER_PAGE, currentPage * ITEMS_PER_PAGE);
 
   return (
     <div className="min-h-screen bg-slate-50 p-4 md:p-8 pb-32">
@@ -391,6 +407,26 @@ export default function AutoJournalPage() {
             </div>
 
             <div className="overflow-x-auto touch-scroll custom-scrollbar">
+              <div className="bg-slate-50/50 px-4 py-2 border-b border-slate-100 flex items-center justify-between gap-3 flex-wrap">
+                <div className="relative flex-1 min-w-[200px]">
+                  <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                  <input
+                    type="text"
+                    placeholder="Cari deskripsi, akun, tanggal..."
+                    value={searchQuery}
+                    onChange={(e) => { setSearchQuery(e.target.value); setCurrentPage(1); }}
+                    className="w-full pl-8 pr-3 py-1.5 text-xs border border-slate-200 rounded-lg outline-none focus:border-purple-400 bg-white"
+                  />
+                </div>
+                <span className="text-xs text-slate-500 whitespace-nowrap">
+                  {searchQuery ? <><b>{filteredData.length}</b> hasil dari </> : <>Menampilkan <b>{(currentPage-1)*ITEMS_PER_PAGE+1}–{Math.min(currentPage*ITEMS_PER_PAGE, filteredData.length)}</b> dari </> }<b>{parsedData.length}</b> transaksi
+                </span>
+                <div className="flex gap-1">
+                  <button onClick={() => setCurrentPage(p => Math.max(1, p-1))} disabled={currentPage === 1} className="px-3 py-1 text-xs rounded-lg border border-slate-200 disabled:opacity-40 hover:bg-slate-100 transition font-bold">&larr; Prev</button>
+                  <span className="px-3 py-1 text-xs font-bold text-slate-600">{currentPage}/{totalPages || 1}</span>
+                  <button onClick={() => setCurrentPage(p => Math.min(totalPages, p+1))} disabled={currentPage === totalPages || totalPages === 0} className="px-3 py-1 text-xs rounded-lg border border-slate-200 disabled:opacity-40 hover:bg-slate-100 transition font-bold">Next &rarr;</button>
+                </div>
+              </div>
               <table className="w-full text-sm text-left whitespace-nowrap">
                 <thead className="bg-slate-50 text-xs text-slate-500 border-b border-slate-100">
                   <tr>
@@ -403,9 +439,11 @@ export default function AutoJournalPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {parsedData.map((row, idx) => (
+                  {paginatedData.map((row, idx) => {
+                    const globalIdx = (currentPage - 1) * ITEMS_PER_PAGE + idx;
+                    return (
                     <tr
-                      key={idx}
+                      key={globalIdx}
                       className={`border-b align-top transition-colors ${
                         row.is_duplicate
                           ? "bg-orange-50/60 border-orange-100 hover:bg-orange-50"
@@ -417,7 +455,7 @@ export default function AutoJournalPage() {
                           type="date"
                           value={row.transaction_date}
                           onChange={(e) =>
-                            updateRow(idx, "transaction_date", e.target.value)
+                            updateRow(globalIdx, "transaction_date", e.target.value)
                           }
                           className={`w-full px-2 py-1.5 border rounded outline-none ${row.is_duplicate ? "border-orange-200 focus:border-orange-400 bg-white" : "border-slate-200 focus:border-purple-400"}`}
                         />
@@ -428,7 +466,7 @@ export default function AutoJournalPage() {
                           rows={2}
                           value={row.description}
                           onChange={(e) =>
-                            updateRow(idx, "description", e.target.value)
+                            updateRow(globalIdx, "description", e.target.value)
                           }
                           className={`w-full px-3 py-2 border rounded outline-none resize-y min-h-[44px] text-sm leading-relaxed whitespace-normal ${row.is_duplicate ? "border-orange-200 focus:border-orange-400 bg-white" : "border-slate-200 focus:border-purple-400"}`}
                           placeholder="Ketik keterangan jurnal..."
@@ -452,7 +490,7 @@ export default function AutoJournalPage() {
                         <select
                           value={row.debit_account_code}
                           onChange={(e) =>
-                            updateRow(idx, "debit_account_code", e.target.value)
+                            updateRow(globalIdx, "debit_account_code", e.target.value)
                           }
                           className={`w-full px-2 py-2 border rounded outline-none font-medium ${row.is_duplicate ? "border-orange-200 focus:border-orange-400 bg-white" : "border-slate-200 focus:border-purple-400"} ${row.debit_account_code.startsWith("1") ? "text-emerald-700 bg-emerald-50/50" : ""}`}
                         >
@@ -469,7 +507,7 @@ export default function AutoJournalPage() {
                           value={row.credit_account_code}
                           onChange={(e) =>
                             updateRow(
-                              idx,
+                              globalIdx,
                               "credit_account_code",
                               e.target.value,
                             )
@@ -488,14 +526,14 @@ export default function AutoJournalPage() {
                         <CurrencyInput
                           value={row.amount}
                           onValueChange={(vals: any) =>
-                            updateRow(idx, "amount", vals.floatValue || 0)
+                            updateRow(globalIdx, "amount", vals.floatValue || 0)
                           }
                           className={`w-full px-2 py-2 border rounded outline-none text-right font-bold text-slate-700 ${row.is_duplicate ? "border-orange-200 focus:border-orange-400 bg-white" : "border-slate-200 focus:border-purple-400"}`}
                         />
                       </td>
                       <td className="p-2 text-center pt-4">
                         <button
-                          onClick={() => removeRow(idx)}
+                          onClick={() => removeRow(globalIdx)}
                           className={`p-2 rounded-lg transition ${row.is_duplicate ? "text-orange-500 hover:bg-orange-100" : "text-slate-400 hover:text-red-500 hover:bg-red-50"}`}
                           title="Hapus Baris"
                         >
@@ -503,7 +541,8 @@ export default function AutoJournalPage() {
                         </button>
                       </td>
                     </tr>
-                  ))}
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
