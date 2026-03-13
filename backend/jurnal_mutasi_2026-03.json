@@ -1,0 +1,3397 @@
+[
+  {
+    "transaction_date": "2026-03-01",
+    "description": "20260301BMRIIDJA010O9933028267 CENAIDJA /NJOTO WIDJOJO SEPUTRO Payment tepung terig99102",
+    "debit_account_code": "5-1100",
+    "credit_account_code": "1-1102",
+    "amount": 1355000
+  },
+  {
+    "transaction_date": "2026-03-01",
+    "description": "20260301BMRIIDJA010O9933028267 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-01",
+    "description": "Pemindahan dana MCM InhouseTrf DARI KOPERASI KONSUMEN BAHARI BERDIKARI Transfer Fee",
+    "debit_account_code": "1-1101",
+    "credit_account_code": "",
+    "amount": 144600000
+  },
+  {
+    "transaction_date": "2026-03-01",
+    "description": "Payment susu ultrami MCM InhouseTrf KE BONDAN PRASETIO Transfer Fee 20260301104380281299102",
+    "debit_account_code": "5-1100",
+    "credit_account_code": "1-1102",
+    "amount": 600000
+  },
+  {
+    "transaction_date": "2026-03-01",
+    "description": "Payment toko setia MCM InhouseTrf KE IWAN SETIADI Transfer Fee 20260301105380943599102",
+    "debit_account_code": "5-1100",
+    "credit_account_code": "1-1102",
+    "amount": 2235300
+  },
+  {
+    "transaction_date": "2026-03-01",
+    "description": "20260301BMRIIDJA010O9933053822 BRINIDJA/NIKA PRASETYA PAYMANT SUMBER REJEK99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 327800
+  },
+  {
+    "transaction_date": "2026-03-01",
+    "description": "Transaksi Bank",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-01",
+    "description": "20260301BMRIIDJA010O9933056746 BRINIDJA /JUMAWAN uang jalan dan bensi99102",
+    "debit_account_code": "6-2500",
+    "credit_account_code": "1-1102",
+    "amount": 358000
+  },
+  {
+    "transaction_date": "2026-03-01",
+    "description": "20260301BMRIIDJA010O9933056746 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-01",
+    "description": "20260301BMRIIDJA010O9933057489 BRINIDJA/NIKA PRASETYA payment sumber rejek99102",
+    "debit_account_code": "5-1100",
+    "credit_account_code": "1-1102",
+    "amount": 206100
+  },
+  {
+    "transaction_date": "2026-03-01",
+    "description": "20260301BMRIIDJA010O9933057489 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-01",
+    "description": "20260301BMRIIDJA010O9933058873 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-01",
+    "description": "20260301BMRIIDJA010O9933059589 CENAIDJA/ANNA ROSANA payment susu99102",
+    "debit_account_code": "5-1100",
+    "credit_account_code": "1-1102",
+    "amount": 2550000
+  },
+  {
+    "transaction_date": "2026-03-01",
+    "description": "20260301BMRIIDJA010O9933059589 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-01",
+    "description": "DARI KOPERASI KONSUMEN BERSATU MAKMUR SE Transfer ATM S1RK1CFN /6770788183/ATM-",
+    "debit_account_code": "1-1106",
+    "credit_account_code": "",
+    "amount": 50000000
+  },
+  {
+    "transaction_date": "2026-03-01",
+    "description": "DARI KOPERASI KONSUMEN BERSATU MAKMUR SE Transfer ATM S1RK1CFN /6770788185/ATM-",
+    "debit_account_code": "1-1106",
+    "credit_account_code": "",
+    "amount": 13200000
+  },
+  {
+    "transaction_date": "2026-03-01",
+    "description": "DARI KOPERASI KONSUMEN BHAKTI SENTOSA MA Transfer ATM S1RK1CFN /6770788188/ATM-",
+    "debit_account_code": "1-1104",
+    "credit_account_code": "",
+    "amount": 50000000
+  },
+  {
+    "transaction_date": "2026-03-01",
+    "description": "DARI KOPERASI KONSUMEN BHAKTI SENTOSA MA Transfer ATM S1RK1CFN /6770788192/ATM-",
+    "debit_account_code": "1-1104",
+    "credit_account_code": "",
+    "amount": 25000000
+  },
+  {
+    "transaction_date": "2026-03-01",
+    "description": "20260301BMRIIDJA010O9933061933 SSPIIDJA",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 400000
+  },
+  {
+    "transaction_date": "2026-03-01",
+    "description": "20260301BMRIIDJA010O9933061933 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-01",
+    "description": "20260301BMRIIDJA010O9933061937 CENAIDJA/JOVIE AGUNG PURNAMA Uang bensin 300k + u99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 350000
+  },
+  {
+    "transaction_date": "2026-03-01",
+    "description": "20260301BMRIIDJA010O9933061937 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-01",
+    "description": "20260301BMRIIDJA010O9933061942 CENAIDJA /RISDIANTO Uang bensin 300k + u99102",
+    "debit_account_code": "6-2500",
+    "credit_account_code": "1-1102",
+    "amount": 400000
+  },
+  {
+    "transaction_date": "2026-03-01",
+    "description": "Gaji Februari 2026 MCM InhouseTrf KE NUR ARIFIYAH NINGRUM Transfer Fee 20260301123285012099102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 8040000
+  },
+  {
+    "transaction_date": "2026-03-01",
+    "description": "20260301BMRIIDJA010O9933068336 BRINIDJA /JUMAWAN Gaji Februari 202699102",
+    "debit_account_code": "6-2500",
+    "credit_account_code": "1-1102",
+    "amount": 3070000
+  },
+  {
+    "transaction_date": "2026-03-01",
+    "description": "20260301BMRIIDJA010O9933068336 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-01",
+    "description": "20260301BMRIIDJA010O9933068338 CENAIDJA /RISDIANTO Gaji Februari 202699102",
+    "debit_account_code": "6-2500",
+    "credit_account_code": "1-1102",
+    "amount": 3070000
+  },
+  {
+    "transaction_date": "2026-03-01",
+    "description": "Gaji Februari 2026 MCM InhouseTrf KE NAFIDHA ANIS MAILI Transfer Fee 20260301123885222999102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 3540000
+  },
+  {
+    "transaction_date": "2026-03-01",
+    "description": "20260301BMRIIDJA010O9933068338 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-01",
+    "description": "Transaksi Bank",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 5540000
+  },
+  {
+    "transaction_date": "2026-03-01",
+    "description": "20260301BMRIIDJA010O9933068340 BRINIDJA/CAISAR MALDINI ANWAR Gaji Februari 202699102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 3510000
+  },
+  {
+    "transaction_date": "2026-03-01",
+    "description": "20260301BMRIIDJA010O9933068340 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-01",
+    "description": "20260301BMRIIDJA010O9933068342 BRINIDJA /SUMARMAN Gaji Februari 202699102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2070000
+  },
+  {
+    "transaction_date": "2026-03-01",
+    "description": "20260301BMRIIDJA010O9933068342 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-01",
+    "description": "20260301BMRIIDJA010O9933068345 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-01",
+    "description": "20260301BMRIIDJA010O9933068349 BRINIDJA /IKHWAN ANGGORO Gaji Februari 202699102",
+    "debit_account_code": "6-2500",
+    "credit_account_code": "1-1102",
+    "amount": 1980000
+  },
+  {
+    "transaction_date": "2026-03-01",
+    "description": "20260301BMRIIDJA010O9933068349 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-01",
+    "description": "20260301BMRIIDJA010O9933069101 SSPIIDJA /SUNGKAR SURYO SAPUTRO Gaji Februari 202699102",
+    "debit_account_code": "6-2500",
+    "credit_account_code": "1-1102",
+    "amount": 2400000
+  },
+  {
+    "transaction_date": "2026-03-01",
+    "description": "20260301BMRIIDJA010O9933069101 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-01",
+    "description": "20260301BMRIIDJA010O9933069103 CENAIDJA/JOVIE AGUNG PURNAMA Gaji Februari 202699102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 780000
+  },
+  {
+    "transaction_date": "2026-03-01",
+    "description": "Transaksi Bank",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-01",
+    "description": "20260301BMRIIDJA010O9933069106 BRINIDJA /SUMARMAN Gaji Februari 202699102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 3070000
+  },
+  {
+    "transaction_date": "2026-03-01",
+    "description": "20260301BMRIIDJA010O9933069106 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-01",
+    "description": "Pindah Dana Jepara K MCM InhouseTrf DARI KOPERASI KONSUMEN BAHARI BERDIKARI Transfer Fee",
+    "debit_account_code": "1-1101",
+    "credit_account_code": "",
+    "amount": 131500000
+  },
+  {
+    "transaction_date": "2026-03-01",
+    "description": "20260301BMRIIDJA010O9933070431 BNINIDJA/TEGUH IRAWAN Insentif mitra dapur99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 72000000
+  },
+  {
+    "transaction_date": "2026-03-01",
+    "description": "20260301BMRIIDJA010O9933071319 BRINIDJA /AUREOLA BEATRIZ KAWI Reimburse dana talan99102",
+    "debit_account_code": "5-1100",
+    "credit_account_code": "1-1102",
+    "amount": 13626250
+  },
+  {
+    "transaction_date": "2026-03-01",
+    "description": "20260301BMRIIDJA010O9933071319 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-01",
+    "description": "20260301BMRIIDJA010O9933072053 BNINIDJA /MUHAMMD GOFARUDIN ZAKARIA Reimburse dana",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 31264000
+  },
+  {
+    "transaction_date": "2026-03-01",
+    "description": "20260301BMRIIDJA010O9933072053 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-01",
+    "description": "Pemindahan dana MCM InhouseTrf DARI KOPERASI KONSUMEN PERSATUAN BHAKTI Transfer Fee",
+    "debit_account_code": "1-1103",
+    "credit_account_code": "",
+    "amount": 38300000
+  },
+  {
+    "transaction_date": "2026-03-01",
+    "description": "20260301BMRIIDJA010O9933075434 BRINIDJA /WAHYUDI Gaji Februari 202699102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2320000
+  },
+  {
+    "transaction_date": "2026-03-01",
+    "description": "20260301BMRIIDJA010O9933075438 BRINIDJA/TAUFIK HIDAYAT Gaji Februari 202699102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2750000
+  },
+  {
+    "transaction_date": "2026-03-01",
+    "description": "20260301BMRIIDJA010O9933075438 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-01",
+    "description": "20260301BMRIIDJA010O9933075441 CENAIDJA /ADITYA ARI NUGROHO Gaji Februari 202699102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2780000
+  },
+  {
+    "transaction_date": "2026-03-01",
+    "description": "20260301BMRIIDJA010O9933075441 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-01",
+    "description": "20260301BMRIIDJA010O9933075443 BRINIDJA/AFID SAPUTRA Gaji Februari 202699102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 826666
+  },
+  {
+    "transaction_date": "2026-03-01",
+    "description": "20260301BMRIIDJA010O9933075443 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-01",
+    "description": "Transaksi Bank",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2320000
+  },
+  {
+    "transaction_date": "2026-03-01",
+    "description": "20260301BMRIIDJA010O9933075447 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-01",
+    "description": "20260301BMRIIDJA010O9933075449 BRINIDJA/NUR AHMAD AFIFI Gaji Februari 202699102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2780000
+  },
+  {
+    "transaction_date": "2026-03-01",
+    "description": "20260301BMRIIDJA010O9933075449 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-01",
+    "description": "20260301BMRIIDJA010O9933075751 CENAIDJA /AMANDA ODIVIANI AYYASYI Gaji Februari 202699102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 5570000
+  },
+  {
+    "transaction_date": "2026-03-01",
+    "description": "20260301BMRIIDJA010O9933075754 PDJGIDJ1/DINAR NANDA ROMANTIKA Gaji Februari 202699102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2750000
+  },
+  {
+    "transaction_date": "2026-03-01",
+    "description": "20260301BMRIIDJA010O9933075754 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-01",
+    "description": "20260301BMRIIDJA010O9933075756 CENAIDJA /ANDINA LUN FELITA KINASI Gaji Februari 202699102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 5570000
+  },
+  {
+    "transaction_date": "2026-03-01",
+    "description": "20260301BMRIIDJA010O9933075756 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-01",
+    "description": "Insentif mas iwan, S MCM InhouseTrf KE TEGUH IRAWAN Transfer Fee 20260301135588367399102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 17000000
+  },
+  {
+    "transaction_date": "2026-03-01",
+    "description": "20260301BMRIIDJA010O9933079319 CENAIDJA /WAWAN SETIADI Insentif SPPI, PIC,99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 18000000
+  },
+  {
+    "transaction_date": "2026-03-01",
+    "description": "Transaksi Bank",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-01",
+    "description": "Insentif SPPI, PIC, MCM InhouseTrf KE LAILI FITRIYATIN Transfer Fee 20260301140688802799102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 12000000
+  },
+  {
+    "transaction_date": "2026-03-01",
+    "description": "20260301BMRIIDJA010O9933079322 BRINIDJA/FITRIA NITA WITANTI Insentif mba fitri,99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 39000000
+  },
+  {
+    "transaction_date": "2026-03-01",
+    "description": "20260301BMRIIDJA010O9933079322 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-01",
+    "description": "20260301BMRIIDJA010O9933079326 BRINIDJA /GIWANTORO Insentif SPPI, PIC,99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 15000000
+  },
+  {
+    "transaction_date": "2026-03-01",
+    "description": "20260301BMRIIDJA010O9933079329 BNINIDJA /QURNIAWAN ADI UTOMO Insentif februari 2099102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 3000000
+  },
+  {
+    "transaction_date": "2026-03-01",
+    "description": "20260301BMRIIDJA010O9933079329 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-01",
+    "description": "20260301BMRIIDJA010O9933079332 BNINIDJA/YOGA BACTIAR Insentif SPPI, PIC,99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 12000000
+  },
+  {
+    "transaction_date": "2026-03-01",
+    "description": "20260301BMRIIDJA010O9933079332 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-01",
+    "description": "20260301BMRIIDJA010O9933079334 BRINIDJA/KUNTI ULFA TARROHMI Insentif SPPI, PIC,99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 12000000
+  },
+  {
+    "transaction_date": "2026-03-01",
+    "description": "20260301BMRIIDJA010O9933079334 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-01",
+    "description": "Transaksi Bank",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 12000000
+  },
+  {
+    "transaction_date": "2026-03-01",
+    "description": "20260301BMRIIDJA010O9933079337 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-01",
+    "description": "20260301BMRIIDJA010O9933079339 PDJGIDJ1/BOBBY ALFIANTO Insentif SPPI, PIC,99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 12000000
+  },
+  {
+    "transaction_date": "2026-03-01",
+    "description": "20260301BMRIIDJA010O9933079339 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-01",
+    "description": "20260301BMRIIDJA010O9933079518 BRINIDJA/CAISAR MALDINI ANWAR Biaya maintenance so99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 754605
+  },
+  {
+    "transaction_date": "2026-03-01",
+    "description": "20260301BMRIIDJA010O9933081521 BRINIDJA/KUNTI ULFA TARROHMI Reimburse dana talan99102",
+    "debit_account_code": "5-1100",
+    "credit_account_code": "1-1102",
+    "amount": 5900200
+  },
+  {
+    "transaction_date": "2026-03-01",
+    "description": "20260301BMRIIDJA010O9933081521 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-01",
+    "description": "20260301BMRIIDJA010O9933091147 BRINIDJA/SETYO NINGSIH HARYAN Payment telur 17 pet99102",
+    "debit_account_code": "5-1100",
+    "credit_account_code": "1-1102",
+    "amount": 4930000
+  },
+  {
+    "transaction_date": "2026-03-01",
+    "description": "20260301BMRIIDJA010O9933091147 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-01",
+    "description": "20260301BRINIDJA010O0289724548 BRINIDJA /WAHYUDI 13750100240550599102",
+    "debit_account_code": "1-1102",
+    "credit_account_code": "",
+    "amount": 2317500
+  },
+  {
+    "transaction_date": "2026-03-01",
+    "description": "20260301BMRIIDJA010O9933093798 CENAIDJA/AGUS SUPARNO Gaji Februari 2026 (99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2320000
+  },
+  {
+    "transaction_date": "2026-03-01",
+    "description": "Pemindahan dana MCM InhouseTrf DARI KOPERASI KONSUMEN PERSATUAN BHAKTI Transfer Fee",
+    "debit_account_code": "1-1103",
+    "credit_account_code": "",
+    "amount": 67700000
+  },
+  {
+    "transaction_date": "2026-03-01",
+    "description": "Payment bumbu nota t MCM InhouseTrf KE TRI GUNAWAN Transfer Fee 20260301191497876299102",
+    "debit_account_code": "5-1100",
+    "credit_account_code": "1-1102",
+    "amount": 2947500
+  },
+  {
+    "transaction_date": "2026-03-01",
+    "description": "20260301BMRIIDJA010O9933111772 CENAIDJA /RIDWAN HARHARIANTO Payment roti kencana99102",
+    "debit_account_code": "5-1100",
+    "credit_account_code": "1-1102",
+    "amount": 6192000
+  },
+  {
+    "transaction_date": "2026-03-01",
+    "description": "20260301BMRIIDJA010O9933111772 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-01",
+    "description": "Payment keju nota tg MCM InhouseTrf KE TRI GUNAWAN Transfer Fee 20260301191697955699102",
+    "debit_account_code": "5-1100",
+    "credit_account_code": "1-1102",
+    "amount": 2337500
+  },
+  {
+    "transaction_date": "2026-03-01",
+    "description": "20260301BMRIIDJA010O9933111774 CENAIDJA /RIDWAN HARHARIANTO Payment roti kencana99102",
+    "debit_account_code": "5-1100",
+    "credit_account_code": "1-1102",
+    "amount": 2287500
+  },
+  {
+    "transaction_date": "2026-03-01",
+    "description": "Transaksi Bank",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-01",
+    "description": "Reimburse isi e-toll MCM InhouseTrf KE NUR ARIFIYAH NINGRUM Transfer Fee 20260301191497942599102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 231000
+  },
+  {
+    "transaction_date": "2026-03-01",
+    "description": "20260301BMRIIDJA010O9933111776 CENAIDJA /RIDWAN HARHARIANTO Payment roti kencana99102",
+    "debit_account_code": "5-1100",
+    "credit_account_code": "1-1102",
+    "amount": 2970000
+  },
+  {
+    "transaction_date": "2026-03-01",
+    "description": "20260301BMRIIDJA010O9933111776 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-01",
+    "description": "Payment bolu coklat MCM InhouseTrf KE LAILI FITRIYATIN Transfer Fee 20260301195598641499102",
+    "debit_account_code": "5-1100",
+    "credit_account_code": "1-1102",
+    "amount": 3880000
+  },
+  {
+    "transaction_date": "2026-03-02",
+    "description": "Pemindahan dana MCM InhouseTrf DARI KOPERASI KONSUMEN PERSATUAN BHAKTI Transfer Fee",
+    "debit_account_code": "1-1103",
+    "credit_account_code": "",
+    "amount": 31300000
+  },
+  {
+    "transaction_date": "2026-03-02",
+    "description": "20260302BMRIIDJA010O9933188278 BRINIDJA /AUREOLA BEATRIZ KAWI Reimburse dana talan99102",
+    "debit_account_code": "5-1100",
+    "credit_account_code": "1-1102",
+    "amount": 11454000
+  },
+  {
+    "transaction_date": "2026-03-02",
+    "description": "20260302BMRIIDJA010O9933188278 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-02",
+    "description": "20260302BMRIIDJA010O9933208892 BRINIDJA/NIKA PRASETYA payment sumber rejek99102",
+    "debit_account_code": "5-1100",
+    "credit_account_code": "1-1102",
+    "amount": 1076000
+  },
+  {
+    "transaction_date": "2026-03-02",
+    "description": "20260302BMRIIDJA010O9933208892 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-02",
+    "description": "payment toko setia MCM InhouseTrf KE IWAN SETIADI Transfer Fee 20260302110391509199102",
+    "debit_account_code": "5-1100",
+    "credit_account_code": "1-1102",
+    "amount": 2720004
+  },
+  {
+    "transaction_date": "2026-03-02",
+    "description": "20260302BMRIIDJA010O9933218069 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-02",
+    "description": "20260302BMRIIDJA010O9933228312 BRINIDJA /MUTHOYYIBAH payment susu99102",
+    "debit_account_code": "5-1100",
+    "credit_account_code": "1-1102",
+    "amount": 5416200
+  },
+  {
+    "transaction_date": "2026-03-02",
+    "description": "20260302BMRIIDJA010O9933228312 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-02",
+    "description": "20260302BMRIIDJA010O9933231625 BRINIDJA/NIKA PRASETYA payment sumber rejek99102",
+    "debit_account_code": "5-1100",
+    "credit_account_code": "1-1102",
+    "amount": 804000
+  },
+  {
+    "transaction_date": "2026-03-02",
+    "description": "20260302BMRIIDJA010O9933240314 BRINIDJA /JUMAWAN surat jalan dan bens99102",
+    "debit_account_code": "6-2500",
+    "credit_account_code": "1-1102",
+    "amount": 350000
+  },
+  {
+    "transaction_date": "2026-03-02",
+    "description": "20260302BMRIIDJA010O9933240314 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-02",
+    "description": "Reimburse nutrijel 4 MCM InhouseTrf KE ALYA NOVITA SISWATI Transfer Fee 20260302123259666099102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 92000
+  },
+  {
+    "transaction_date": "2026-03-02",
+    "description": "20260302BMRIIDJA010O9933273405 BSMDIDJA /MUHAMMAD JOAN ARIQA Payment buah nota tg99102",
+    "debit_account_code": "5-1100",
+    "credit_account_code": "1-1102",
+    "amount": 32563500
+  },
+  {
+    "transaction_date": "2026-03-02",
+    "description": "20260302BMRIIDJA010O9933273405 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-02",
+    "description": "Reimburse dana talan MCM InhouseTrf KE ANDRI SETYABUDI Transfer Fee 20260302123459798899102",
+    "debit_account_code": "5-1100",
+    "credit_account_code": "1-1102",
+    "amount": 19784200
+  },
+  {
+    "transaction_date": "2026-03-02",
+    "description": "20260302BMRIIDJA010O9933273412 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-02",
+    "description": "DP Wingko babat MCM InhouseTrf KE YUNI WIDIASTUTI Transfer Fee 20260302123559873999102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 1413000
+  },
+  {
+    "transaction_date": "2026-03-02",
+    "description": "20260302BMRIIDJA010O9933273414 BRINIDJA/DICKY RHEZA WIBAWAN Payment telur 1000kg99102",
+    "debit_account_code": "5-1100",
+    "credit_account_code": "1-1102",
+    "amount": 28000000
+  },
+  {
+    "transaction_date": "2026-03-02",
+    "description": "20260302BMRIIDJA010O9933273414 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-02",
+    "description": "Payment snack jepara MCM InhouseTrf KE NOFI MERTA Transfer Fee 20260302124561264499102",
+    "debit_account_code": "5-1100",
+    "credit_account_code": "1-1102",
+    "amount": 20572500
+  },
+  {
+    "transaction_date": "2026-03-02",
+    "description": "20260302BMRIIDJA010O9933273416 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-02",
+    "description": "Reimburse isi e-toll MCM InhouseTrf KE NUR ARIFIYAH NINGRUM Transfer Fee 20260302123359739999102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 212000
+  },
+  {
+    "transaction_date": "2026-03-02",
+    "description": "20260302BMRIIDJA010O9933273421 CENAIDJA/LIONA Gaji Februari 202699102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2000000
+  },
+  {
+    "transaction_date": "2026-03-02",
+    "description": "20260302BMRIIDJA010O9933273421 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-02",
+    "description": "20260302BMRIIDJA010O9933273802 BRINIDJA/JAUZA HELMI IRFANI Payment sayur nota t99102",
+    "debit_account_code": "5-1100",
+    "credit_account_code": "1-1102",
+    "amount": 14626000
+  },
+  {
+    "transaction_date": "2026-03-02",
+    "description": "20260302BMRIIDJA010O9933273806 BRINIDJA /AUREOLA BEATRIZ KAWI Payment susu bondo99102",
+    "debit_account_code": "5-1100",
+    "credit_account_code": "1-1102",
+    "amount": 7424000
+  },
+  {
+    "transaction_date": "2026-03-02",
+    "description": "20260302BMRIIDJA010O9933273806 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-02",
+    "description": "20260302BMRIIDJA010O9933273810 SSPIIDJA /SUNGKAR SURYO SAPUTRO Uang bensin 300k +",
+    "debit_account_code": "6-2500",
+    "credit_account_code": "1-1102",
+    "amount": 400000
+  },
+  {
+    "transaction_date": "2026-03-02",
+    "description": "20260302BMRIIDJA010O9933273810 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-02",
+    "description": "20260302BMRIIDJA010O9933273812 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-02",
+    "description": "20260302BMRIIDJA010O9933273814 CENAIDJA /KHOIRUL WINDAWATI DP Snack99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 14344250
+  },
+  {
+    "transaction_date": "2026-03-02",
+    "description": "20260302BMRIIDJA010O9933273814 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-02",
+    "description": "20260302BMRIIDJA010O9933283103 SSPIIDJA/ERSA AYU HAMIDAH Reimburse dana talan99102",
+    "debit_account_code": "5-1100",
+    "credit_account_code": "1-1102",
+    "amount": 8703500
+  },
+  {
+    "transaction_date": "2026-03-02",
+    "description": "20260302BMRIIDJA010O9933283103 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-02",
+    "description": "20260302BMRIIDJA010O9933292630 CENAIDJA/ARIF MAHALI Payment kurma 65 dus99102",
+    "debit_account_code": "5-1100",
+    "credit_account_code": "1-1102",
+    "amount": 21515000
+  },
+  {
+    "transaction_date": "2026-03-02",
+    "description": "20260302BMRIIDJA010O9933456022 BRINIDJA/AFID SAPUTRA Kekurangan Gaji Febr99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 454457
+  },
+  {
+    "transaction_date": "2026-03-02",
+    "description": "20260302BMRIIDJA010O9933456022 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-02",
+    "description": "20260302BMRIIDJA010O9933456024 BRINIDJA /ANDINA LUN FELITA KI Reimburse keperluan99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2008200
+  },
+  {
+    "transaction_date": "2026-03-02",
+    "description": "20260302BMRIIDJA010O9933456024 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-02",
+    "description": "20260302BMRIIDJA010O9933465088 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-02",
+    "description": "20260302BMRIIDJA010O9933465325 CENAIDJA/DWI",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 700000
+  },
+  {
+    "transaction_date": "2026-03-02",
+    "description": "20260302BMRIIDJA010O9933465325 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-02",
+    "description": "Reimburse dana talan MCM InhouseTrf KE LAILI FITRIYATIN Transfer Fee 20260302193471289499102",
+    "debit_account_code": "5-1100",
+    "credit_account_code": "1-1102",
+    "amount": 10193000
+  },
+  {
+    "transaction_date": "2026-03-03",
+    "description": "Payment toko setia MCM InhouseTrf KE IWAN SETIADI Transfer Fee 20260303094597300199102",
+    "debit_account_code": "5-1100",
+    "credit_account_code": "1-1102",
+    "amount": 3330000
+  },
+  {
+    "transaction_date": "2026-03-03",
+    "description": "Pemindahan dana MCM InhouseTrf DARI KOPERASI KONSUMEN SATU ASA NUSANTAR Transfer Fee",
+    "debit_account_code": "1-1105",
+    "credit_account_code": "",
+    "amount": 37200000
+  },
+  {
+    "transaction_date": "2026-03-03",
+    "description": "20260303BMRIIDJA010O9933560066 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-03",
+    "description": "20260303BMRIIDJA010O9933566723 CENAIDJA /RISDIANTO Uang bensin 300k + u99102",
+    "debit_account_code": "6-2500",
+    "credit_account_code": "1-1102",
+    "amount": 400000
+  },
+  {
+    "transaction_date": "2026-03-03",
+    "description": "20260303BMRIIDJA010O9933566723 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-03",
+    "description": "20260303BMRIIDJA010O9933566728 CENAIDJA/JOVIE AGUNG PURNAMA Uang bensin 300k + u99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 350000
+  },
+  {
+    "transaction_date": "2026-03-03",
+    "description": "20260303BMRIIDJA010O9933566728 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-03",
+    "description": "20260303BMRIIDJA010O9933566735 SSPIIDJA /SUNGKAR SURYO SAPUTRO Uang bensin 300k +",
+    "debit_account_code": "6-2500",
+    "credit_account_code": "1-1102",
+    "amount": 400000
+  },
+  {
+    "transaction_date": "2026-03-03",
+    "description": "20260303BMRIIDJA010O9933566742 BRINIDJA /JUMAWAN Uang bensin 300k + u99102",
+    "debit_account_code": "6-2500",
+    "credit_account_code": "1-1102",
+    "amount": 350000
+  },
+  {
+    "transaction_date": "2026-03-03",
+    "description": "20260303BMRIIDJA010O9933566742 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-03",
+    "description": "Payment gula 1 sak MCM InhouseTrf KE IWAN SETIADI Transfer Fee 20260303110162400299102",
+    "debit_account_code": "5-1100",
+    "credit_account_code": "1-1102",
+    "amount": 862000
+  },
+  {
+    "transaction_date": "2026-03-03",
+    "description": "Reimburse dana talan MCM InhouseTrf KE LAILI FITRIYATIN Transfer Fee 20260303135488269499102",
+    "debit_account_code": "5-1100",
+    "credit_account_code": "1-1102",
+    "amount": 5872000
+  },
+  {
+    "transaction_date": "2026-03-03",
+    "description": "20260303BMRIIDJA010O9933653333 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-03",
+    "description": "Raimburse isi e-toll MCM InhouseTrf KE NUR ARIFIYAH NINGRUM Transfer Fee 20260303134987085999102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 50000
+  },
+  {
+    "transaction_date": "2026-03-03",
+    "description": "20260303BMRIIDJA010O9933653342 BRINIDJA/MOH MIFTAHUDIN Payment pisang ambon99102",
+    "debit_account_code": "5-1100",
+    "credit_account_code": "1-1102",
+    "amount": 770000
+  },
+  {
+    "transaction_date": "2026-03-03",
+    "description": "20260303BMRIIDJA010O9933653342 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-03",
+    "description": "DARI KOPERASI KONSUMEN BERSATU MAKMUR SE Transfer ATM S1RK1CFS /6770833142/ATM-",
+    "debit_account_code": "1-1106",
+    "credit_account_code": "",
+    "amount": 37000000
+  },
+  {
+    "transaction_date": "2026-03-03",
+    "description": "20260303SSPIIDJA010O0286308610 SSPIIDJA/ERSA AYU HAMIDAH 90118247254099102",
+    "debit_account_code": "1-1102",
+    "credit_account_code": "",
+    "amount": 29500
+  },
+  {
+    "transaction_date": "2026-03-03",
+    "description": "Reimburse dana talan MCM InhouseTrf KE ANDRI SETYABUDI Transfer Fee 20260303183175491599102",
+    "debit_account_code": "5-1100",
+    "credit_account_code": "1-1102",
+    "amount": 9659000
+  },
+  {
+    "transaction_date": "2026-03-03",
+    "description": "Payment toko setia MCM InhouseTrf KE IWAN SETIADI Transfer Fee 20260303183375466399102",
+    "debit_account_code": "5-1100",
+    "credit_account_code": "1-1102",
+    "amount": 1162700
+  },
+  {
+    "transaction_date": "2026-03-03",
+    "description": "Payment snack jepara MCM InhouseTrf KE NOFI MERTA Transfer Fee 20260303183875696399102",
+    "debit_account_code": "5-1100",
+    "credit_account_code": "1-1102",
+    "amount": 15237500
+  },
+  {
+    "transaction_date": "2026-03-03",
+    "description": "20260303BMRIIDJA010O9933775722 CENAIDJA/ANDI HARISA PANE DP 1 Mobil99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 39700000
+  },
+  {
+    "transaction_date": "2026-03-03",
+    "description": "20260303BMRIIDJA010O9933775722 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-03",
+    "description": "20260303BMRIIDJA010O9933776862 BSMDIDJA /MUHAMMAD JOAN ARIQA Payment buah nota tg99102",
+    "debit_account_code": "5-1100",
+    "credit_account_code": "1-1102",
+    "amount": 28113000
+  },
+  {
+    "transaction_date": "2026-03-03",
+    "description": "20260303BMRIIDJA010O9933776864 BRINIDJA/DICKY RHEZA WIBAWAN Payment telur 1000 k99102",
+    "debit_account_code": "5-1100",
+    "credit_account_code": "1-1102",
+    "amount": 27800000
+  },
+  {
+    "transaction_date": "2026-03-03",
+    "description": "20260303BMRIIDJA010O9933776864 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-03",
+    "description": "20260303BMRIIDJA010O9933791294 BRINIDJA /GIWANTORO Reimburse dana talan99102",
+    "debit_account_code": "5-1100",
+    "credit_account_code": "1-1102",
+    "amount": 8640000
+  },
+  {
+    "transaction_date": "2026-03-03",
+    "description": "20260303BMRIIDJA010O9933791294 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-04",
+    "description": "20260304BMRIIDJA010O9933818125 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-04",
+    "description": "20260304BMRIIDJA010O9933847533 CENAIDJA /NJOTO WIDJOJO SEPUTRO PAYMENT GULA",
+    "debit_account_code": "5-1100",
+    "credit_account_code": "1-1102",
+    "amount": 820000
+  },
+  {
+    "transaction_date": "2026-03-04",
+    "description": "20260304BMRIIDJA010O9933847533 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-04",
+    "description": "Payment toko setia MCM InhouseTrf KE IWAN SETIADI Transfer Fee 20260304102971217399102",
+    "debit_account_code": "5-1100",
+    "credit_account_code": "1-1102",
+    "amount": 176100
+  },
+  {
+    "transaction_date": "2026-03-04",
+    "description": "20260304BMRIIDJA010O9933868016 BRINIDJA/FITRIA NITA WITANTI 20260304103372257199102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 30000000
+  },
+  {
+    "transaction_date": "2026-03-04",
+    "description": "20260304BMRIIDJA010O9933868016 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-04",
+    "description": "20260304BMRIIDJA010O9933879721 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-04",
+    "description": "20260304BMRIIDJA010O9933893993 BRINIDJA /JUMAWAN uang jalan dan bensi99102",
+    "debit_account_code": "6-2500",
+    "credit_account_code": "1-1102",
+    "amount": 400000
+  },
+  {
+    "transaction_date": "2026-03-04",
+    "description": "20260304BMRIIDJA010O9933893993 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-04",
+    "description": "20260304BMRIIDJA010O9933894153 CENAIDJA /RISDIANTO uang jalan dan bensi99102",
+    "debit_account_code": "6-2500",
+    "credit_account_code": "1-1102",
+    "amount": 350000
+  },
+  {
+    "transaction_date": "2026-03-04",
+    "description": "20260304BMRIIDJA010O9933894153 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-04",
+    "description": "20260304BMRIIDJA010O9933894158 SSPIIDJA /SUNGKAR SURYO SAPUTRO uang jalan dan",
+    "debit_account_code": "6-2500",
+    "credit_account_code": "1-1102",
+    "amount": 400000
+  },
+  {
+    "transaction_date": "2026-03-04",
+    "description": "Transaksi Bank",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-04",
+    "description": "20260304BMRIIDJA010O9933894164 CENAIDJA/JOVIE AGUNG PURNAMA uang jalan dan bensi99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 350000
+  },
+  {
+    "transaction_date": "2026-03-04",
+    "description": "20260304BMRIIDJA010O9933894164 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-04",
+    "description": "20260304BMRIIDJA010O9933917410 CENAIDJA /LANGGENG HIDUP LANCAR PT payment susu99102",
+    "debit_account_code": "5-1100",
+    "credit_account_code": "1-1102",
+    "amount": 1248456
+  },
+  {
+    "transaction_date": "2026-03-04",
+    "description": "20260304BMRIIDJA010O9933917410 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-04",
+    "description": "20260304BMRIIDJA010O9933921540 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-04",
+    "description": "20260304BMRIIDJA010O9933927674 CENAIDJA /SELSIE ANGGELA PUTRI payment etoll99102",
+    "debit_account_code": "5-1100",
+    "credit_account_code": "1-1102",
+    "amount": 247000
+  },
+  {
+    "transaction_date": "2026-03-04",
+    "description": "20260304BMRIIDJA010O9933927674 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-04",
+    "description": "20260304BMRIIDJA010O9933965945 BRINIDJA /AUREOLA BEATRIZ KAWI Reimburse dana talan99102",
+    "debit_account_code": "5-1100",
+    "credit_account_code": "1-1102",
+    "amount": 5490000
+  },
+  {
+    "transaction_date": "2026-03-04",
+    "description": "20260304BMRIIDJA010O9933965945 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-04",
+    "description": "Payment es kristal p MCM InhouseTrf KE ILLA MASRIFAH Transfer Fee 20260304142470671899102",
+    "debit_account_code": "5-1100",
+    "credit_account_code": "1-1102",
+    "amount": 90000
+  },
+  {
+    "transaction_date": "2026-03-04",
+    "description": "Transaksi Bank",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 366000
+  },
+  {
+    "transaction_date": "2026-03-04",
+    "description": "20260304BMRIIDJA010O9934020790 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-04",
+    "description": "20260304BMRIIDJA010O9934037493 CENAIDJA /PAMUNGKAS BAYU SETIAWAN Penggantian MCB",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 275000
+  },
+  {
+    "transaction_date": "2026-03-04",
+    "description": "20260304BMRIIDJA010O9934037493 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-04",
+    "description": "20260304BMRIIDJA010O9934041854 BRINIDJA /PARYANTO Tambal ban dan pompa99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 40000
+  },
+  {
+    "transaction_date": "2026-03-04",
+    "description": "Pemindahan dana MCM InhouseTrf DARI KOPERASI KONSUMEN PERSATUAN BHAKTI Transfer Fee",
+    "debit_account_code": "1-1103",
+    "credit_account_code": "",
+    "amount": 11200000
+  },
+  {
+    "transaction_date": "2026-03-04",
+    "description": "Payment snack jepara MCM InhouseTrf KE NOFI MERTA",
+    "debit_account_code": "5-1100",
+    "credit_account_code": "1-1102",
+    "amount": 12815000
+  },
+  {
+    "transaction_date": "2026-03-04",
+    "description": "20260304BMRIIDJA010O9934083438 BRINIDJA/NILUH PUTU PRATIWI S Payment ayam karanga99102",
+    "debit_account_code": "5-1100",
+    "credit_account_code": "1-1102",
+    "amount": 6095000
+  },
+  {
+    "transaction_date": "2026-03-04",
+    "description": "20260304BMRIIDJA010O9934083438 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-04",
+    "description": "Pemindahan dana MCM InhouseTrf DARI KOPERASI KONSUMEN SATU ASA NUSANTAR Transfer Fee",
+    "debit_account_code": "1-1105",
+    "credit_account_code": "",
+    "amount": 18500000
+  },
+  {
+    "transaction_date": "2026-03-04",
+    "description": "Pemindahan dana MCM InhouseTrf DARI KOPERASI KONSUMEN SATU ASA NUSANTAR Transfer Fee",
+    "debit_account_code": "1-1105",
+    "credit_account_code": "",
+    "amount": 32900000
+  },
+  {
+    "transaction_date": "2026-03-04",
+    "description": "20260304BMRIIDJA010O9934102026 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-04",
+    "description": "20260304BMRIIDJA010O9934102187 SSPIIDJA /SUNGKAR SURYO SAPUTRO Tambahan uang",
+    "debit_account_code": "6-2500",
+    "credit_account_code": "1-1102",
+    "amount": 50000
+  },
+  {
+    "transaction_date": "2026-03-04",
+    "description": "20260304BMRIIDJA010O9934102187 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-04",
+    "description": "Reimburse dana talan MCM InhouseTrf KE ANDRI SETYABUDI Transfer Fee 20260304221568151999102",
+    "debit_account_code": "5-1100",
+    "credit_account_code": "1-1102",
+    "amount": 12396000
+  },
+  {
+    "transaction_date": "2026-03-05",
+    "description": "Pemindahan dana MCM InhouseTrf DARI KOPERASI KONSUMEN SATU ASA NUSANTAR Transfer Fee",
+    "debit_account_code": "1-1105",
+    "credit_account_code": "",
+    "amount": 35400000
+  },
+  {
+    "transaction_date": "2026-03-05",
+    "description": "20260305BMRIIDJA010O9934108613 BRINIDJA/SETYO NINGSIH HARYAN Payment susu indomil99102",
+    "debit_account_code": "5-1100",
+    "credit_account_code": "1-1102",
+    "amount": 46000000
+  },
+  {
+    "transaction_date": "2026-03-05",
+    "description": "Pemindahan dana MCM InhouseTrf DARI KOPERASI KONSUMEN BAHARI BERDIKARI Transfer Fee",
+    "debit_account_code": "1-1101",
+    "credit_account_code": "",
+    "amount": 41100000
+  },
+  {
+    "transaction_date": "2026-03-05",
+    "description": "Pemindahan dana MCM InhouseTrf DARI KOPERASI",
+    "debit_account_code": "1-1102",
+    "credit_account_code": "",
+    "amount": 22900000
+  },
+  {
+    "transaction_date": "2026-03-05",
+    "description": "Payment toko setia MCM InhouseTrf KE IWAN SETIADI Transfer Fee 20260305112895139799102",
+    "debit_account_code": "5-1100",
+    "credit_account_code": "1-1102",
+    "amount": 80000
+  },
+  {
+    "transaction_date": "2026-03-05",
+    "description": "20260305BMRIIDJA010O9934260887 CENAIDJA /MUHAMMAD SUHARDI Penggantian kanopi p99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 600000
+  },
+  {
+    "transaction_date": "2026-03-05",
+    "description": "20260305BMRIIDJA010O9934260887 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-05",
+    "description": "Reimburse dana talan MCM InhouseTrf KE LAILI FITRIYATIN Transfer Fee 20260305125671240199102",
+    "debit_account_code": "5-1100",
+    "credit_account_code": "1-1102",
+    "amount": 13153400
+  },
+  {
+    "transaction_date": "2026-03-05",
+    "description": "20260305BMRIIDJA010O9934268060 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-05",
+    "description": "20260305BMRIIDJA010O9934268066 SSPIIDJA /SUNGKAR SURYO SAPUTRO Uang bensin 300k +",
+    "debit_account_code": "6-2500",
+    "credit_account_code": "1-1102",
+    "amount": 400000
+  },
+  {
+    "transaction_date": "2026-03-05",
+    "description": "20260305BMRIIDJA010O9934268066 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-05",
+    "description": "20260305BMRIIDJA010O9934268076 BRINIDJA /JUMAWAN Uang bensin 300k + u99102",
+    "debit_account_code": "6-2500",
+    "credit_account_code": "1-1102",
+    "amount": 400000
+  },
+  {
+    "transaction_date": "2026-03-05",
+    "description": "20260305BMRIIDJA010O9934268076 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-05",
+    "description": "20260305BMRIIDJA010O9934268087 CENAIDJA /RISDIANTO Uang bensin 300k + u99102",
+    "debit_account_code": "6-2500",
+    "credit_account_code": "1-1102",
+    "amount": 350000
+  },
+  {
+    "transaction_date": "2026-03-05",
+    "description": "Pelunasan wingko bab MCM InhouseTrf KE YUNI WIDIASTUTI Transfer Fee 20260305144069497399102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 1413000
+  },
+  {
+    "transaction_date": "2026-03-05",
+    "description": "20260305BMRIIDJA010O9934341935 BRINIDJA /GIWANTORO Reimburse dana talan99102",
+    "debit_account_code": "5-1100",
+    "credit_account_code": "1-1102",
+    "amount": 5177500
+  },
+  {
+    "transaction_date": "2026-03-05",
+    "description": "20260305BMRIIDJA010O9934341935 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-05",
+    "description": "20260305BMRIIDJA010O9934361512 BRINIDJA /AUREOLA BEATRIZ KAWI Reimburse dana talan99102",
+    "debit_account_code": "5-1100",
+    "credit_account_code": "1-1102",
+    "amount": 4608000
+  },
+  {
+    "transaction_date": "2026-03-05",
+    "description": "20260305BMRIIDJA010O9934361512 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-05",
+    "description": "Pemindahan dana MCM InhouseTrf DARI KOPERASI KONSUMEN PERSATUAN BHAKTI Transfer Fee",
+    "debit_account_code": "1-1103",
+    "credit_account_code": "",
+    "amount": 38500000
+  },
+  {
+    "transaction_date": "2026-03-05",
+    "description": "Transaksi Bank",
+    "debit_account_code": "1-1102",
+    "credit_account_code": "",
+    "amount": 16500000
+  },
+  {
+    "transaction_date": "2026-03-05",
+    "description": "Payment goodybag MCM InhouseTrf KE APRIANA J. R. CORPUTTY Transfer Fee 20260305173162049899102",
+    "debit_account_code": "5-1100",
+    "credit_account_code": "1-1102",
+    "amount": 250000
+  },
+  {
+    "transaction_date": "2026-03-05",
+    "description": "Angsuran mobil MCM InhouseTrf KE ALYA NOVITA SISWATI Transfer Fee 20260305174666895599102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 5300000
+  },
+  {
+    "transaction_date": "2026-03-05",
+    "description": "UBP60218783802FFFFFF8783852060031036 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 5000
+  },
+  {
+    "transaction_date": "2026-03-05",
+    "description": "UBP60218783802FFFFFF8783852060031036 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 21441100
+  },
+  {
+    "transaction_date": "2026-03-05",
+    "description": "Transfer Fee 202603051736626373 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 6500
+  },
+  {
+    "transaction_date": "2026-03-05",
+    "description": "Angsuran mobil (kont 8808253380009847",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 11525000
+  },
+  {
+    "transaction_date": "2026-03-05",
+    "description": "Transfer Fee 202603051737628393 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 6500
+  },
+  {
+    "transaction_date": "2026-03-05",
+    "description": "20260305BMRIIDJA010O9934427265 BDINIDJA/ADIRA INDRA ASHOKA MAHENDRAYANA Angsuran mobil",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 5350000
+  },
+  {
+    "transaction_date": "2026-03-05",
+    "description": "20260305BMRIIDJA010O9934427265 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-05",
+    "description": "20260305BMRIIDJA010O9934427267 BDINIDJA/ADIRA TEGUH IRAWAN Angsuran mobil picku99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 5100000
+  },
+  {
+    "transaction_date": "2026-03-05",
+    "description": "20260305BMRIIDJA010O9934427269 CENAIDJA /TEGUH IRAWAN - PT BCA FINANCE Angsuran mobil",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 4833600
+  },
+  {
+    "transaction_date": "2026-03-05",
+    "description": "20260305BMRIIDJA010O9934427269 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-05",
+    "description": "Angsuran mobil (kont 8808253380009849 /OI36000846542391 Transfer Fee",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 11525000
+  },
+  {
+    "transaction_date": "2026-03-05",
+    "description": "Transfer Fee 202603051735627466 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 6500
+  },
+  {
+    "transaction_date": "2026-03-05",
+    "description": "Pemindahan dana MCM InhouseTrf DARI KOPERASI KONSUMEN BAHARI BERDIKARI Transfer Fee",
+    "debit_account_code": "1-1101",
+    "credit_account_code": "",
+    "amount": 69500000
+  },
+  {
+    "transaction_date": "2026-03-05",
+    "description": "Pemindahan dana MCM InhouseTrf DARI KOPERASI KONSUMEN SATU ASA NUSANTAR Transfer Fee",
+    "debit_account_code": "1-1105",
+    "credit_account_code": "",
+    "amount": 3100000
+  },
+  {
+    "transaction_date": "2026-03-05",
+    "description": "DARI KOPERASI KONSUMEN BHAKTI SENTOSA MA Transfer ATM S1RK1CFS /6770833895/ATM-",
+    "debit_account_code": "1-1104",
+    "credit_account_code": "",
+    "amount": 28000000
+  },
+  {
+    "transaction_date": "2026-03-05",
+    "description": "Transaksi Bank",
+    "debit_account_code": "1-1102",
+    "credit_account_code": "",
+    "amount": 43000000
+  },
+  {
+    "transaction_date": "2026-03-06",
+    "description": "20260306BMRIIDJA010O9934476678 SSPIIDJA /SUNGKAR SURYO SAPUTRO Uang bensin99102",
+    "debit_account_code": "6-2500",
+    "credit_account_code": "1-1102",
+    "amount": 100000
+  },
+  {
+    "transaction_date": "2026-03-06",
+    "description": "20260306BMRIIDJA010O9934476678 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-05",
+    "description": "20260305BMRIIDJA010O9934474331 BRINIDJA/KUNTI ULFA TARROHMI Reimburse dana talan99102",
+    "debit_account_code": "5-1100",
+    "credit_account_code": "1-1102",
+    "amount": 21479750
+  },
+  {
+    "transaction_date": "2026-03-05",
+    "description": "20260305BMRIIDJA010O9934474333 CENAIDJA/ANDI HARISA PANE DP Mobil99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 39700000
+  },
+  {
+    "transaction_date": "2026-03-05",
+    "description": "20260305BMRIIDJA010O9934474333 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-05",
+    "description": "20260305BMRIIDJA010O9934474364 BNINIDJA /QURNIAWAN ADI UTOMO Payment gas99102",
+    "debit_account_code": "5-1100",
+    "credit_account_code": "1-1102",
+    "amount": 6020000
+  },
+  {
+    "transaction_date": "2026-03-05",
+    "description": "Payment snack jepara MCM InhouseTrf KE NOFI MERTA Transfer Fee 20260305232285615799102",
+    "debit_account_code": "5-1100",
+    "credit_account_code": "1-1102",
+    "amount": 7194000
+  },
+  {
+    "transaction_date": "2026-03-05",
+    "description": "20260305BMRIIDJA010O9934474366 BNINIDJA /MUHAMMD GOFARUDIN ZAKARIA Reimburse dana",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 12333250
+  },
+  {
+    "transaction_date": "2026-03-05",
+    "description": "Reimburse dana talan MCM InhouseTrf KE LAILI FITRIYATIN Transfer Fee 20260305232585813799102",
+    "debit_account_code": "5-1100",
+    "credit_account_code": "1-1102",
+    "amount": 26478000
+  },
+  {
+    "transaction_date": "2026-03-05",
+    "description": "20260305BMRIIDJA010O9934474364 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-05",
+    "description": "Reimburse isi e-toll MCM InhouseTrf KE NUR ARIFIYAH NINGRUM Transfer Fee 20260305232185682099102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 151000
+  },
+  {
+    "transaction_date": "2026-03-05",
+    "description": "Reimburse dana talan MCM InhouseTrf KE ANDRI SETYABUDI Transfer Fee 20260305232785752999102",
+    "debit_account_code": "5-1100",
+    "credit_account_code": "1-1102",
+    "amount": 6041900
+  },
+  {
+    "transaction_date": "2026-03-05",
+    "description": "20260305BMRIIDJA010O9934474370 CENAIDJA /WAWAN SETIADI Reimburse dana talan99102",
+    "debit_account_code": "5-1100",
+    "credit_account_code": "1-1102",
+    "amount": 15702200
+  },
+  {
+    "transaction_date": "2026-03-05",
+    "description": "Payment snack jepara MCM InhouseTrf KE NOFI MERTA Transfer Fee 20260305232385778799102",
+    "debit_account_code": "5-1100",
+    "credit_account_code": "1-1102",
+    "amount": 19922200
+  },
+  {
+    "transaction_date": "2026-03-05",
+    "description": "20260305BMRIIDJA010O9934474370 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-06",
+    "description": "Payment susu ultrami MCM InhouseTrf KE BONDAN PRASETIO Transfer Fee 20260306071795009099102",
+    "debit_account_code": "5-1100",
+    "credit_account_code": "1-1102",
+    "amount": 1440000
+  },
+  {
+    "transaction_date": "2026-03-06",
+    "description": "Transaksi Bank",
+    "debit_account_code": "1-1102",
+    "credit_account_code": "",
+    "amount": 38800000
+  },
+  {
+    "transaction_date": "2026-03-06",
+    "description": "UBP60218959102FFFFFF8959111000702046 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-06",
+    "description": "UBP60218959102FFFFFF8959111000702046 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 194250
+  },
+  {
+    "transaction_date": "2026-03-06",
+    "description": "UBP60213000002800000000409290049 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-06",
+    "description": "UBP60213030502FFFFFF523040006240 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 5000
+  },
+  {
+    "transaction_date": "2026-03-06",
+    "description": "UBP60213030502FFFFFF523040006240 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2062601
+  },
+  {
+    "transaction_date": "2026-03-06",
+    "description": "20260306BMRIIDJA010O9934552204 BRINIDJA/SETYO NINGSIH HARYAN Payment susu 50 dus99102",
+    "debit_account_code": "5-1100",
+    "credit_account_code": "1-1102",
+    "amount": 5750000
+  },
+  {
+    "transaction_date": "2026-03-06",
+    "description": "20260306BMRIIDJA010O9934552204 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-06",
+    "description": "20260306BMRIIDJA010O9934552210 CENAIDJA /RIDWAN HARHARIANTO Payment roti kencana99102",
+    "debit_account_code": "5-1100",
+    "credit_account_code": "1-1102",
+    "amount": 3285000
+  },
+  {
+    "transaction_date": "2026-03-06",
+    "description": "20260306BMRIIDJA010O9934552210 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-06",
+    "description": "20260306BMRIIDJA010O9934552221 CENAIDJA /RIDWAN HARHARIANTO Payment roti kencana99102",
+    "debit_account_code": "5-1100",
+    "credit_account_code": "1-1102",
+    "amount": 2555000
+  },
+  {
+    "transaction_date": "2026-03-06",
+    "description": "Transaksi Bank",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-06",
+    "description": "20260306BMRIIDJA010O9934552229 BRINIDJA/DICKY RHEZA WIBAWAN Payment telur 300kg99102",
+    "debit_account_code": "5-1100",
+    "credit_account_code": "1-1102",
+    "amount": 8340000
+  },
+  {
+    "transaction_date": "2026-03-06",
+    "description": "20260306BMRIIDJA010O9934552229 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-06",
+    "description": "20260306BMRIIDJA010O9934552239 CENAIDJA /RIDWAN HARHARIANTO Payment roti kencana99102",
+    "debit_account_code": "5-1100",
+    "credit_account_code": "1-1102",
+    "amount": 3285000
+  },
+  {
+    "transaction_date": "2026-03-06",
+    "description": "20260306BMRIIDJA010O9934552239 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-06",
+    "description": "20260306BMRIIDJA010O9934602863 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-06",
+    "description": "20260306BMRIIDJA010O9934602866 SSPIIDJA/ERSA AYU HAMIDAH Reimburse dana talan99102",
+    "debit_account_code": "5-1100",
+    "credit_account_code": "1-1102",
+    "amount": 3845000
+  },
+  {
+    "transaction_date": "2026-03-06",
+    "description": "20260306BMRIIDJA010O9934602866 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-06",
+    "description": "20260306BMRIIDJA010O9934602872 BRINIDJA/MOH MIFTAHUDIN Payment pisang99102",
+    "debit_account_code": "5-1100",
+    "credit_account_code": "1-1102",
+    "amount": 20566700
+  },
+  {
+    "transaction_date": "2026-03-06",
+    "description": "20260306BMRIIDJA010O9934602872 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-06",
+    "description": "20260306BMRIIDJA010O9934715779 CENAIDJA /KHOIRUL WINDAWATI Pelunasan snack99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 9008100
+  },
+  {
+    "transaction_date": "2026-03-06",
+    "description": "Transaksi Bank",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-06",
+    "description": "Pemindahan dana MCM InhouseTrf DARI KOPERASI KONSUMEN PERSATUAN BHAKTI Transfer Fee",
+    "debit_account_code": "1-1103",
+    "credit_account_code": "",
+    "amount": 80200000
+  },
+  {
+    "transaction_date": "2026-03-06",
+    "description": "Pemindahan dana MCM InhouseTrf DARI KOPERASI KONSUMEN BAHARI BERDIKARI Transfer Fee",
+    "debit_account_code": "1-1101",
+    "credit_account_code": "",
+    "amount": 42900000
+  },
+  {
+    "transaction_date": "2026-03-06",
+    "description": "Pemindahan dana MCM InhouseTrf DARI KOPERASI KONSUMEN SATU ASA NUSANTAR Transfer Fee",
+    "debit_account_code": "1-1105",
+    "credit_account_code": "",
+    "amount": 60400000
+  },
+  {
+    "transaction_date": "2026-03-07",
+    "description": "20260307BMRIIDJA010O9934854361 BSMDIDJA /MUHAMMAD JOAN ARIQA Payment buah nota tg99102",
+    "debit_account_code": "5-1100",
+    "credit_account_code": "1-1102",
+    "amount": 27560500
+  },
+  {
+    "transaction_date": "2026-03-07",
+    "description": "20260307BMRIIDJA010O9934854361 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-07",
+    "description": "Pemindahan dana MCM InhouseTrf DARI KOPERASI KONSUMEN SATU ASA NUSANTAR Transfer Fee",
+    "debit_account_code": "1-1105",
+    "credit_account_code": "",
+    "amount": 29900000
+  },
+  {
+    "transaction_date": "2026-03-07",
+    "description": "Transaksi Bank",
+    "debit_account_code": "1-1102",
+    "credit_account_code": "",
+    "amount": 10000000
+  },
+  {
+    "transaction_date": "2026-03-07",
+    "description": "ATMB trf Credt 01000670 /0331168820/ATB- 0000000000920 DARI KOPERASI KONSUMEN",
+    "debit_account_code": "1-1102",
+    "credit_account_code": "",
+    "amount": 6800000
+  },
+  {
+    "transaction_date": "2026-03-07",
+    "description": "Payment susu ultrami MCM InhouseTrf KE BONDAN PRASETIO Transfer Fee 20260307111568140699102",
+    "debit_account_code": "5-1100",
+    "credit_account_code": "1-1102",
+    "amount": 1200000
+  },
+  {
+    "transaction_date": "2026-03-07",
+    "description": "20260307BMRIIDJA010O9934907550 BRINIDJA /CANDRA RISMAVIKA YAD Payment buah groboga99102",
+    "debit_account_code": "5-1100",
+    "credit_account_code": "1-1102",
+    "amount": 5190000
+  },
+  {
+    "transaction_date": "2026-03-07",
+    "description": "20260307BMRIIDJA010O9934907550 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-07",
+    "description": "Reimburse dana talan MCM InhouseTrf KE ANDRI SETYABUDI Transfer Fee 20260307112068348199102",
+    "debit_account_code": "5-1100",
+    "credit_account_code": "1-1102",
+    "amount": 10095000
+  },
+  {
+    "transaction_date": "2026-03-07",
+    "description": "20260307BMRIIDJA010O9934907948 BRINIDJA /GIWANTORO Reimburse dana talan99102",
+    "debit_account_code": "5-1100",
+    "credit_account_code": "1-1102",
+    "amount": 16607500
+  },
+  {
+    "transaction_date": "2026-03-07",
+    "description": "Transaksi Bank",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-07",
+    "description": "Reimburse dana talan MCM InhouseTrf KE LAILI FITRIYATIN Transfer Fee 20260307112168392299102",
+    "debit_account_code": "5-1100",
+    "credit_account_code": "1-1102",
+    "amount": 759000
+  },
+  {
+    "transaction_date": "2026-03-07",
+    "description": "20260307BMRIIDJA010O9934908104 CENAIDJA /WAWAN SETIADI Reimburse dana talan99102",
+    "debit_account_code": "5-1100",
+    "credit_account_code": "1-1102",
+    "amount": 7582250
+  },
+  {
+    "transaction_date": "2026-03-07",
+    "description": "20260307BMRIIDJA010O9934908104 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-07",
+    "description": "20260307BMRIIDJA010O9934914957 CENAIDJA /TRISARANA USAHA LANGGENG Payment susu bubuk",
+    "debit_account_code": "5-1100",
+    "credit_account_code": "1-1102",
+    "amount": 32500023
+  },
+  {
+    "transaction_date": "2026-03-07",
+    "description": "20260307BMRIIDJA010O9934914941 BRINIDJA/FITRIA NITA WITANTI Reimburse dana talan99102",
+    "debit_account_code": "5-1100",
+    "credit_account_code": "1-1102",
+    "amount": 45671500
+  },
+  {
+    "transaction_date": "2026-03-07",
+    "description": "20260307BMRIIDJA010O9934914941 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-07",
+    "description": "20260307BMRIIDJA010O9934926049 BRINIDJA /AUREOLA BEATRIZ KAWI Reimburse dana talan99102",
+    "debit_account_code": "5-1100",
+    "credit_account_code": "1-1102",
+    "amount": 23204500
+  },
+  {
+    "transaction_date": "2026-03-07",
+    "description": "20260307BMRIIDJA010O9934926049 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-07",
+    "description": "20260307BMRIIDJA010O9934937894 BRINIDJA/JAUZA HELMI IRFANI Payment kacang polon99102",
+    "debit_account_code": "5-1100",
+    "credit_account_code": "1-1102",
+    "amount": 2481000
+  },
+  {
+    "transaction_date": "2026-03-07",
+    "description": "20260307BMRIIDJA010O9934937894 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-07",
+    "description": "Pemindahan dana MCM InhouseTrf DARI KOPERASI KONSUMEN BAHARI BERDIKARI Transfer Fee",
+    "debit_account_code": "1-1101",
+    "credit_account_code": "",
+    "amount": 155400000
+  },
+  {
+    "transaction_date": "2026-03-07",
+    "description": "20260307BMRIIDJA010O9935011884 BSMDIDJA /MUHAMMAD JOAN ARIQA Payment buah nota tg99102",
+    "debit_account_code": "5-1100",
+    "credit_account_code": "1-1102",
+    "amount": 48107500
+  },
+  {
+    "transaction_date": "2026-03-07",
+    "description": "20260307BMRIIDJA010O9935011884 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-07",
+    "description": "20260307BMRIIDJA010O9935011886 BSMDIDJA /MUHAMMAD JOAN ARIQA Payment buah nota tg99102",
+    "debit_account_code": "5-1100",
+    "credit_account_code": "1-1102",
+    "amount": 52758000
+  },
+  {
+    "transaction_date": "2026-03-07",
+    "description": "20260307BMRIIDJA010O9935011886 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-07",
+    "description": "Reimburse bayar serv MCM InhouseTrf KE ALYA NOVITA SISWATI Transfer Fee 20260307220397178199102",
+    "debit_account_code": "5-1100",
+    "credit_account_code": "1-1102",
+    "amount": 1410000
+  },
+  {
+    "transaction_date": "2026-03-08",
+    "description": "20260308BMRIIDJA010O9935023010 CENAIDJA /NJOTO WIDJOJO SEPUTRO Payment toko sriwija99102",
+    "debit_account_code": "5-1100",
+    "credit_account_code": "1-1102",
+    "amount": 4060000
+  },
+  {
+    "transaction_date": "2026-03-08",
+    "description": "20260308BMRIIDJA010O9935023010 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-08",
+    "description": "20260308BMRIIDJA010O9935029073 CENAIDJA/SEPTI USSWATTUN KHASSANA Reimburse dana talan99102",
+    "debit_account_code": "5-1100",
+    "credit_account_code": "1-1102",
+    "amount": 32592500
+  },
+  {
+    "transaction_date": "2026-03-08",
+    "description": "20260308BMRIIDJA010O9935029073 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-08",
+    "description": "20260308BMRIIDJA010O9935030404 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-08",
+    "description": "20260308BMRIIDJA010O9935030444 CENAIDJA/EDY",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 800000
+  },
+  {
+    "transaction_date": "2026-03-08",
+    "description": "20260308BMRIIDJA010O9935030444 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-08",
+    "description": "payment toko setia MCM InhouseTrf KE IWAN SETIADI Transfer Fee 20260308122557571799102",
+    "debit_account_code": "5-1100",
+    "credit_account_code": "1-1102",
+    "amount": 3871000
+  },
+  {
+    "transaction_date": "2026-03-08",
+    "description": "20260308BMRIIDJA010O9935042823 BRINIDJA/NIKA PRASETYA payment sumber rejek99102",
+    "debit_account_code": "5-1100",
+    "credit_account_code": "1-1102",
+    "amount": 930600
+  },
+  {
+    "transaction_date": "2026-03-08",
+    "description": "20260308BMRIIDJA010O9935042823 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-08",
+    "description": "20260308BMRIIDJA010O9935044003 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-08",
+    "description": "20260308BMRIIDJA010O9935045275 SSPIIDJA /SUNGKAR SURYO SAPUTRO uang jalan dan",
+    "debit_account_code": "6-2500",
+    "credit_account_code": "1-1102",
+    "amount": 400000
+  },
+  {
+    "transaction_date": "2026-03-08",
+    "description": "20260308BMRIIDJA010O9935045275 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-08",
+    "description": "20260308BMRIIDJA010O9935049071 CENAIDJA /RISDIANTO Uang bensin 300k + u99102",
+    "debit_account_code": "6-2500",
+    "credit_account_code": "1-1102",
+    "amount": 350000
+  },
+  {
+    "transaction_date": "2026-03-08",
+    "description": "20260308BMRIIDJA010O9935049071 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-08",
+    "description": "20260308BMRIIDJA010O9935049074 CENAIDJA/JOVIE AGUNG PURNAMA Uang bensin 300k + u99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 350000
+  },
+  {
+    "transaction_date": "2026-03-08",
+    "description": "Payment kentang ff d MCM InhouseTrf KE SARANA PATRA JATENG Transfer Fee",
+    "debit_account_code": "5-1100",
+    "credit_account_code": "1-1102",
+    "amount": 43361000
+  },
+  {
+    "transaction_date": "2026-03-08",
+    "description": "20260308BMRIIDJA010O9935073261 CENAIDJA/ARIF MAHALI Payment susu 560 dus99102",
+    "debit_account_code": "5-1100",
+    "credit_account_code": "1-1102",
+    "amount": 70620000
+  },
+  {
+    "transaction_date": "2026-03-08",
+    "description": "20260308BMRIIDJA010O9935073261 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-08",
+    "description": "Reimburse dana talan MCM InhouseTrf KE LAILI FITRIYATIN Transfer Fee 20260308204568448199102",
+    "debit_account_code": "5-1100",
+    "credit_account_code": "1-1102",
+    "amount": 5823000
+  },
+  {
+    "transaction_date": "2026-03-09",
+    "description": "20260309BMRIIDJA010O9935097520 CENAIDJA /DEVINA ANTONIA SALIM Payment minyak 10 du99102",
+    "debit_account_code": "5-1100",
+    "credit_account_code": "1-1102",
+    "amount": 3230000
+  },
+  {
+    "transaction_date": "2026-03-09",
+    "description": "20260309BMRIIDJA010O9935097520 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-09",
+    "description": "Transaksi Bank",
+    "debit_account_code": "1-1102",
+    "credit_account_code": "",
+    "amount": 90400000
+  },
+  {
+    "transaction_date": "2026-03-09",
+    "description": "20260309BMRIIDJA010O9935124335 BRINIDJA/JAUZA HELMI IRFANI Payment sayur dan ka99102",
+    "debit_account_code": "5-1100",
+    "credit_account_code": "1-1102",
+    "amount": 8167000
+  },
+  {
+    "transaction_date": "2026-03-09",
+    "description": "20260309BMRIIDJA010O9935124335 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-09",
+    "description": "20260309BMRIIDJA010O9935131055 BRINIDJA/NIKA PRASETYA Payment toko sumber99102",
+    "debit_account_code": "5-1100",
+    "credit_account_code": "1-1102",
+    "amount": 2741000
+  },
+  {
+    "transaction_date": "2026-03-09",
+    "description": "20260309BMRIIDJA010O9935131055 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-09",
+    "description": "20260309BMRIIDJA010O9935153674 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-09",
+    "description": "Payment toko setia MCM InhouseTrf KE IWAN SETIADI",
+    "debit_account_code": "5-1100",
+    "credit_account_code": "1-1102",
+    "amount": 1166000
+  },
+  {
+    "transaction_date": "2026-03-09",
+    "description": "20260309BMRIIDJA010O9935176283 BRINIDJA/FITRIA NITA WITANTI Reimburse dana talan99102",
+    "debit_account_code": "5-1100",
+    "credit_account_code": "1-1102",
+    "amount": 40000000
+  },
+  {
+    "transaction_date": "2026-03-09",
+    "description": "20260309BMRIIDJA010O9935176283 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-09",
+    "description": "20260309BMRIIDJA010O9935196119 CENAIDJA /RISDIANTO Reimburse uang tol99102",
+    "debit_account_code": "6-2500",
+    "credit_account_code": "1-1102",
+    "amount": 228500
+  },
+  {
+    "transaction_date": "2026-03-09",
+    "description": "20260309BMRIIDJA010O9935196119 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-09",
+    "description": "20260309BMRIIDJA010O9935196126 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-09",
+    "description": "20260309BMRIIDJA010O9935196130 CENAIDJA /RISDIANTO Uang bensin 300k + u99102",
+    "debit_account_code": "6-2500",
+    "credit_account_code": "1-1102",
+    "amount": 400000
+  },
+  {
+    "transaction_date": "2026-03-09",
+    "description": "20260309BMRIIDJA010O9935196130 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-09",
+    "description": "20260309BMRIIDJA010O9935196134 BRINIDJA /JUMAWAN Uang bensin 300k + u99102",
+    "debit_account_code": "6-2500",
+    "credit_account_code": "1-1102",
+    "amount": 350000
+  },
+  {
+    "transaction_date": "2026-03-09",
+    "description": "20260309BMRIIDJA010O9935196134 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-09",
+    "description": "Payment snack jepara MCM InhouseTrf KE NOFI MERTA Transfer Fee 20260309123587106399102",
+    "debit_account_code": "5-1100",
+    "credit_account_code": "1-1102",
+    "amount": 11764000
+  },
+  {
+    "transaction_date": "2026-03-09",
+    "description": "Transaksi Bank",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 319000
+  },
+  {
+    "transaction_date": "2026-03-09",
+    "description": "Payment bumbu nota t MCM InhouseTrf KE TRI GUNAWAN Transfer Fee 20260309125992174999102",
+    "debit_account_code": "5-1100",
+    "credit_account_code": "1-1102",
+    "amount": 4416000
+  },
+  {
+    "transaction_date": "2026-03-09",
+    "description": "Reimburse dana talan MCM InhouseTrf KE LAILI FITRIYATIN Transfer Fee 20260309133699912099102",
+    "debit_account_code": "5-1100",
+    "credit_account_code": "1-1102",
+    "amount": 2490000
+  },
+  {
+    "transaction_date": "2026-03-09",
+    "description": "20260309BMRIIDJA010O9935297270 CENAIDJA/ANIS WIDIYANTI payment sunfish shoe99102",
+    "debit_account_code": "5-1100",
+    "credit_account_code": "1-1102",
+    "amount": 3185000
+  },
+  {
+    "transaction_date": "2026-03-09",
+    "description": "20260309BMRIIDJA010O9935297270 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-09",
+    "description": "20260309BMRIIDJA010O9935328388 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-09",
+    "description": "DARI KOPERASI KONSUMEN BERSATU MAKMUR SE Transfer ATM S1RK1CFV /6770869477/ATM-",
+    "debit_account_code": "1-1106",
+    "credit_account_code": "",
+    "amount": 21000000
+  },
+  {
+    "transaction_date": "2026-03-09",
+    "description": "DARI KOPERASI KONSUMEN BHAKTI SENTOSA MA Transfer ATM S1RK1CFV /6770869480/ATM-",
+    "debit_account_code": "1-1104",
+    "credit_account_code": "",
+    "amount": 33600000
+  },
+  {
+    "transaction_date": "2026-03-09",
+    "description": "Reimburse dana talan MCM InhouseTrf KE ANDRI SETYABUDI Transfer Fee 20260309192262391899102",
+    "debit_account_code": "5-1100",
+    "credit_account_code": "1-1102",
+    "amount": 14556950
+  },
+  {
+    "transaction_date": "2026-03-09",
+    "description": "20260309BMRIIDJA010O9935391591 BRINIDJA /GIWANTORO Reimburse dana talan99102",
+    "debit_account_code": "5-1100",
+    "credit_account_code": "1-1102",
+    "amount": 6226200
+  },
+  {
+    "transaction_date": "2026-03-09",
+    "description": "20260309BMRIIDJA010O9935391591 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-10",
+    "description": "20260310BMRIIDJA010O9935473460 CENAIDJA/JOVIE AGUNG PURNAMA Uang bensin 300k + u99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 350000
+  },
+  {
+    "transaction_date": "2026-03-10",
+    "description": "20260310BMRIIDJA010O9935473460 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-10",
+    "description": "20260310BMRIIDJA010O9935523278 BRINIDJA /AUREOLA BEATRIZ KAWI talangan bondo tangg99102",
+    "debit_account_code": "5-1100",
+    "credit_account_code": "1-1102",
+    "amount": 10961400
+  },
+  {
+    "transaction_date": "2026-03-10",
+    "description": "20260310BMRIIDJA010O9935523278 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-10",
+    "description": "20260310BMRIIDJA010O9935523283 CENAIDJA /KHOIRUL WINDAWATI payment snack99102",
+    "debit_account_code": "5-1100",
+    "credit_account_code": "1-1102",
+    "amount": 15000000
+  },
+  {
+    "transaction_date": "2026-03-10",
+    "description": "20260310BMRIIDJA010O9935523283 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-10",
+    "description": "20260310BMRIIDJA010O9935527359 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-10",
+    "description": "20260310BMRIIDJA010O9935536250 BRINIDJA /JUMAWAN uang bensin dan jala99102",
+    "debit_account_code": "6-2500",
+    "credit_account_code": "1-1102",
+    "amount": 373000
+  },
+  {
+    "transaction_date": "2026-03-10",
+    "description": "20260310BMRIIDJA010O9935536250 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-10",
+    "description": "20260310BMRIIDJA010O9935536803 CENAIDJA /RISDIANTO Uang bensin 300k + u99102",
+    "debit_account_code": "6-2500",
+    "credit_account_code": "1-1102",
+    "amount": 400000
+  },
+  {
+    "transaction_date": "2026-03-10",
+    "description": "20260310BMRIIDJA010O9935536808 SSPIIDJA /SUNGKAR SURYO SAPUTRO Uang bensin 300k +",
+    "debit_account_code": "6-2500",
+    "credit_account_code": "1-1102",
+    "amount": 400000
+  },
+  {
+    "transaction_date": "2026-03-10",
+    "description": "20260310BMRIIDJA010O9935536808 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-10",
+    "description": "Pemindahan dana MCM InhouseTrf DARI KOPERASI KONSUMEN SATU ASA NUSANTAR Transfer Fee",
+    "debit_account_code": "1-1105",
+    "credit_account_code": "",
+    "amount": 92700000
+  },
+  {
+    "transaction_date": "2026-03-10",
+    "description": "20260310BMRIIDJA010O9935553325 CENAIDJA /DEVINA ANTONIA SALIM Payment minyak99102",
+    "debit_account_code": "5-1100",
+    "credit_account_code": "1-1102",
+    "amount": 3300000
+  },
+  {
+    "transaction_date": "2026-03-10",
+    "description": "20260310BMRIIDJA010O9935553325 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-10",
+    "description": "Reimburse uang kos 2 MCM InhouseTrf KE TEGUH IRAWAN Transfer Fee 20260310120569796599102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 1602500
+  },
+  {
+    "transaction_date": "2026-03-10",
+    "description": "20260310BMRIIDJA010O9935582582 CENAIDJA/JULI SIUSILAWATI 20260310130181094199102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2645000
+  },
+  {
+    "transaction_date": "2026-03-10",
+    "description": "20260310BMRIIDJA010O9935582582 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-10",
+    "description": "20260310BMRIIDJA010O9935640082 SSPIIDJA/ERSA AYU HAMIDAH Reimburse dana talan99102",
+    "debit_account_code": "5-1100",
+    "credit_account_code": "1-1102",
+    "amount": 1711750
+  },
+  {
+    "transaction_date": "2026-03-10",
+    "description": "20260310BMRIIDJA010O9935640082 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-10",
+    "description": "DARI KOPERASI KONSUMEN BERSATU MAKMUR SE Transfer ATM S1RK1CFS /6770835659/ATM-",
+    "debit_account_code": "1-1106",
+    "credit_account_code": "",
+    "amount": 18400000
+  },
+  {
+    "transaction_date": "2026-03-11",
+    "description": "Payment susu 20 dus MCM InhouseTrf KE BONDAN PRASETIO Transfer Fee 20260311081780671499102",
+    "debit_account_code": "5-1100",
+    "credit_account_code": "1-1102",
+    "amount": 2400000
+  },
+  {
+    "transaction_date": "2026-03-11",
+    "description": "20260311BMRIIDJA010O9935815517 SSPIIDJA/ERSA AYU HAMIDAH Reimburse dana talan99102",
+    "debit_account_code": "5-1100",
+    "credit_account_code": "1-1102",
+    "amount": 476000
+  },
+  {
+    "transaction_date": "2026-03-11",
+    "description": "20260311BMRIIDJA010O9935815517 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-11",
+    "description": "Reimburse dana talan MCM InhouseTrf KE ANDRI SETYABUDI Transfer Fee 20260311082581783999102",
+    "debit_account_code": "5-1100",
+    "credit_account_code": "1-1102",
+    "amount": 7745000
+  },
+  {
+    "transaction_date": "2026-03-11",
+    "description": "Payment toko setia MCM InhouseTrf KE IWAN SETIADI Transfer Fee 20260311092694052099102",
+    "debit_account_code": "5-1100",
+    "credit_account_code": "1-1102",
+    "amount": 1298000
+  },
+  {
+    "transaction_date": "2026-03-11",
+    "description": "20260311BMRIIDJA010O9935858650 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-11",
+    "description": "payment toko setia MCM InhouseTrf KE IWAN SETIADI",
+    "debit_account_code": "5-1100",
+    "credit_account_code": "1-1102",
+    "amount": 243000
+  },
+  {
+    "transaction_date": "2026-03-11",
+    "description": "20260311BMRIIDJA010O9935879871 BRINIDJA/NIKA PRASETYA Payment toko sumber99102",
+    "debit_account_code": "5-1100",
+    "credit_account_code": "1-1102",
+    "amount": 139400
+  },
+  {
+    "transaction_date": "2026-03-11",
+    "description": "20260311BMRIIDJA010O9935879871 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-11",
+    "description": "Payment snack jepara MCM InhouseTrf KE NOFI MERTA Transfer Fee 20260311110167521499102",
+    "debit_account_code": "5-1100",
+    "credit_account_code": "1-1102",
+    "amount": 15634400
+  },
+  {
+    "transaction_date": "2026-03-11",
+    "description": "20260311BMRIIDJA010O9935885526 BRINIDJA/JAUZA HELMI IRFANI Payment sayur99102",
+    "debit_account_code": "5-1100",
+    "credit_account_code": "1-1102",
+    "amount": 10037500
+  },
+  {
+    "transaction_date": "2026-03-11",
+    "description": "Pemindahan dana MCM InhouseTrf DARI KOPERASI KONSUMEN PERSATUAN BHAKTI Transfer Fee",
+    "debit_account_code": "1-1103",
+    "credit_account_code": "",
+    "amount": 98500000
+  },
+  {
+    "transaction_date": "2026-03-11",
+    "description": "Pemindahan dana MCM InhouseTrf DARI KOPERASI KONSUMEN SATU ASA NUSANTAR Transfer Fee",
+    "debit_account_code": "1-1105",
+    "credit_account_code": "",
+    "amount": 47700000
+  },
+  {
+    "transaction_date": "2026-03-11",
+    "description": "20260311BMRIIDJA010O9935918853 BRINIDJA/NIKA PRASETYA Payment toko sumber99102",
+    "debit_account_code": "5-1100",
+    "credit_account_code": "1-1102",
+    "amount": 840000
+  },
+  {
+    "transaction_date": "2026-03-11",
+    "description": "20260311BMRIIDJA010O9935918853 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-11",
+    "description": "20260311BMRIIDJA010O9935921694 BRINIDJA /JUMAWAN Uang bensin 300k + u99102",
+    "debit_account_code": "6-2500",
+    "credit_account_code": "1-1102",
+    "amount": 388000
+  },
+  {
+    "transaction_date": "2026-03-11",
+    "description": "20260311BMRIIDJA010O9935921694 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-11",
+    "description": "20260311BMRIIDJA010O9935928315 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-11",
+    "description": "20260311BMRIIDJA010O9935928321 CENAIDJA /RISDIANTO Uang bensin 300k + u99102",
+    "debit_account_code": "6-2500",
+    "credit_account_code": "1-1102",
+    "amount": 400000
+  },
+  {
+    "transaction_date": "2026-03-11",
+    "description": "20260311BMRIIDJA010O9935928321 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-11",
+    "description": "20260311BMRIIDJA010O9935928328 CENAIDJA/JOVIE AGUNG PURNAMA Uang bensin 300k + u99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 350000
+  },
+  {
+    "transaction_date": "2026-03-11",
+    "description": "20260311BMRIIDJA010O9935928328 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-11",
+    "description": "20260311BMRIIDJA010O9935930048 CENAIDJA /WAWAN SETIADI Reimburse dana talan99102",
+    "debit_account_code": "5-1100",
+    "credit_account_code": "1-1102",
+    "amount": 10024000
+  },
+  {
+    "transaction_date": "2026-03-11",
+    "description": "Transaksi Bank",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-11",
+    "description": "20260311BMRIIDJA010O9936009002 CENAIDJA/SETIA BUDI ADI Payment plastik shri99102",
+    "debit_account_code": "5-1100",
+    "credit_account_code": "1-1102",
+    "amount": 722000
+  },
+  {
+    "transaction_date": "2026-03-11",
+    "description": "20260311BMRIIDJA010O9936009002 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-11",
+    "description": "Payment snack jepara MCM InhouseTrf KE NOFI MERTA Transfer Fee 20260311144470658599102",
+    "debit_account_code": "5-1100",
+    "credit_account_code": "1-1102",
+    "amount": 3319300
+  },
+  {
+    "transaction_date": "2026-03-11",
+    "description": "20260311BMRIIDJA010O9936020344 CENAIDJA/ANDI HARISA PANE tf mas andi99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 50000000
+  },
+  {
+    "transaction_date": "2026-03-11",
+    "description": "20260311BMRIIDJA010O9936026159 CENAIDJA /MUHAMMAD KHAERUL AMILIN Reimburse seragam",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 1988190
+  },
+  {
+    "transaction_date": "2026-03-11",
+    "description": "20260311BMRIIDJA010O9936026159 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-11",
+    "description": "20260311SSPIIDJA010O0216471583 SSPIIDJA/FANY NATASYAH 90105249637999102",
+    "debit_account_code": "1-1102",
+    "credit_account_code": "",
+    "amount": 680000
+  },
+  {
+    "transaction_date": "2026-03-11",
+    "description": "20260311BMRIIDJA010O9936066174 BSMDIDJA /MUHAMMAD JOAN ARIQA Payment buah nota tg99102",
+    "debit_account_code": "5-1100",
+    "credit_account_code": "1-1102",
+    "amount": 13415000
+  },
+  {
+    "transaction_date": "2026-03-11",
+    "description": "20260311BMRIIDJA010O9936066174 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-11",
+    "description": "20260311BMRIIDJA010O9936066185 BSMDIDJA /MUHAMMAD JOAN ARIQA Payment buah nota tg99102",
+    "debit_account_code": "5-1100",
+    "credit_account_code": "1-1102",
+    "amount": 30433000
+  },
+  {
+    "transaction_date": "2026-03-11",
+    "description": "20260311BMRIIDJA010O9936092354 BRINIDJA /AUREOLA BEATRIZ KAWI Reimburse dana talan99102",
+    "debit_account_code": "5-1100",
+    "credit_account_code": "1-1102",
+    "amount": 5250000
+  },
+  {
+    "transaction_date": "2026-03-11",
+    "description": "20260311BMRIIDJA010O9936092354 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-11",
+    "description": "20260311BMRIIDJA010O9936108617 SSPIIDJA/ERSA AYU HAMIDAH Reimburse dana talan99102",
+    "debit_account_code": "5-1100",
+    "credit_account_code": "1-1102",
+    "amount": 500000
+  },
+  {
+    "transaction_date": "2026-03-11",
+    "description": "20260311BMRIIDJA010O9936108617 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-12",
+    "description": "20260312BMRIIDJA010O9936161822 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-12",
+    "description": "20260312BMRIIDJA010O9936166772 CENAIDJA /DEVINA ANTONIA SALIM Payment minyak goren99102",
+    "debit_account_code": "5-1100",
+    "credit_account_code": "1-1102",
+    "amount": 2135000
+  },
+  {
+    "transaction_date": "2026-03-12",
+    "description": "20260312BMRIIDJA010O9936166772 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-12",
+    "description": "Payment toko setia MCM InhouseTrf KE IWAN SETIADI Transfer Fee 20260312091754280399102",
+    "debit_account_code": "5-1100",
+    "credit_account_code": "1-1102",
+    "amount": 319000
+  },
+  {
+    "transaction_date": "2026-03-12",
+    "description": "20260312CENAIDJA010O0113411856 CENAIDJA /SAMACO SEMESTA NIAGA PT 894055522299102",
+    "debit_account_code": "1-1102",
+    "credit_account_code": "",
+    "amount": 8677460
+  },
+  {
+    "transaction_date": "2026-03-12",
+    "description": "20260312BMRIIDJA010O9936247245 CENAIDJA/JULI SIUSILAWATI Payment plastik99102",
+    "debit_account_code": "5-1100",
+    "credit_account_code": "1-1102",
+    "amount": 2767500
+  },
+  {
+    "transaction_date": "2026-03-12",
+    "description": "Reimburse dana talan MCM InhouseTrf KE ANDRI SETYABUDI Transfer Fee 20260312113098916299102",
+    "debit_account_code": "5-1100",
+    "credit_account_code": "1-1102",
+    "amount": 4372000
+  },
+  {
+    "transaction_date": "2026-03-12",
+    "description": "20260312BMRIIDJA010O9936252452 CENAIDJA /AZWAR ASARI Reimburse dana talan99102",
+    "debit_account_code": "5-1100",
+    "credit_account_code": "1-1102",
+    "amount": 5072500
+  },
+  {
+    "transaction_date": "2026-03-12",
+    "description": "20260312BMRIIDJA010O9936252452 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-12",
+    "description": "20260312BMRIIDJA010O9936252459 BRINIDJA/NILUH PUTU PRATIWI S Payment susu 297 dus99102",
+    "debit_account_code": "5-1100",
+    "credit_account_code": "1-1102",
+    "amount": 34155000
+  },
+  {
+    "transaction_date": "2026-03-12",
+    "description": "Pemindahan dana MCM InhouseTrf DARI KOPERASI KONSUMEN SATU ASA NUSANTAR Transfer Fee",
+    "debit_account_code": "1-1105",
+    "credit_account_code": "",
+    "amount": 29600000
+  },
+  {
+    "transaction_date": "2026-03-12",
+    "description": "20260312BMRIIDJA010O9936266181 BRINIDJA",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 5089500
+  },
+  {
+    "transaction_date": "2026-03-12",
+    "description": "20260312BMRIIDJA010O9936266181 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-12",
+    "description": "Payment toko setia MCM InhouseTrf KE IWAN SETIADI Transfer Fee 20260312120056791699102",
+    "debit_account_code": "5-1100",
+    "credit_account_code": "1-1102",
+    "amount": 358000
+  },
+  {
+    "transaction_date": "2026-03-12",
+    "description": "20260312BMRIIDJA010O9936299900 CENAIDJA/JOVIE AGUNG PURNAMA uang jalan dan bensi99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 350000
+  },
+  {
+    "transaction_date": "2026-03-12",
+    "description": "20260312BMRIIDJA010O9936299900 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-12",
+    "description": "20260312BMRIIDJA010O9936311170 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-12",
+    "description": "20260312BMRIIDJA010O9936348509 SSPIIDJA /SUNGKAR SURYO SAPUTRO Uang bensin 300k +",
+    "debit_account_code": "6-2500",
+    "credit_account_code": "1-1102",
+    "amount": 400000
+  },
+  {
+    "transaction_date": "2026-03-12",
+    "description": "20260312BMRIIDJA010O9936348509 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-12",
+    "description": "20260312BMRIIDJA010O9936348515 BRINIDJA /IKHWAN ANGGORO Uang operasional99102",
+    "debit_account_code": "6-2500",
+    "credit_account_code": "1-1102",
+    "amount": 100000
+  },
+  {
+    "transaction_date": "2026-03-12",
+    "description": "20260312BMRIIDJA010O9936348515 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-12",
+    "description": "20260312BMRIIDJA010O9936348519 BRINIDJA /JUMAWAN Uang e-toll 30k + ua99102",
+    "debit_account_code": "6-2500",
+    "credit_account_code": "1-1102",
+    "amount": 63000
+  },
+  {
+    "transaction_date": "2026-03-12",
+    "description": "20260312BMRIIDJA010O9936348526 CENAIDJA /RISDIANTO Uang bensin 300k + u99102",
+    "debit_account_code": "6-2500",
+    "credit_account_code": "1-1102",
+    "amount": 450000
+  },
+  {
+    "transaction_date": "2026-03-12",
+    "description": "20260312BMRIIDJA010O9936348526 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-12",
+    "description": "20260312BMRIIDJA010O9936348531 BRINIDJA /JUMAWAN Uang bensin 300k + u99102",
+    "debit_account_code": "6-2500",
+    "credit_account_code": "1-1102",
+    "amount": 350000
+  },
+  {
+    "transaction_date": "2026-03-12",
+    "description": "20260312BMRIIDJA010O9936348531 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-12",
+    "description": "20260312BMRIIDJA010O9936348534 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-12",
+    "description": "20260312BMRIIDJA010O9936348538 CENAIDJA /RISDIANTO Uang e-toll tegal99102",
+    "debit_account_code": "6-2500",
+    "credit_account_code": "1-1102",
+    "amount": 235000
+  },
+  {
+    "transaction_date": "2026-03-12",
+    "description": "20260312BMRIIDJA010O9936348538 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-12",
+    "description": "DARI KOPERASI KONSUMEN BHAKTI SENTOSA MA Transfer ATM S1RK1CFS /6770836377/ATM-",
+    "debit_account_code": "1-1104",
+    "credit_account_code": "",
+    "amount": 50000000
+  },
+  {
+    "transaction_date": "2026-03-12",
+    "description": "DARI KOPERASI KONSUMEN BHAKTI SENTOSA MA Transfer ATM S1RK1CFS /6770836379/ATM-",
+    "debit_account_code": "1-1104",
+    "credit_account_code": "",
+    "amount": 5800000
+  },
+  {
+    "transaction_date": "2026-03-12",
+    "description": "20260312CENAIDJA010O0215690669 CENAIDJA/THE GWAN DJIANG 854523056599102",
+    "debit_account_code": "1-1102",
+    "credit_account_code": "",
+    "amount": 472500
+  },
+  {
+    "transaction_date": "2026-03-12",
+    "description": "Reimburse dana talan MCM InhouseTrf KE LAILI FITRIYATIN Transfer Fee 20260312155974424299102",
+    "debit_account_code": "5-1100",
+    "credit_account_code": "1-1102",
+    "amount": 19421400
+  },
+  {
+    "transaction_date": "2026-03-12",
+    "description": "Payment bumbu nota t MCM InhouseTrf KE TRI GUNAWAN Transfer Fee 20260312161076550799102",
+    "debit_account_code": "5-1100",
+    "credit_account_code": "1-1102",
+    "amount": 7495900
+  },
+  {
+    "transaction_date": "2026-03-12",
+    "description": "20260312BMRIIDJA010O9936439806 CENAIDJA /RIDWAN HARHARIANTO Payment roti nota tg99102",
+    "debit_account_code": "5-1100",
+    "credit_account_code": "1-1102",
+    "amount": 685500
+  },
+  {
+    "transaction_date": "2026-03-12",
+    "description": "20260312BMRIIDJA010O9936439806 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-12",
+    "description": "Payment bumbu nota t MCM InhouseTrf KE TRI GUNAWAN Transfer Fee 20260312161176650299102",
+    "debit_account_code": "5-1100",
+    "credit_account_code": "1-1102",
+    "amount": 2060000
+  },
+  {
+    "transaction_date": "2026-03-12",
+    "description": "20260312BMRIIDJA010O9936439810 CENAIDJA /INDIRA EGA OCTAMI NASUTI Payment telur 20 kg99102",
+    "debit_account_code": "5-1100",
+    "credit_account_code": "1-1102",
+    "amount": 550000
+  },
+  {
+    "transaction_date": "2026-03-12",
+    "description": "Payment bumbu nota t MCM InhouseTrf KE TRI GUNAWAN Transfer Fee 20260312161176628299102",
+    "debit_account_code": "5-1100",
+    "credit_account_code": "1-1102",
+    "amount": 2152000
+  },
+  {
+    "transaction_date": "2026-03-12",
+    "description": "20260312BMRIIDJA010O9936439818 CENAIDJA /RIDWAN HARHARIANTO Payment roti nota tg99102",
+    "debit_account_code": "5-1100",
+    "credit_account_code": "1-1102",
+    "amount": 3393500
+  },
+  {
+    "transaction_date": "2026-03-12",
+    "description": "20260312BMRIIDJA010O9936439818 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-12",
+    "description": "Payment bumbu nota t MCM InhouseTrf KE TRI GUNAWAN Transfer Fee 20260312161076353299102",
+    "debit_account_code": "5-1100",
+    "credit_account_code": "1-1102",
+    "amount": 3826500
+  },
+  {
+    "transaction_date": "2026-03-12",
+    "description": "20260312BMRIIDJA010O9936439822 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-12",
+    "description": "20260312BMRIIDJA010O9936439826 CENAIDJA/ARIF MAHALI Payment susu ultra 299102",
+    "debit_account_code": "5-1100",
+    "credit_account_code": "1-1102",
+    "amount": 3741000
+  },
+  {
+    "transaction_date": "2026-03-12",
+    "description": "20260312BMRIIDJA010O9936439826 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-12",
+    "description": "20260312BMRIIDJA010O9936439830 CENAIDJA /RIDWAN HARHARIANTO Payment roti nota tg99102",
+    "debit_account_code": "5-1100",
+    "credit_account_code": "1-1102",
+    "amount": 7660500
+  },
+  {
+    "transaction_date": "2026-03-12",
+    "description": "20260312BMRIIDJA010O9936439830 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-12",
+    "description": "Reimburse isi e-toll MCM InhouseTrf KE NUR ARIFIYAH NINGRUM Transfer Fee 20260312160775304899102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 472000
+  },
+  {
+    "transaction_date": "2026-03-12",
+    "description": "20260312BMRIIDJA010O9936444255 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-12",
+    "description": "20260312BMRIIDJA010O9936444264 CENAIDJA/RIZKI ARIF NUGROHO Payment tempe dan ta99102",
+    "debit_account_code": "5-1100",
+    "credit_account_code": "1-1102",
+    "amount": 9980750
+  },
+  {
+    "transaction_date": "2026-03-12",
+    "description": "20260312BMRIIDJA010O9936444264 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-12",
+    "description": "DARI KOPERASI KONSUMEN PERSATUAN BHAKTI Transfer ATM S1RK1CFS /6770836543/ATM-",
+    "debit_account_code": "1-1103",
+    "credit_account_code": "",
+    "amount": 50000000
+  },
+  {
+    "transaction_date": "2026-03-12",
+    "description": "DARI KOPERASI KONSUMEN PERSATUAN BHAKTI Transfer ATM S1RK1CFS /6770836547/ATM-",
+    "debit_account_code": "1-1103",
+    "credit_account_code": "",
+    "amount": 16800000
+  },
+  {
+    "transaction_date": "2026-03-12",
+    "description": "20260312BMRIIDJA010O9936505949 BRINIDJA/KUNTI ULFA TARROHMI Reimburse dana talan99102",
+    "debit_account_code": "5-1100",
+    "credit_account_code": "1-1102",
+    "amount": 16244600
+  },
+  {
+    "transaction_date": "2026-03-12",
+    "description": "20260312BMRIIDJA010O9936505949 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  },
+  {
+    "transaction_date": "2026-03-12",
+    "description": "20260312BMRIIDJA010O9936509744 SSPIIDJA /SUNGKAR SURYO SAPUTRO Tambahan uang",
+    "debit_account_code": "6-2500",
+    "credit_account_code": "1-1102",
+    "amount": 100000
+  },
+  {
+    "transaction_date": "2026-03-12",
+    "description": "20260312BMRIIDJA010O9936509744 99102",
+    "debit_account_code": "",
+    "credit_account_code": "1-1102",
+    "amount": 2500
+  }
+]

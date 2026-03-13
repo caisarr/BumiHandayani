@@ -826,11 +826,40 @@ def create_manual_receipt(payload: ManualReceiptSchema):
 async def analyze_mutations_file(
     bank_account_code: str = Form(...),
     analysis_mode: str = Form("all"), 
-    file: UploadFile = File(...)
+    file: Optional[UploadFile] = File(None),
+    mutation_text: Optional[str] = Form(None)
 ):
     try:
-        pdf_reader = PyPDF2.PdfReader(file.file)
-        total_pages = len(pdf_reader.pages)
+        # Fast path 1: Coba tangkap JSON Text langsung
+        if mutation_text and mutation_text.strip():
+            try:
+                parsed_text = json.loads(mutation_text.strip())
+                if isinstance(parsed_text, list) and len(parsed_text) > 0:
+                    needs_ai = False
+                    for item in parsed_text:
+                        if not item.get("debit_account_code") or not item.get("credit_account_code"):
+                            needs_ai = True
+                            break
+                    
+                    if not needs_ai:
+                        # Valid JSON array and all accounts filled, bypass AI
+                        return {"status": "success", "data": parsed_text, "total_pages_processed": 1, "source": "direct_json"}
+            except json.JSONDecodeError:
+                pass # Bukan format JSON murni, akan dilempar ke AI
+        
+        # Ekstrak Teks
+        full_text = ""
+        total_pages = 1
+        
+        if file and file.filename:
+            pdf_reader = PyPDF2.PdfReader(file.file)
+            total_pages = len(pdf_reader.pages)
+        elif mutation_text and mutation_text.strip():
+            full_text = mutation_text.strip()
+            total_pages = 1
+        else:
+            raise HTTPException(status_code=400, detail="Silakan upload PDF atau paste teks mutasi.")
+            
         
         api_key = os.getenv("GEMINI_API_KEY")
         if not api_key: raise HTTPException(status_code=500, detail="GEMINI_API_KEY belum diset.")
@@ -871,25 +900,28 @@ async def analyze_mutations_file(
 
         all_parsed_data = []
         chunk_size = 30 
+        
+        # Fungsi pembantu untuk memproses satu prompt ke Gemini
+        async def process_with_gemini_chunk(prompt_text):
+            try:
+                response = model.generate_content(prompt_text, generation_config=genai.types.GenerationConfig(temperature=0.0))
+                if not response.text: return []
+                    
+                result_text = response.text.strip()
+                if result_text.startswith("```json"): result_text = result_text[7:-3].strip()
+                elif result_text.startswith("```"): result_text = result_text[3:-3].strip()
+                    
+                if not result_text: return []
+                    
+                parsed_chunk = json.loads(result_text)
+                if isinstance(parsed_chunk, list) and len(parsed_chunk) > 0:
+                    return parsed_chunk
+            except Exception:
+                pass
+            return []
 
-        for i in range(0, total_pages, chunk_size):
-            chunk_text = ""
-            end_page = min(i + chunk_size, total_pages)
-            for j in range(i, end_page):
-                chunk_text += pdf_reader.pages[j].extract_text() + "\n"
-            
-            if not chunk_text.strip(): continue
-
-            prompt = f"""
-Anda adalah seorang Akuntan Pencocok Data.
-Tugas Anda membaca teks ekstraksi e-Statement Bank PDF dan menjurnalnya.
-
-Daftar Akun yang valid:
-{coa_text}
-
-Teks Mutasi Bank (Halaman {i+1} - {end_page} dari {total_pages}):
-{chunk_text}
-
+        # Common Instructions
+        common_instructions = f"""
 INSTRUKSI WAJIB:
 1. Akun Kas/Bank mutasi ini adalah: {bank_account_code}.
 2. Ekstrak transaksi mutasi uang. Abaikan baris saldo bank.
@@ -902,22 +934,69 @@ Contoh Output:
   {{ "transaction_date": "2026-01-31", "description": "TRSF E-BANKING BPK BUDI", "debit_account_code": "{bank_account_code}", "credit_account_code": "", "amount": 19950000 }}
 ]
 """
+        
+        # Jika menggunakan PDF
+        if file and file.filename:
+            for i in range(0, total_pages, chunk_size):
+                chunk_text = ""
+                end_page = min(i + chunk_size, total_pages)
+                for j in range(i, end_page):
+                    chunk_text += pdf_reader.pages[j].extract_text() + "\n"
+                
+                if not chunk_text.strip(): continue
+
+                prompt = f"""
+Anda adalah seorang Akuntan Pencocok Data.
+Tugas Anda membaca teks ekstraksi e-Statement Bank PDF dan menjurnalnya.
+
+Daftar Akun yang valid:
+{coa_text}
+
+Teks Mutasi Bank (Halaman {i+1} - {end_page} dari {total_pages}):
+{chunk_text}
+{common_instructions}
+"""
+                chunk_result = await process_with_gemini_chunk(prompt)
+                all_parsed_data.extend(chunk_result)
+        else:
+            # Jika teks langsung atau JSON dengan bagian kosong
+            # Mendeteksi apakah full_text ini tadinya adalah JSON
+            is_json_input = False
             try:
-                response = model.generate_content(prompt, generation_config=genai.types.GenerationConfig(temperature=0.0))
-                if not response.text: continue
-                    
-                result_text = response.text.strip()
-                if result_text.startswith("```json"): result_text = result_text[7:-3].strip()
-                elif result_text.startswith("```"): result_text = result_text[3:-3].strip()
-                    
-                if not result_text: continue
-                    
-                parsed_chunk = json.loads(result_text)
-                if isinstance(parsed_chunk, list) and len(parsed_chunk) > 0:
-                    all_parsed_data.extend(parsed_chunk)
-                    
-            except json.JSONDecodeError: continue
-            except Exception: continue 
+                json.loads(full_text)
+                is_json_input = True
+            except:
+                pass
+
+            if is_json_input:
+                prompt_instruction = f"""
+Anda adalah seorang Akuntan Pencocok Data.
+Tugas Anda membaca array JSON transaksi mutasi bank berikut.
+Berdasarkan deskripsi transaksi, tebaklah `debit_account_code` ATAU `credit_account_code` yang masih kosong ("").
+Isi bagian yang kosong tersebut dengan kode akun yang paling relevan dari Daftar Akun yang valid.
+Pertahankan struktur JSON awal.
+
+Daftar Akun yang valid:
+{coa_text}
+
+JSON Transaksi Mutasi Bank:
+{full_text}
+{common_instructions}
+"""
+            else:
+                prompt_instruction = f"""
+Anda adalah seorang Akuntan Pencocok Data.
+Tugas Anda membaca teks mutasi bank dan menjurnalnya.
+
+Daftar Akun yang valid:
+{coa_text}
+
+Teks Mutasi Bank:
+{full_text}
+{common_instructions}
+"""
+            chunk_result = await process_with_gemini_chunk(prompt_instruction)
+            all_parsed_data.extend(chunk_result)
 
         if analysis_mode == "revenue" and all_parsed_data:
             all_invoices = supabase.table("invoices").select("invoice_number, transaction_date, total_amount, contacts(name, sales_account_code)").execute().data

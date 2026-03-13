@@ -9,6 +9,9 @@ import {
   RefreshCw,
   FileText,
   AlertTriangle,
+  CheckCircle2,
+  XCircle,
+  ClipboardCheck,
 } from "lucide-react";
 import { api } from "@/lib/axios";
 import { toast } from "sonner";
@@ -40,6 +43,7 @@ export default function AutoJournalPage() {
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [parsedData, setParsedData] = useState<AIJournalRow[]>([]);
+  const [rawText, setRawText] = useState("");
 
   useEffect(() => {
     fetchAccounts();
@@ -61,8 +65,19 @@ export default function AutoJournalPage() {
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files.length > 0) {
       const file = e.target.files[0];
+      if (file.name.endsWith(".json")) {
+        // Baca file JSON sebagai teks, masukkan ke textarea rawText
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          setRawText(ev.target?.result as string);
+          toast.success(`File JSON "${file.name}" berhasil dibaca!`);
+        };
+        reader.readAsText(file);
+        setSelectedFile(null);
+        return;
+      }
       if (file.type !== "application/pdf") {
-        return toast.error("Hanya menerima file PDF e-Statement!");
+        return toast.error("Hanya menerima file PDF atau JSON!");
       }
       setSelectedFile(file);
     }
@@ -70,8 +85,8 @@ export default function AutoJournalPage() {
 
   const handleAnalyzeFile = async () => {
     if (!selectedBank) return toast.error("Pilih Akun Kas/Bank dulu!");
-    if (!selectedFile)
-      return toast.error("Silakan upload file e-Statement PDF!");
+    if (!selectedFile && !rawText.trim())
+      return toast.error("Silakan upload file PDF atau paste teks JSON!");
 
     setIsAnalyzing(true);
     const toastId = toast.loading(
@@ -82,7 +97,8 @@ export default function AutoJournalPage() {
       const formData = new FormData();
       formData.append("bank_account_code", selectedBank);
       formData.append("analysis_mode", analysisMode);
-      formData.append("file", selectedFile);
+      if (selectedFile) formData.append("file", selectedFile);
+      if (rawText.trim()) formData.append("mutation_text", rawText.trim());
 
       const res = await api.post("/auto-journal/analyze-file", formData, {
         headers: { "Content-Type": "multipart/form-data" },
@@ -157,6 +173,7 @@ export default function AutoJournalPage() {
       toast.success("Semua transaksi berhasil dijurnal!", { id: toastId });
       setParsedData([]);
       setSelectedFile(null);
+      setRawText("");
       if (fileInputRef.current) fileInputRef.current.value = "";
     } catch (error) {
       toast.error("Gagal menyimpan beberapa transaksi.", { id: toastId });
@@ -170,6 +187,10 @@ export default function AutoJournalPage() {
     0,
   );
   const duplicateCount = parsedData.filter((row) => row.is_duplicate).length;
+  const emptyDebitCount = parsedData.filter((row) => !row.debit_account_code).length;
+  const emptyCreditCount = parsedData.filter((row) => !row.credit_account_code).length;
+  const incompleteCount = parsedData.filter((row) => !row.debit_account_code || !row.credit_account_code).length;
+  const okCount = parsedData.length - incompleteCount - duplicateCount;
 
   return (
     <div className="min-h-screen bg-transparent p-4 md:p-8 pb-32">
@@ -233,50 +254,70 @@ export default function AutoJournalPage() {
             </div>
           </div>
 
-          <div className="flex flex-col">
-            <label className="block text-xs font-bold text-slate-500 mb-2 uppercase">
-              Upload File PDF
-            </label>
-            <div
-              onClick={() => fileInputRef.current?.click()}
-              className={`flex-1 border-2 border-dashed rounded-2xl flex flex-col items-center justify-center p-6 cursor-pointer transition ${selectedFile ? "border-purple-500 bg-purple-50/50" : "border-slate-300 hover:border-purple-400 hover:bg-slate-50/50"}`}
-            >
-              <FileUp
-                size={48}
-                className={
-                  selectedFile ? "text-purple-600 mb-4" : "text-slate-400 mb-4"
-                }
+          <div className="flex flex-col space-y-4">
+            <div>
+              <label className="block text-xs font-bold text-slate-500 mb-2 uppercase">
+                Upload File PDF / JSON
+              </label>
+              <div
+                onClick={() => fileInputRef.current?.click()}
+                className={`flex-1 border-2 border-dashed rounded-2xl flex flex-col items-center justify-center p-4 cursor-pointer transition min-h-[140px] ${selectedFile ? "border-purple-500 bg-purple-50/50" : "border-slate-300 hover:border-purple-400 hover:bg-slate-50/50"}`}
+              >
+                <FileUp
+                  size={32}
+                  className={
+                    selectedFile ? "text-purple-600 mb-2" : "text-slate-400 mb-2"
+                  }
+                />
+                {selectedFile ? (
+                  <div className="text-center">
+                    <p className="font-bold text-purple-700">
+                      {selectedFile.name}
+                    </p>
+                    <p className="text-xs text-purple-500 mt-1">
+                      {(selectedFile.size / 1024).toFixed(1)} KB
+                    </p>
+                  </div>
+                ) : (
+                  <div className="text-center">
+                    <p className="font-bold text-slate-600">
+                      Klik utk Upload PDF
+                    </p>
+                    <p className="text-xs text-slate-400 mt-1">Maksimal 5MB</p>
+                  </div>
+                )}
+              </div>
+              <input
+                type="file"
+                accept=".pdf,.json"
+                ref={fileInputRef}
+                onChange={handleFileChange}
+                className="hidden"
               />
-              {selectedFile ? (
-                <div className="text-center">
-                  <p className="font-bold text-purple-700">
-                    {selectedFile.name}
-                  </p>
-                  <p className="text-xs text-purple-500 mt-1">
-                    {(selectedFile.size / 1024).toFixed(1)} KB
-                  </p>
-                </div>
-              ) : (
-                <div className="text-center">
-                  <p className="font-bold text-slate-600">
-                    Klik untuk memilih file PDF
-                  </p>
-                  <p className="text-xs text-slate-400 mt-1">Maksimal 5MB</p>
-                </div>
-              )}
             </div>
-            <input
-              type="file"
-              accept=".pdf"
-              ref={fileInputRef}
-              onChange={handleFileChange}
-              className="hidden"
-            />
+
+            <div className="relative">
+              <div className="absolute inset-0 flex items-center" aria-hidden="true">
+                <div className="w-full border-t border-slate-200" />
+              </div>
+              <div className="relative flex justify-center">
+                <span className="px-2 bg-white text-xs text-slate-400 font-bold uppercase">ATAU</span>
+              </div>
+            </div>
+
+            <div>
+              <textarea
+                value={rawText}
+                onChange={(e) => setRawText(e.target.value)}
+                placeholder='Paste Teks atau format JSON mutasi di sini...'
+                className="w-full h-32 px-4 py-3 bg-slate-50 border border-slate-200 rounded-2xl text-slate-700 font-medium outline-none focus:border-purple-400 resize-none transition"
+              />
+            </div>
 
             <button
               onClick={handleAnalyzeFile}
-              disabled={isAnalyzing || !selectedFile}
-              className="mt-4 bg-purple-600 hover:bg-purple-700 disabled:bg-slate-300 text-white px-6 py-3 rounded-xl font-bold flex items-center justify-center gap-2 shadow-lg shadow-purple-200 transition transform active:scale-95 w-full"
+              disabled={isAnalyzing || (!selectedFile && !rawText.trim())}
+              className="bg-purple-600 hover:bg-purple-700 disabled:bg-slate-300 text-white px-6 py-4 rounded-xl font-bold flex items-center justify-center gap-2 shadow-lg shadow-purple-200 transition transform active:scale-95 w-full"
             >
               {isAnalyzing ? (
                 <RefreshCw className="animate-spin" size={18} />
@@ -287,6 +328,48 @@ export default function AutoJournalPage() {
             </button>
           </div>
         </div>
+
+        {/* AUTO CHECKING SUMMARY */}
+        {parsedData.length > 0 && (
+          <div className="glass-panel rounded-3xl border border-slate-200 overflow-hidden animate-in fade-in duration-500">
+            <div className="px-5 py-4 border-b border-slate-100 flex items-center gap-2">
+              <ClipboardCheck size={20} className="text-purple-500" />
+              <span className="font-bold text-slate-700">Hasil Auto-Checking</span>
+            </div>
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-0 divide-x divide-slate-100">
+              <div className="px-5 py-4">
+                <p className="text-xs font-bold text-slate-400 uppercase mb-1">Total Transaksi</p>
+                <p className="text-2xl font-black text-slate-700">{parsedData.length}</p>
+              </div>
+              <div className="px-5 py-4">
+                <p className="text-xs font-bold text-slate-400 uppercase mb-1">Siap Disimpan</p>
+                <p className={`text-2xl font-black ${okCount === parsedData.length ? 'text-emerald-600' : 'text-slate-700'}`}>{okCount}</p>
+              </div>
+              <div className="px-5 py-4">
+                <p className="text-xs font-bold text-slate-400 uppercase mb-1">Akun Belum Terisi</p>
+                <p className={`text-2xl font-black ${incompleteCount > 0 ? 'text-amber-500' : 'text-slate-300'}`}>{incompleteCount}</p>
+              </div>
+              <div className="px-5 py-4">
+                <p className="text-xs font-bold text-slate-400 uppercase mb-1">Kemungkinan Duplikat</p>
+                <p className={`text-2xl font-black ${duplicateCount > 0 ? 'text-orange-500' : 'text-slate-300'}`}>{duplicateCount}</p>
+              </div>
+            </div>
+            {incompleteCount > 0 && (
+              <div className="mx-5 mb-4 px-4 py-3 bg-amber-50 border border-amber-200 rounded-xl flex items-start gap-2">
+                <AlertTriangle size={16} className="text-amber-500 mt-0.5 shrink-0" />
+                <div className="text-xs text-amber-700">
+                  <b>{incompleteCount} baris</b> memiliki akun {emptyDebitCount > 0 && `Debit`}{emptyDebitCount > 0 && emptyCreditCount > 0 && " dan "}{emptyCreditCount > 0 && `Kredit`} yang belum terisi. Isi manual di tabel atau kirim ulang ke AI untuk ditebakkan.
+                </div>
+              </div>
+            )}
+            {incompleteCount === 0 && duplicateCount === 0 && (
+              <div className="mx-5 mb-4 px-4 py-3 bg-emerald-50 border border-emerald-200 rounded-xl flex items-center gap-2">
+                <CheckCircle2 size={16} className="text-emerald-500 shrink-0" />
+                <span className="text-xs text-emerald-700 font-semibold">Semua transaksi siap disimpan ke laporan keuangan!</span>
+              </div>
+            )}
+          </div>
+        )}
 
         {/* PREVIEW SECTION */}
         {parsedData.length > 0 && (
