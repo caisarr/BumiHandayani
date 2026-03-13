@@ -9,7 +9,7 @@
   {
     "transaction_date": "2026-03-01",
     "description": "20260301BMRIIDJA010O9933028267 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -44,7 +44,7 @@
   {
     "transaction_date": "2026-03-01",
     "description": "Transaksi Bank",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -58,7 +58,7 @@
   {
     "transaction_date": "2026-03-01",
     "description": "20260301BMRIIDJA010O9933056746 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -72,14 +72,14 @@
   {
     "transaction_date": "2026-03-01",
     "description": "20260301BMRIIDJA010O9933057489 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
   {
     "transaction_date": "2026-03-01",
     "description": "20260301BMRIIDJA010O9933058873 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -93,7 +93,7 @@
   {
     "transaction_date": "2026-03-01",
     "description": "20260301BMRIIDJA010O9933059589 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -135,7 +135,7 @@
   {
     "transaction_date": "2026-03-01",
     "description": "20260301BMRIIDJA010O9933061933 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -149,7 +149,7 @@
   {
     "transaction_date": "2026-03-01",
     "description": "20260301BMRIIDJA010O9933061937 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -177,7 +177,7 @@
   {
     "transaction_date": "2026-03-01",
     "description": "20260301BMRIIDJA010O9933068336 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -198,7 +198,7 @@
   {
     "transaction_date": "2026-03-01",
     "description": "20260301BMRIIDJA010O9933068338 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -219,7 +219,7 @@
   {
     "transaction_date": "2026-03-01",
     "description": "20260301BMRIIDJA010O9933068340 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -233,14 +233,14 @@
   {
     "transaction_date": "2026-03-01",
     "description": "20260301BMRIIDJA010O9933068342 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
   {
     "transaction_date": "2026-03-01",
     "description": "20260301BMRIIDJA010O9933068345 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -254,7 +254,7 @@
   {
     "transaction_date": "2026-03-01",
     "description": "20260301BMRIIDJA010O9933068349 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -268,7 +268,7 @@
   {
     "transaction_date": "2026-03-01",
     "description": "20260301BMRIIDJA010O9933069101 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -282,7 +282,7 @@
   {
     "transaction_date": "2026-03-01",
     "description": "Transaksi Bank",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -296,7 +296,7 @@
   {
     "transaction_date": "2026-03-01",
     "description": "20260301BMRIIDJA010O9933069106 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -324,7 +324,7 @@
   {
     "transaction_date": "2026-03-01",
     "description": "20260301BMRIIDJA010O9933071319 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -338,7 +338,7 @@
   {
     "transaction_date": "2026-03-01",
     "description": "20260301BMRIIDJA010O9933072053 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -366,7 +366,7 @@
   {
     "transaction_date": "2026-03-01",
     "description": "20260301BMRIIDJA010O9933075438 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -380,7 +380,7 @@
   {
     "transaction_date": "2026-03-01",
     "description": "20260301BMRIIDJA010O9933075441 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -394,7 +394,7 @@
   {
     "transaction_date": "2026-03-01",
     "description": "20260301BMRIIDJA010O9933075443 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -408,7 +408,7 @@
   {
     "transaction_date": "2026-03-01",
     "description": "20260301BMRIIDJA010O9933075447 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -422,14 +422,14 @@
   {
     "transaction_date": "2026-03-01",
     "description": "20260301BMRIIDJA010O9933075449 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
   {
     "transaction_date": "2026-03-01",
     "description": "20260301BMRIIDJA010O9933075751 CENAIDJA /AMANDA ODIVIANI AYYASYI Gaji Februari 202699102",
-    "debit_account_code": "",
+    "debit_account_code": "5-1200",
     "credit_account_code": "1-1102",
     "amount": 5570000
   },
@@ -443,21 +443,21 @@
   {
     "transaction_date": "2026-03-01",
     "description": "20260301BMRIIDJA010O9933075754 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
   {
     "transaction_date": "2026-03-01",
     "description": "20260301BMRIIDJA010O9933075756 CENAIDJA /ANDINA LUN FELITA KINASI Gaji Februari 202699102",
-    "debit_account_code": "",
+    "debit_account_code": "5-1200",
     "credit_account_code": "1-1102",
     "amount": 5570000
   },
   {
     "transaction_date": "2026-03-01",
     "description": "20260301BMRIIDJA010O9933075756 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -478,7 +478,7 @@
   {
     "transaction_date": "2026-03-01",
     "description": "Transaksi Bank",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -499,7 +499,7 @@
   {
     "transaction_date": "2026-03-01",
     "description": "20260301BMRIIDJA010O9933079322 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -520,7 +520,7 @@
   {
     "transaction_date": "2026-03-01",
     "description": "20260301BMRIIDJA010O9933079329 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -534,7 +534,7 @@
   {
     "transaction_date": "2026-03-01",
     "description": "20260301BMRIIDJA010O9933079332 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -548,7 +548,7 @@
   {
     "transaction_date": "2026-03-01",
     "description": "20260301BMRIIDJA010O9933079334 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -562,7 +562,7 @@
   {
     "transaction_date": "2026-03-01",
     "description": "20260301BMRIIDJA010O9933079337 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -576,7 +576,7 @@
   {
     "transaction_date": "2026-03-01",
     "description": "20260301BMRIIDJA010O9933079339 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -597,7 +597,7 @@
   {
     "transaction_date": "2026-03-01",
     "description": "20260301BMRIIDJA010O9933081521 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -611,7 +611,7 @@
   {
     "transaction_date": "2026-03-01",
     "description": "20260301BMRIIDJA010O9933091147 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -653,7 +653,7 @@
   {
     "transaction_date": "2026-03-01",
     "description": "20260301BMRIIDJA010O9933111772 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -674,14 +674,14 @@
   {
     "transaction_date": "2026-03-01",
     "description": "Transaksi Bank",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
   {
     "transaction_date": "2026-03-01",
     "description": "Reimburse isi e-toll MCM InhouseTrf KE NUR ARIFIYAH NINGRUM Transfer Fee 20260301191497942599102",
-    "debit_account_code": "",
+    "debit_account_code": "6-2300",
     "credit_account_code": "1-1102",
     "amount": 231000
   },
@@ -695,7 +695,7 @@
   {
     "transaction_date": "2026-03-01",
     "description": "20260301BMRIIDJA010O9933111776 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -723,7 +723,7 @@
   {
     "transaction_date": "2026-03-02",
     "description": "20260302BMRIIDJA010O9933188278 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -737,7 +737,7 @@
   {
     "transaction_date": "2026-03-02",
     "description": "20260302BMRIIDJA010O9933208892 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -751,7 +751,7 @@
   {
     "transaction_date": "2026-03-02",
     "description": "20260302BMRIIDJA010O9933218069 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -765,7 +765,7 @@
   {
     "transaction_date": "2026-03-02",
     "description": "20260302BMRIIDJA010O9933228312 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -786,7 +786,7 @@
   {
     "transaction_date": "2026-03-02",
     "description": "20260302BMRIIDJA010O9933240314 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -807,7 +807,7 @@
   {
     "transaction_date": "2026-03-02",
     "description": "20260302BMRIIDJA010O9933273405 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -821,7 +821,7 @@
   {
     "transaction_date": "2026-03-02",
     "description": "20260302BMRIIDJA010O9933273412 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -842,7 +842,7 @@
   {
     "transaction_date": "2026-03-02",
     "description": "20260302BMRIIDJA010O9933273414 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -856,14 +856,14 @@
   {
     "transaction_date": "2026-03-02",
     "description": "20260302BMRIIDJA010O9933273416 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
   {
     "transaction_date": "2026-03-02",
     "description": "Reimburse isi e-toll MCM InhouseTrf KE NUR ARIFIYAH NINGRUM Transfer Fee 20260302123359739999102",
-    "debit_account_code": "",
+    "debit_account_code": "6-2300",
     "credit_account_code": "1-1102",
     "amount": 212000
   },
@@ -877,7 +877,7 @@
   {
     "transaction_date": "2026-03-02",
     "description": "20260302BMRIIDJA010O9933273421 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -898,7 +898,7 @@
   {
     "transaction_date": "2026-03-02",
     "description": "20260302BMRIIDJA010O9933273806 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -912,14 +912,14 @@
   {
     "transaction_date": "2026-03-02",
     "description": "20260302BMRIIDJA010O9933273810 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
   {
     "transaction_date": "2026-03-02",
     "description": "20260302BMRIIDJA010O9933273812 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -933,7 +933,7 @@
   {
     "transaction_date": "2026-03-02",
     "description": "20260302BMRIIDJA010O9933273814 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -947,7 +947,7 @@
   {
     "transaction_date": "2026-03-02",
     "description": "20260302BMRIIDJA010O9933283103 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -968,28 +968,28 @@
   {
     "transaction_date": "2026-03-02",
     "description": "20260302BMRIIDJA010O9933456022 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
   {
     "transaction_date": "2026-03-02",
     "description": "20260302BMRIIDJA010O9933456024 BRINIDJA /ANDINA LUN FELITA KI Reimburse keperluan99102",
-    "debit_account_code": "",
+    "debit_account_code": "5-1200",
     "credit_account_code": "1-1102",
     "amount": 2008200
   },
   {
     "transaction_date": "2026-03-02",
     "description": "20260302BMRIIDJA010O9933456024 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
   {
     "transaction_date": "2026-03-02",
     "description": "20260302BMRIIDJA010O9933465088 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -1003,7 +1003,7 @@
   {
     "transaction_date": "2026-03-02",
     "description": "20260302BMRIIDJA010O9933465325 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -1031,7 +1031,7 @@
   {
     "transaction_date": "2026-03-03",
     "description": "20260303BMRIIDJA010O9933560066 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -1045,7 +1045,7 @@
   {
     "transaction_date": "2026-03-03",
     "description": "20260303BMRIIDJA010O9933566723 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -1059,7 +1059,7 @@
   {
     "transaction_date": "2026-03-03",
     "description": "20260303BMRIIDJA010O9933566728 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -1080,7 +1080,7 @@
   {
     "transaction_date": "2026-03-03",
     "description": "20260303BMRIIDJA010O9933566742 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -1101,14 +1101,14 @@
   {
     "transaction_date": "2026-03-03",
     "description": "20260303BMRIIDJA010O9933653333 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
   {
     "transaction_date": "2026-03-03",
     "description": "Raimburse isi e-toll MCM InhouseTrf KE NUR ARIFIYAH NINGRUM Transfer Fee 20260303134987085999102",
-    "debit_account_code": "",
+    "debit_account_code": "6-2300",
     "credit_account_code": "1-1102",
     "amount": 50000
   },
@@ -1122,7 +1122,7 @@
   {
     "transaction_date": "2026-03-03",
     "description": "20260303BMRIIDJA010O9933653342 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -1171,7 +1171,7 @@
   {
     "transaction_date": "2026-03-03",
     "description": "20260303BMRIIDJA010O9933775722 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -1192,7 +1192,7 @@
   {
     "transaction_date": "2026-03-03",
     "description": "20260303BMRIIDJA010O9933776864 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -1206,14 +1206,14 @@
   {
     "transaction_date": "2026-03-03",
     "description": "20260303BMRIIDJA010O9933791294 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
   {
     "transaction_date": "2026-03-04",
     "description": "20260304BMRIIDJA010O9933818125 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -1227,7 +1227,7 @@
   {
     "transaction_date": "2026-03-04",
     "description": "20260304BMRIIDJA010O9933847533 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -1248,14 +1248,14 @@
   {
     "transaction_date": "2026-03-04",
     "description": "20260304BMRIIDJA010O9933868016 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
   {
     "transaction_date": "2026-03-04",
     "description": "20260304BMRIIDJA010O9933879721 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -1269,7 +1269,7 @@
   {
     "transaction_date": "2026-03-04",
     "description": "20260304BMRIIDJA010O9933893993 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -1283,7 +1283,7 @@
   {
     "transaction_date": "2026-03-04",
     "description": "20260304BMRIIDJA010O9933894153 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -1297,7 +1297,7 @@
   {
     "transaction_date": "2026-03-04",
     "description": "Transaksi Bank",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -1311,7 +1311,7 @@
   {
     "transaction_date": "2026-03-04",
     "description": "20260304BMRIIDJA010O9933894164 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -1325,14 +1325,14 @@
   {
     "transaction_date": "2026-03-04",
     "description": "20260304BMRIIDJA010O9933917410 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
   {
     "transaction_date": "2026-03-04",
     "description": "20260304BMRIIDJA010O9933921540 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -1346,7 +1346,7 @@
   {
     "transaction_date": "2026-03-04",
     "description": "20260304BMRIIDJA010O9933927674 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -1360,7 +1360,7 @@
   {
     "transaction_date": "2026-03-04",
     "description": "20260304BMRIIDJA010O9933965945 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -1381,7 +1381,7 @@
   {
     "transaction_date": "2026-03-04",
     "description": "20260304BMRIIDJA010O9934020790 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -1395,7 +1395,7 @@
   {
     "transaction_date": "2026-03-04",
     "description": "20260304BMRIIDJA010O9934037493 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -1430,7 +1430,7 @@
   {
     "transaction_date": "2026-03-04",
     "description": "20260304BMRIIDJA010O9934083438 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -1451,7 +1451,7 @@
   {
     "transaction_date": "2026-03-04",
     "description": "20260304BMRIIDJA010O9934102026 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -1465,7 +1465,7 @@
   {
     "transaction_date": "2026-03-04",
     "description": "20260304BMRIIDJA010O9934102187 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -1521,7 +1521,7 @@
   {
     "transaction_date": "2026-03-05",
     "description": "20260305BMRIIDJA010O9934260887 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -1535,7 +1535,7 @@
   {
     "transaction_date": "2026-03-05",
     "description": "20260305BMRIIDJA010O9934268060 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -1549,7 +1549,7 @@
   {
     "transaction_date": "2026-03-05",
     "description": "20260305BMRIIDJA010O9934268066 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -1563,7 +1563,7 @@
   {
     "transaction_date": "2026-03-05",
     "description": "20260305BMRIIDJA010O9934268076 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -1591,7 +1591,7 @@
   {
     "transaction_date": "2026-03-05",
     "description": "20260305BMRIIDJA010O9934341935 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -1605,7 +1605,7 @@
   {
     "transaction_date": "2026-03-05",
     "description": "20260305BMRIIDJA010O9934361512 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -1633,7 +1633,7 @@
   {
     "transaction_date": "2026-03-05",
     "description": "Angsuran mobil MCM InhouseTrf KE ALYA NOVITA SISWATI Transfer Fee 20260305174666895599102",
-    "debit_account_code": "",
+    "debit_account_code": "6-2700",
     "credit_account_code": "1-1102",
     "amount": 5300000
   },
@@ -1654,70 +1654,70 @@
   {
     "transaction_date": "2026-03-05",
     "description": "Transfer Fee 202603051736626373 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 6500
   },
   {
     "transaction_date": "2026-03-05",
     "description": "Angsuran mobil (kont 8808253380009847",
-    "debit_account_code": "",
+    "debit_account_code": "6-2700",
     "credit_account_code": "1-1102",
     "amount": 11525000
   },
   {
     "transaction_date": "2026-03-05",
     "description": "Transfer Fee 202603051737628393 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 6500
   },
   {
     "transaction_date": "2026-03-05",
     "description": "20260305BMRIIDJA010O9934427265 BDINIDJA/ADIRA INDRA ASHOKA MAHENDRAYANA Angsuran mobil",
-    "debit_account_code": "",
+    "debit_account_code": "6-2700",
     "credit_account_code": "1-1102",
     "amount": 5350000
   },
   {
     "transaction_date": "2026-03-05",
     "description": "20260305BMRIIDJA010O9934427265 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
   {
     "transaction_date": "2026-03-05",
     "description": "20260305BMRIIDJA010O9934427267 BDINIDJA/ADIRA TEGUH IRAWAN Angsuran mobil picku99102",
-    "debit_account_code": "",
+    "debit_account_code": "6-2700",
     "credit_account_code": "1-1102",
     "amount": 5100000
   },
   {
     "transaction_date": "2026-03-05",
     "description": "20260305BMRIIDJA010O9934427269 CENAIDJA /TEGUH IRAWAN - PT BCA FINANCE Angsuran mobil",
-    "debit_account_code": "",
+    "debit_account_code": "6-2700",
     "credit_account_code": "1-1102",
     "amount": 4833600
   },
   {
     "transaction_date": "2026-03-05",
     "description": "20260305BMRIIDJA010O9934427269 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
   {
     "transaction_date": "2026-03-05",
     "description": "Angsuran mobil (kont 8808253380009849 /OI36000846542391 Transfer Fee",
-    "debit_account_code": "",
+    "debit_account_code": "6-2700",
     "credit_account_code": "1-1102",
     "amount": 11525000
   },
   {
     "transaction_date": "2026-03-05",
     "description": "Transfer Fee 202603051735627466 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 6500
   },
@@ -1759,7 +1759,7 @@
   {
     "transaction_date": "2026-03-06",
     "description": "20260306BMRIIDJA010O9934476678 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -1780,7 +1780,7 @@
   {
     "transaction_date": "2026-03-05",
     "description": "20260305BMRIIDJA010O9934474333 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -1815,14 +1815,14 @@
   {
     "transaction_date": "2026-03-05",
     "description": "20260305BMRIIDJA010O9934474364 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
   {
     "transaction_date": "2026-03-05",
     "description": "Reimburse isi e-toll MCM InhouseTrf KE NUR ARIFIYAH NINGRUM Transfer Fee 20260305232185682099102",
-    "debit_account_code": "",
+    "debit_account_code": "6-2300",
     "credit_account_code": "1-1102",
     "amount": 151000
   },
@@ -1850,7 +1850,7 @@
   {
     "transaction_date": "2026-03-05",
     "description": "20260305BMRIIDJA010O9934474370 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -1871,7 +1871,7 @@
   {
     "transaction_date": "2026-03-06",
     "description": "UBP60218959102FFFFFF8959111000702046 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -1885,7 +1885,7 @@
   {
     "transaction_date": "2026-03-06",
     "description": "UBP60213000002800000000409290049 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -1913,7 +1913,7 @@
   {
     "transaction_date": "2026-03-06",
     "description": "20260306BMRIIDJA010O9934552204 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -1927,7 +1927,7 @@
   {
     "transaction_date": "2026-03-06",
     "description": "20260306BMRIIDJA010O9934552210 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -1941,7 +1941,7 @@
   {
     "transaction_date": "2026-03-06",
     "description": "Transaksi Bank",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -1955,7 +1955,7 @@
   {
     "transaction_date": "2026-03-06",
     "description": "20260306BMRIIDJA010O9934552229 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -1969,14 +1969,14 @@
   {
     "transaction_date": "2026-03-06",
     "description": "20260306BMRIIDJA010O9934552239 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
   {
     "transaction_date": "2026-03-06",
     "description": "20260306BMRIIDJA010O9934602863 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -1990,7 +1990,7 @@
   {
     "transaction_date": "2026-03-06",
     "description": "20260306BMRIIDJA010O9934602866 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -2004,7 +2004,7 @@
   {
     "transaction_date": "2026-03-06",
     "description": "20260306BMRIIDJA010O9934602872 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -2018,7 +2018,7 @@
   {
     "transaction_date": "2026-03-06",
     "description": "Transaksi Bank",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -2053,7 +2053,7 @@
   {
     "transaction_date": "2026-03-07",
     "description": "20260307BMRIIDJA010O9934854361 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -2095,7 +2095,7 @@
   {
     "transaction_date": "2026-03-07",
     "description": "20260307BMRIIDJA010O9934907550 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -2116,7 +2116,7 @@
   {
     "transaction_date": "2026-03-07",
     "description": "Transaksi Bank",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -2137,7 +2137,7 @@
   {
     "transaction_date": "2026-03-07",
     "description": "20260307BMRIIDJA010O9934908104 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -2158,7 +2158,7 @@
   {
     "transaction_date": "2026-03-07",
     "description": "20260307BMRIIDJA010O9934914941 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -2172,7 +2172,7 @@
   {
     "transaction_date": "2026-03-07",
     "description": "20260307BMRIIDJA010O9934926049 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -2186,7 +2186,7 @@
   {
     "transaction_date": "2026-03-07",
     "description": "20260307BMRIIDJA010O9934937894 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -2207,7 +2207,7 @@
   {
     "transaction_date": "2026-03-07",
     "description": "20260307BMRIIDJA010O9935011884 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -2221,7 +2221,7 @@
   {
     "transaction_date": "2026-03-07",
     "description": "20260307BMRIIDJA010O9935011886 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -2242,7 +2242,7 @@
   {
     "transaction_date": "2026-03-08",
     "description": "20260308BMRIIDJA010O9935023010 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -2256,14 +2256,14 @@
   {
     "transaction_date": "2026-03-08",
     "description": "20260308BMRIIDJA010O9935029073 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
   {
     "transaction_date": "2026-03-08",
     "description": "20260308BMRIIDJA010O9935030404 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -2277,7 +2277,7 @@
   {
     "transaction_date": "2026-03-08",
     "description": "20260308BMRIIDJA010O9935030444 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -2298,14 +2298,14 @@
   {
     "transaction_date": "2026-03-08",
     "description": "20260308BMRIIDJA010O9935042823 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
   {
     "transaction_date": "2026-03-08",
     "description": "20260308BMRIIDJA010O9935044003 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -2319,7 +2319,7 @@
   {
     "transaction_date": "2026-03-08",
     "description": "20260308BMRIIDJA010O9935045275 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -2333,7 +2333,7 @@
   {
     "transaction_date": "2026-03-08",
     "description": "20260308BMRIIDJA010O9935049071 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -2361,7 +2361,7 @@
   {
     "transaction_date": "2026-03-08",
     "description": "20260308BMRIIDJA010O9935073261 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -2382,7 +2382,7 @@
   {
     "transaction_date": "2026-03-09",
     "description": "20260309BMRIIDJA010O9935097520 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -2403,7 +2403,7 @@
   {
     "transaction_date": "2026-03-09",
     "description": "20260309BMRIIDJA010O9935124335 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -2417,14 +2417,14 @@
   {
     "transaction_date": "2026-03-09",
     "description": "20260309BMRIIDJA010O9935131055 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
   {
     "transaction_date": "2026-03-09",
     "description": "20260309BMRIIDJA010O9935153674 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -2445,7 +2445,7 @@
   {
     "transaction_date": "2026-03-09",
     "description": "20260309BMRIIDJA010O9935176283 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -2459,14 +2459,14 @@
   {
     "transaction_date": "2026-03-09",
     "description": "20260309BMRIIDJA010O9935196119 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
   {
     "transaction_date": "2026-03-09",
     "description": "20260309BMRIIDJA010O9935196126 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -2480,7 +2480,7 @@
   {
     "transaction_date": "2026-03-09",
     "description": "20260309BMRIIDJA010O9935196130 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -2494,7 +2494,7 @@
   {
     "transaction_date": "2026-03-09",
     "description": "20260309BMRIIDJA010O9935196134 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -2536,14 +2536,14 @@
   {
     "transaction_date": "2026-03-09",
     "description": "20260309BMRIIDJA010O9935297270 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
   {
     "transaction_date": "2026-03-09",
     "description": "20260309BMRIIDJA010O9935328388 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -2578,7 +2578,7 @@
   {
     "transaction_date": "2026-03-09",
     "description": "20260309BMRIIDJA010O9935391591 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -2592,7 +2592,7 @@
   {
     "transaction_date": "2026-03-10",
     "description": "20260310BMRIIDJA010O9935473460 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -2606,7 +2606,7 @@
   {
     "transaction_date": "2026-03-10",
     "description": "20260310BMRIIDJA010O9935523278 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -2620,14 +2620,14 @@
   {
     "transaction_date": "2026-03-10",
     "description": "20260310BMRIIDJA010O9935523283 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
   {
     "transaction_date": "2026-03-10",
     "description": "20260310BMRIIDJA010O9935527359 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -2641,7 +2641,7 @@
   {
     "transaction_date": "2026-03-10",
     "description": "20260310BMRIIDJA010O9935536250 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -2662,7 +2662,7 @@
   {
     "transaction_date": "2026-03-10",
     "description": "20260310BMRIIDJA010O9935536808 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -2683,7 +2683,7 @@
   {
     "transaction_date": "2026-03-10",
     "description": "20260310BMRIIDJA010O9935553325 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -2704,7 +2704,7 @@
   {
     "transaction_date": "2026-03-10",
     "description": "20260310BMRIIDJA010O9935582582 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -2718,7 +2718,7 @@
   {
     "transaction_date": "2026-03-10",
     "description": "20260310BMRIIDJA010O9935640082 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -2746,7 +2746,7 @@
   {
     "transaction_date": "2026-03-11",
     "description": "20260311BMRIIDJA010O9935815517 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -2767,7 +2767,7 @@
   {
     "transaction_date": "2026-03-11",
     "description": "20260311BMRIIDJA010O9935858650 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -2788,7 +2788,7 @@
   {
     "transaction_date": "2026-03-11",
     "description": "20260311BMRIIDJA010O9935879871 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -2830,7 +2830,7 @@
   {
     "transaction_date": "2026-03-11",
     "description": "20260311BMRIIDJA010O9935918853 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -2844,14 +2844,14 @@
   {
     "transaction_date": "2026-03-11",
     "description": "20260311BMRIIDJA010O9935921694 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
   {
     "transaction_date": "2026-03-11",
     "description": "20260311BMRIIDJA010O9935928315 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -2865,7 +2865,7 @@
   {
     "transaction_date": "2026-03-11",
     "description": "20260311BMRIIDJA010O9935928321 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -2879,7 +2879,7 @@
   {
     "transaction_date": "2026-03-11",
     "description": "20260311BMRIIDJA010O9935928328 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -2893,7 +2893,7 @@
   {
     "transaction_date": "2026-03-11",
     "description": "Transaksi Bank",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -2907,7 +2907,7 @@
   {
     "transaction_date": "2026-03-11",
     "description": "20260311BMRIIDJA010O9936009002 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -2935,7 +2935,7 @@
   {
     "transaction_date": "2026-03-11",
     "description": "20260311BMRIIDJA010O9936026159 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -2956,7 +2956,7 @@
   {
     "transaction_date": "2026-03-11",
     "description": "20260311BMRIIDJA010O9936066174 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -2977,7 +2977,7 @@
   {
     "transaction_date": "2026-03-11",
     "description": "20260311BMRIIDJA010O9936092354 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -2991,14 +2991,14 @@
   {
     "transaction_date": "2026-03-11",
     "description": "20260311BMRIIDJA010O9936108617 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
   {
     "transaction_date": "2026-03-12",
     "description": "20260312BMRIIDJA010O9936161822 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -3012,7 +3012,7 @@
   {
     "transaction_date": "2026-03-12",
     "description": "20260312BMRIIDJA010O9936166772 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -3054,7 +3054,7 @@
   {
     "transaction_date": "2026-03-12",
     "description": "20260312BMRIIDJA010O9936252452 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -3082,7 +3082,7 @@
   {
     "transaction_date": "2026-03-12",
     "description": "20260312BMRIIDJA010O9936266181 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -3103,14 +3103,14 @@
   {
     "transaction_date": "2026-03-12",
     "description": "20260312BMRIIDJA010O9936299900 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
   {
     "transaction_date": "2026-03-12",
     "description": "20260312BMRIIDJA010O9936311170 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -3124,7 +3124,7 @@
   {
     "transaction_date": "2026-03-12",
     "description": "20260312BMRIIDJA010O9936348509 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -3138,7 +3138,7 @@
   {
     "transaction_date": "2026-03-12",
     "description": "20260312BMRIIDJA010O9936348515 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -3159,7 +3159,7 @@
   {
     "transaction_date": "2026-03-12",
     "description": "20260312BMRIIDJA010O9936348526 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -3173,14 +3173,14 @@
   {
     "transaction_date": "2026-03-12",
     "description": "20260312BMRIIDJA010O9936348531 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
   {
     "transaction_date": "2026-03-12",
     "description": "20260312BMRIIDJA010O9936348534 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -3194,7 +3194,7 @@
   {
     "transaction_date": "2026-03-12",
     "description": "20260312BMRIIDJA010O9936348538 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -3243,7 +3243,7 @@
   {
     "transaction_date": "2026-03-12",
     "description": "20260312BMRIIDJA010O9936439806 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -3278,7 +3278,7 @@
   {
     "transaction_date": "2026-03-12",
     "description": "20260312BMRIIDJA010O9936439818 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -3292,7 +3292,7 @@
   {
     "transaction_date": "2026-03-12",
     "description": "20260312BMRIIDJA010O9936439822 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -3306,7 +3306,7 @@
   {
     "transaction_date": "2026-03-12",
     "description": "20260312BMRIIDJA010O9936439826 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -3320,21 +3320,21 @@
   {
     "transaction_date": "2026-03-12",
     "description": "20260312BMRIIDJA010O9936439830 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
   {
     "transaction_date": "2026-03-12",
     "description": "Reimburse isi e-toll MCM InhouseTrf KE NUR ARIFIYAH NINGRUM Transfer Fee 20260312160775304899102",
-    "debit_account_code": "",
+    "debit_account_code": "6-2300",
     "credit_account_code": "1-1102",
     "amount": 472000
   },
   {
     "transaction_date": "2026-03-12",
     "description": "20260312BMRIIDJA010O9936444255 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -3348,7 +3348,7 @@
   {
     "transaction_date": "2026-03-12",
     "description": "20260312BMRIIDJA010O9936444264 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -3376,7 +3376,7 @@
   {
     "transaction_date": "2026-03-12",
     "description": "20260312BMRIIDJA010O9936505949 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   },
@@ -3390,7 +3390,7 @@
   {
     "transaction_date": "2026-03-12",
     "description": "20260312BMRIIDJA010O9936509744 99102",
-    "debit_account_code": "",
+    "debit_account_code": "9-1100",
     "credit_account_code": "1-1102",
     "amount": 2500
   }

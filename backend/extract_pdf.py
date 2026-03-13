@@ -20,6 +20,17 @@ nama_transportasi = [
     "IKHWAN ANGGORO"
 ]
 
+# Daftar nama penerima untuk Pembelian Produksi Susu (5-1200)
+nama_produksi_susu = [
+    "AMANDA ODIVIANI",
+    "ANDINA LUN FELITA"
+]
+
+# Daftar nama terkait kerugian penipuan (6-3100)
+nama_penipuan = [
+    "MOHAMMAD ANGGA"
+]
+
 def generate_monthly_journals(pdf_path):
     monthly_data = defaultdict(list)
     print(f"Mulai membaca {pdf_path}...")
@@ -71,13 +82,17 @@ def generate_monthly_journals(pdf_path):
                         # JIKA UANG MASUK (Penerimaan)
                         debit_acc = "1-1102" # Nilai default: Kas-Semarang
                         
-                        # Cek apakah transfer berasal dari salah satu cabang Koperasi
-                        for keyword, acc_code in koperasi_mapping.items():
-                            if keyword in desc_upper:
-                                debit_acc = acc_code
-                                break
-                        
-                        credit_acc = "" # Dikosongkan untuk diisi akun Pendapatan/Lawan nanti
+                        # Cek Setor Tunai / ATM -> Modal
+                        keyword_modal = ["SETOR TUNAI", "SETOR ATM", "CASH DEPOSIT", "CDM", "SETORAN TUNAI"]
+                        if any(k in desc_upper for k in keyword_modal):
+                            credit_acc = "3-1100" # Akun Modal
+                        else:
+                            # Cek apakah transfer berasal dari salah satu cabang Koperasi
+                            for keyword, acc_code in koperasi_mapping.items():
+                                if keyword in desc_upper:
+                                    debit_acc = acc_code
+                                    break
+                            credit_acc = "" # Dikosongkan untuk diisi akun Pendapatan/Lawan nanti
                     
                     else: 
                         # JIKA UANG KELUAR (Pengeluaran)
@@ -91,8 +106,16 @@ def generate_monthly_journals(pdf_path):
                         keyword_pembelian = ["PEMBAYARAN", "PEMBELIAN", "PAYMENT", "PAY ", "BAYAR", "BELI", "PURCHASE"]
                         is_pembayaran = any(k in desc_upper for k in keyword_pembelian)
                         
-                        # Aturan 1: Cek nama driver/staff Transportasi Operasional
-                        if any(nama in desc_upper for nama in nama_transportasi):
+                        # Aturan 1: Cek nama terkait kerugian penipuan (prioritas tertinggi)
+                        if any(nama in desc_upper for nama in nama_penipuan):
+                            debit_acc = "6-3100" # Akun Kerugian Akibat Penipuan
+                        
+                        # Aturan 2: Cek nama penerima Produksi Susu
+                        elif any(nama in desc_upper for nama in nama_produksi_susu):
+                            debit_acc = "5-1200" # Akun Pembelian Produksi Susu
+                        
+                        # Aturan 2: Cek nama driver/staff Transportasi Operasional
+                        elif any(nama in desc_upper for nama in nama_transportasi):
                             debit_acc = "6-2500" # Akun Beban Transportasi - Operasional
                             
                         # Aturan 2: Cek keyword "talangan"
@@ -102,6 +125,22 @@ def generate_monthly_journals(pdf_path):
                         # Aturan 3: Pembayaran/pembelian BUKAN cicilan mobil -> Akun Pembelian
                         elif is_pembayaran and not is_cicilan_mobil:
                             debit_acc = "5-1100" # Akun Pembelian
+                        
+                        # Aturan 4: Sewa Mobil -> Beban Sewa Mobil
+                        elif "SEWA MOBIL" in desc_upper or "RENTAL MOBIL" in desc_upper:
+                            debit_acc = "6-1700" # Akun Beban Sewa Mobil
+                        
+                        # Aturan 5: Angsuran/Cicilan Mobil -> Beban Angsuran Mobil
+                        elif "ANGSURAN MOBIL" in desc_upper or "CICILAN MOBIL" in desc_upper:
+                            debit_acc = "6-2700" # Akun Beban Angsuran Mobil
+                        
+                        # Aturan 6: Toll -> Beban Transportasi Toll
+                        elif "TOLL" in desc_upper or "TOL " in desc_upper or "E-TOLL" in desc_upper:
+                            debit_acc = "6-2300" # Akun Beban Transportasi Toll
+                        
+                        # Aturan 6: Nominal 2.500 atau 6.500 -> Beban Administrasi Bank
+                        elif amount in (2500, 6500):
+                            debit_acc = "9-1100" # Akun Beban Administrasi
                             
                         # Default jika tidak ada yang cocok
                         else:
@@ -111,7 +150,7 @@ def generate_monthly_journals(pdf_path):
                     month_key = f"{year}-{month}"
                     monthly_data[month_key].append({
                         "transaction_date": formatted_date,
-                        "description": description[:120].strip(), # Batasi panjang deskripsi maksimal 120 karakter
+                        "description": description.strip(), # Tidak dibatasi panjangnya
                         "debit_account_code": debit_acc,
                         "credit_account_code": credit_acc,
                         "amount": amount

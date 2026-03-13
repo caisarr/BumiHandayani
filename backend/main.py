@@ -960,29 +960,66 @@ Teks Mutasi Bank (Halaman {i+1} - {end_page} dari {total_pages}):
                 all_parsed_data.extend(chunk_result)
         else:
             # Jika teks langsung atau JSON dengan bagian kosong
-            # Mendeteksi apakah full_text ini tadinya adalah JSON
             is_json_input = False
+            parsed_json_input = None
             try:
-                json.loads(full_text)
-                is_json_input = True
+                parsed_json_input = json.loads(full_text)
+                if isinstance(parsed_json_input, list):
+                    is_json_input = True
             except:
                 pass
 
             if is_json_input:
-                prompt_instruction = f"""
-Anda adalah seorang Akuntan Pencocok Data.
-Tugas Anda membaca array JSON transaksi mutasi bank berikut.
-Berdasarkan deskripsi transaksi, tebaklah `debit_account_code` ATAU `credit_account_code` yang masih kosong ("").
-Isi bagian yang kosong tersebut dengan kode akun yang paling relevan dari Daftar Akun yang valid.
-Pertahankan struktur JSON awal.
+                # Pisahkan baris yang lengkap dan yang kosong
+                complete_rows = []
+                incomplete_rows = []
+                for item in parsed_json_input:
+                    if item.get("debit_account_code") and item.get("credit_account_code"):
+                        complete_rows.append(item)
+                    else:
+                        incomplete_rows.append(item)
+                
+                # Baris lengkap langsung dipakai
+                all_parsed_data.extend(complete_rows)
+                
+                # Baris yang kosong dikirim ke Gemini per batch 30
+                ai_batch_size = 30
+                for i in range(0, len(incomplete_rows), ai_batch_size):
+                    batch = incomplete_rows[i:i + ai_batch_size]
+                    prompt_instruction = f"""
+Anda adalah seorang Akuntan Pencocok Data yang sangat teliti.
+Tugas Anda mengisi `debit_account_code` ATAU `credit_account_code` yang masih kosong ("") pada array JSON berikut.
+
+PANDUAN PENGISIAN:
+- Baca kolom `description` (remark/keterangan) setiap transaksi dengan seksama.
+- Gunakan remark tersebut sebagai dasar utama penentuan akun yang paling sesuai.
+- Pilih kode akun dari Daftar Akun yang valid di bawah ini.
+- Pertahankan semua field lain apa adanya, jangan mengubah, menghapus, atau menambah elemen.
+- Akun Kas/Bank utama untuk mutasi ini: {bank_account_code}.
 
 Daftar Akun yang valid:
 {coa_text}
 
-JSON Transaksi Mutasi Bank:
-{full_text}
-{common_instructions}
+JSON Transaksi (batch {i//ai_batch_size + 1}) yang perlu dilengkapi:
+{json.dumps(batch, ensure_ascii=False)}
+
+OUTPUT: JSON ARRAY dengan struktur yang sama persis, semua `debit_account_code` dan `credit_account_code` sudah terisi.
 """
+                    ai_result = await process_with_gemini_chunk(prompt_instruction)
+                    
+                    if ai_result and len(ai_result) == len(batch):
+                        all_parsed_data.extend(ai_result)
+                    else:
+                        # Fallback: jika Gemini gagal, isi akun kosong dengan default logis
+                        for item in batch:
+                            if item.get("debit_account_code") and not item.get("credit_account_code"):
+                                item["credit_account_code"] = "4-1100"  # Pendapatan umum
+                            elif item.get("credit_account_code") and not item.get("debit_account_code"):
+                                item["debit_account_code"] = "5-1100"  # Pembelian
+                            elif not item.get("debit_account_code") and not item.get("credit_account_code"):
+                                item["debit_account_code"] = bank_account_code
+                                item["credit_account_code"] = "4-1100"
+                            all_parsed_data.append(item)
             else:
                 prompt_instruction = f"""
 Anda adalah seorang Akuntan Pencocok Data.
@@ -995,8 +1032,8 @@ Teks Mutasi Bank:
 {full_text}
 {common_instructions}
 """
-            chunk_result = await process_with_gemini_chunk(prompt_instruction)
-            all_parsed_data.extend(chunk_result)
+                chunk_result = await process_with_gemini_chunk(prompt_instruction)
+                all_parsed_data.extend(chunk_result)
 
         if analysis_mode == "revenue" and all_parsed_data:
             all_invoices = supabase.table("invoices").select("invoice_number, transaction_date, total_amount, contacts(name, sales_account_code)").execute().data
@@ -1041,6 +1078,9 @@ Teks Mutasi Bank:
 
         if not all_parsed_data:
             raise HTTPException(status_code=500, detail="AI gagal menemukan transaksi. Pastikan PDF memiliki mutasi yang sesuai.")
+
+        # Urutkan berdasarkan tanggal transaksi (ascending)
+        all_parsed_data.sort(key=lambda x: x.get("transaction_date", ""))
 
         return {"status": "success", "data": all_parsed_data, "total_pages_processed": total_pages}
         
