@@ -465,14 +465,16 @@ def _process_cash_flow(start_date, end_date, net_income):
 
 # --- 3. ENDPOINTS ---
 
+# GANTI KEDUA FUNGSI INI DI backend/reports.py
+
 def generate_financial_reports(start_date, end_date):
-    # Laba Rugi (Periodik)
+    # Laba Rugi & Neraca (Periodik)
     df_ws_period = get_data_for_worksheet(end_date, start_date)
-    df_is, _, net_income_period = _process_financial_data(df_ws_period)
+    df_is, df_bs_period, net_income_period = _process_financial_data(df_ws_period)
     
-    # Neraca (Akumulatif)
+    # Neraca (Akumulatif - Standar Akuntansi)
     df_ws_accum = get_data_for_worksheet(end_date)
-    _, df_bs, _ = _process_financial_data(df_ws_accum)
+    _, df_bs_accum, _ = _process_financial_data(df_ws_accum)
     
     df_cf = _process_cash_flow(start_date, end_date, net_income_period)
     
@@ -493,7 +495,8 @@ def generate_financial_reports(start_date, end_date):
 
     return {
         "IS": clean_for_json(df_is),
-        "BS": clean_for_json(df_bs),
+        "BS": clean_for_json(df_bs_accum),           # Mode Akumulatif
+        "BS_Periodic": clean_for_json(df_bs_period), # Mode Periodik
         "CF": clean_for_json(df_cf), 
         "Journal": frontend_journal
     }
@@ -503,10 +506,10 @@ def generate_excel_bytes(start_date, end_date):
     try:
         # Ambil Data
         df_ws_period = get_data_for_worksheet(end_date, start_date)
-        df_is, _, _ = _process_financial_data(df_ws_period)
+        df_is, df_bs_period, _ = _process_financial_data(df_ws_period)
         
         df_ws_accum = get_data_for_worksheet(end_date)
-        _, df_bs, _ = _process_financial_data(df_ws_accum)
+        _, df_bs_accum, _ = _process_financial_data(df_ws_accum)
         
         df_journal = get_journal_detail(start_date, end_date)
         
@@ -589,8 +592,9 @@ def generate_excel_bytes(start_date, end_date):
             # --- 1. SHEET LABA RUGI ---
             write_financial_sheet(df_is, 'Laba Rugi', 'LAPORAN LABA RUGI')
             
-            # --- 2. SHEET NERACA ---
-            write_financial_sheet(df_bs, 'Neraca', 'LAPORAN NERACA (POSISI KEUANGAN)')
+            # --- 2. SHEET NERACA DIBUAT DUA TAB ---
+            write_financial_sheet(df_bs_accum, 'Neraca (Standar)', 'LAPORAN NERACA (AKUMULATIF)')
+            write_financial_sheet(df_bs_period, 'Neraca (Periodik)', 'LAPORAN NERACA (MUTASI PERIODE)')
             
             # --- 3. SHEET JURNAL UMUM (OLD EXCEL STYLE) ---
             if not df_journal.empty:

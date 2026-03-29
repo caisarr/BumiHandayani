@@ -40,6 +40,7 @@ interface JournalRow {
 interface ReportData {
   IS: ReportRow[];
   BS: ReportRow[];
+  BS_Periodic: ReportRow[]; // Tambahan baru
   CF: ReportRow[];
   Journal: JournalRow[];
 }
@@ -56,6 +57,9 @@ export default function ReportsPage() {
 
   // --- STATE FILTER TANGGAL (FIXED) ---
   const [filterMode, setFilterMode] = useState<"daily" | "range">("daily");
+  
+  // --- STATE UNTUK TOGGLE NERACA ---
+  const [bsMode, setBsMode] = useState<"standard" | "periodic">("standard");
 
   // Gunakan toLocalISOString agar tidak mundur 1 hari
   const [currentDate, setCurrentDate] = useState(toLocalISOString(new Date()));
@@ -71,6 +75,7 @@ export default function ReportsPage() {
   const [reportData, setReportData] = useState<ReportData>({
     IS: [],
     BS: [],
+    BS_Periodic: [], // Inisialisasi tambahan baru
     CF: [],
     Journal: [],
   });
@@ -102,10 +107,11 @@ export default function ReportsPage() {
       const res = await api.get("/reports/view", {
         params: { start_date: start, end_date: end },
       });
-      const data = res.data || { IS: [], BS: [], CF: [], Journal: [] };
+      const data = res.data || { IS: [], BS: [], BS_Periodic: [], CF: [], Journal: [] };
       setReportData({
         IS: Array.isArray(data.IS) ? data.IS : [],
         BS: Array.isArray(data.BS) ? data.BS : [],
+        BS_Periodic: Array.isArray(data.BS_Periodic) ? data.BS_Periodic : [], // Map data tambahan
         CF: Array.isArray(data.CF) ? data.CF : [],
         Journal: Array.isArray(data.Journal) ? data.Journal : [],
       });
@@ -522,7 +528,6 @@ export default function ReportsPage() {
                     className="px-3 py-2 bg-transparent text-slate-800 font-medium text-sm outline-none cursor-pointer"
                   />
                 </div>
-                {/* Tombol Tampilkan dihapus karena sudah otomatis, tapi bisa dibiarkan untuk visual */}
                 <button
                   onClick={fetchReports}
                   className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-lg font-bold text-sm flex items-center gap-2 shadow-md shadow-blue-100 transition transform active:scale-95 w-full md:w-auto justify-center"
@@ -559,7 +564,45 @@ export default function ReportsPage() {
         {/* DATA CONTAINER */}
         <div className="glass-panel rounded-3xl shadow-sm border border-slate-200 overflow-hidden min-h-[400px]">
           {activeTab === "IS" && renderFinancialTable(reportData.IS)}
-          {activeTab === "BS" && renderFinancialTable(reportData.BS)}
+          
+          {/* BAGIAN NERACA DENGAN TOGGLE MODE */}
+          {activeTab === "BS" && (
+            <div>
+              <div className="p-4 border-b border-slate-100 bg-slate-50/50 flex flex-col md:flex-row md:items-center justify-between gap-3">
+                <span className="text-sm font-semibold text-slate-600">
+                  Mode Tampilan Neraca:
+                </span>
+                <div className="flex bg-slate-200/50 p-1 rounded-lg w-fit">
+                  <button
+                    onClick={() => setBsMode("standard")}
+                    className={`px-4 py-1.5 text-xs font-bold rounded-md transition-all ${
+                      bsMode === "standard"
+                        ? "bg-white text-blue-600 shadow-sm"
+                        : "text-slate-500 hover:text-slate-700"
+                    }`}
+                  >
+                    Standar (Akumulatif)
+                  </button>
+                  <button
+                    onClick={() => setBsMode("periodic")}
+                    className={`px-4 py-1.5 text-xs font-bold rounded-md transition-all ${
+                      bsMode === "periodic"
+                        ? "bg-white text-blue-600 shadow-sm"
+                        : "text-slate-500 hover:text-slate-700"
+                    }`}
+                  >
+                    Mutasi (Periode Saja)
+                  </button>
+                </div>
+              </div>
+              
+              {/* Render data berdasarkan mode yang dipilih */}
+              {renderFinancialTable(
+                bsMode === "standard" ? reportData.BS : reportData.BS_Periodic
+              )}
+            </div>
+          )}
+
           {activeTab === "CF" && renderFinancialTable(reportData.CF)}
           {activeTab === "JOURNAL" && renderJournalList(reportData.Journal)}
         </div>

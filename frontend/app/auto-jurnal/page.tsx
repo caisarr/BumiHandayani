@@ -12,6 +12,7 @@ import {
   CheckCircle2,
   ClipboardCheck,
   Search,
+  Edit3
 } from "lucide-react";
 import { api } from "@/lib/axios";
 import { toast } from "sonner";
@@ -27,8 +28,9 @@ interface AIJournalRow {
   debit_account_code: string;
   credit_account_code: string;
   amount: number;
-  is_duplicate?: boolean; // <-- Tambahan penanda duplikat
-  duplicate_message?: string; // <-- Pesan peringatan
+  is_duplicate?: boolean; 
+  duplicate_message?: string; 
+  is_edited?: boolean; // Penanda baris telah diedit user
 }
 
 export default function AutoJournalPage() {
@@ -69,7 +71,6 @@ export default function AutoJournalPage() {
     if (e.target.files && e.target.files.length > 0) {
       const file = e.target.files[0];
       if (file.name.endsWith(".json")) {
-        // Baca file JSON sebagai teks, masukkan ke textarea rawText
         const reader = new FileReader();
         reader.onload = (ev) => {
           setRawText(ev.target?.result as string);
@@ -79,8 +80,8 @@ export default function AutoJournalPage() {
         setSelectedFile(null);
         return;
       }
-      if (file.type !== "application/pdf") {
-        return toast.error("Hanya menerima file PDF atau JSON!");
+      if (file.type !== "application/pdf" && !file.name.toLowerCase().endsWith(".csv") && file.type !== "text/csv") {
+        return toast.error("Hanya menerima file PDF, CSV, atau JSON!");
       }
       setSelectedFile(file);
     }
@@ -89,7 +90,7 @@ export default function AutoJournalPage() {
   const handleAnalyzeFile = async () => {
     if (!selectedBank) return toast.error("Pilih Akun Kas/Bank dulu!");
     if (!selectedFile && !rawText.trim())
-      return toast.error("Silakan upload file PDF atau paste teks JSON!");
+      return toast.error("Silakan upload file PDF, CSV, atau paste teks JSON!");
 
     setIsAnalyzing(true);
     const toastId = toast.loading(
@@ -109,7 +110,7 @@ export default function AutoJournalPage() {
 
       if (res.data && res.data.data) {
         setParsedData(res.data.data);
-        setCurrentPage(1); // Reset ke halaman pertama
+        setCurrentPage(1); 
         toast.success("Berhasil! Silakan periksa hasil bacaan AI.", {
           id: toastId,
         });
@@ -125,7 +126,8 @@ export default function AutoJournalPage() {
 
   const updateRow = (index: number, field: keyof AIJournalRow, value: any) => {
     const newData = [...parsedData];
-    newData[index] = { ...newData[index], [field]: value };
+    // Set is_edited menjadi true setiap kali ada field yang diubah
+    newData[index] = { ...newData[index], [field]: value, is_edited: true };
     setParsedData(newData);
   };
 
@@ -196,13 +198,16 @@ export default function AutoJournalPage() {
   const incompleteCount = parsedData.filter((row) => !row.debit_account_code || !row.credit_account_code).length;
   const okCount = parsedData.length - incompleteCount - duplicateCount;
 
-  // Filter pencarian
   const filteredData = searchQuery.trim()
-    ? parsedData.filter((row) =>
-        [row.description, row.debit_account_code, row.credit_account_code, row.transaction_date, String(row.amount)]
-          .join(" ").toLowerCase().includes(searchQuery.toLowerCase())
-      )
-    : parsedData;
+    ? parsedData
+        .map((row, originalIndex) => ({ row, originalIndex }))
+        .filter(({ row }) => {
+          const q = searchQuery.toLowerCase();
+          const matchDesc = row.description.toLowerCase().includes(q);
+          const matchAmount = String(row.amount).includes(q) || row.amount.toLocaleString("id-ID").includes(q);
+          return matchDesc || matchAmount;
+        })
+    : parsedData.map((row, originalIndex) => ({ row, originalIndex }));
 
   const totalPages = Math.ceil(filteredData.length / ITEMS_PER_PAGE);
   const paginatedData = filteredData.slice((currentPage - 1) * ITEMS_PER_PAGE, currentPage * ITEMS_PER_PAGE);
@@ -215,7 +220,7 @@ export default function AutoJournalPage() {
             <Sparkles className="text-purple-500" size={32} /> Auto-Jurnal AI
           </h1>
           <p className="text-slate-500 text-sm mt-1">
-            Unggah file e-Statement PDF dari Bank Anda. AI akan mengekstrak
+            Unggah file e-Statement PDF atau CSV dari Bank Anda. Sistem akan mengekstrak
             otomatis semua transaksinya.
           </p>
         </div>
@@ -263,7 +268,7 @@ export default function AutoJournalPage() {
               </h4>
               <p className="text-xs text-slate-500 leading-relaxed">
                 Fitur ini dirancang khusus untuk membaca{" "}
-                <b>e-Statement berformat PDF</b>. Pastikan file PDF tidak
+                <b>e-Statement berformat PDF</b> atau <b>mutasi berformat CSV</b>. Pastikan file tidak
                 dikunci password.
               </p>
             </div>
@@ -272,7 +277,7 @@ export default function AutoJournalPage() {
           <div className="flex flex-col space-y-4">
             <div>
               <label className="block text-xs font-bold text-slate-500 mb-2 uppercase">
-                Upload File PDF / JSON
+                Upload File PDF / CSV / JSON
               </label>
               <div
                 onClick={() => fileInputRef.current?.click()}
@@ -296,7 +301,7 @@ export default function AutoJournalPage() {
                 ) : (
                   <div className="text-center">
                     <p className="font-bold text-slate-600">
-                      Klik utk Upload PDF
+                      Klik utk Upload PDF/CSV
                     </p>
                     <p className="text-xs text-slate-400 mt-1">Maksimal 5MB</p>
                   </div>
@@ -304,7 +309,7 @@ export default function AutoJournalPage() {
               </div>
               <input
                 type="file"
-                accept=".pdf,.json"
+                accept=".pdf,.json,.csv"
                 ref={fileInputRef}
                 onChange={handleFileChange}
                 className="hidden"
@@ -339,14 +344,14 @@ export default function AutoJournalPage() {
               ) : (
                 <Sparkles size={18} />
               )}
-              Mulai Analisis PDF
+              Mulai Analisis File
             </button>
           </div>
         </div>
 
         {/* AUTO CHECKING SUMMARY */}
         {parsedData.length > 0 && (
-          <div className="glass-panel rounded-3xl border border-slate-200 overflow-hidden animate-in fade-in duration-500">
+          <div className="glass-panel rounded-3xl border border-slate-200 overflow-hidden animate-in fade-in duration-500 bg-white">
             <div className="px-5 py-4 border-b border-slate-100 flex items-center gap-2">
               <ClipboardCheck size={20} className="text-purple-500" />
               <span className="font-bold text-slate-700">Hasil Auto-Checking</span>
@@ -362,7 +367,7 @@ export default function AutoJournalPage() {
               </div>
               <div className="px-5 py-4">
                 <p className="text-xs font-bold text-slate-400 uppercase mb-1">Akun Belum Terisi</p>
-                <p className={`text-2xl font-black ${incompleteCount > 0 ? 'text-amber-500' : 'text-slate-300'}`}>{incompleteCount}</p>
+                <p className={`text-2xl font-black ${incompleteCount > 0 ? 'text-red-500' : 'text-slate-300'}`}>{incompleteCount}</p>
               </div>
               <div className="px-5 py-4">
                 <p className="text-xs font-bold text-slate-400 uppercase mb-1">Kemungkinan Duplikat</p>
@@ -370,10 +375,10 @@ export default function AutoJournalPage() {
               </div>
             </div>
             {incompleteCount > 0 && (
-              <div className="mx-5 mb-4 px-4 py-3 bg-amber-50 border border-amber-200 rounded-xl flex items-start gap-2">
-                <AlertTriangle size={16} className="text-amber-500 mt-0.5 shrink-0" />
-                <div className="text-xs text-amber-700">
-                  <b>{incompleteCount} baris</b> memiliki akun {emptyDebitCount > 0 && `Debit`}{emptyDebitCount > 0 && emptyCreditCount > 0 && " dan "}{emptyCreditCount > 0 && `Kredit`} yang belum terisi. Isi manual di tabel atau kirim ulang ke AI untuk ditebakkan.
+              <div className="mx-5 mb-4 px-4 py-3 bg-red-50 border border-red-200 rounded-xl flex items-start gap-2">
+                <AlertTriangle size={16} className="text-red-500 mt-0.5 shrink-0" />
+                <div className="text-xs text-red-700">
+                  <b>{incompleteCount} baris</b> memiliki akun {emptyDebitCount > 0 && `Debit`}{emptyDebitCount > 0 && emptyCreditCount > 0 && " dan "}{emptyCreditCount > 0 && `Kredit`} yang belum terisi. <b>Harap isi akun yang berwarna merah di bawah sebelum menyimpan!</b>
                 </div>
               </div>
             )}
@@ -427,23 +432,25 @@ export default function AutoJournalPage() {
                   <button onClick={() => setCurrentPage(p => Math.min(totalPages, p+1))} disabled={currentPage === totalPages || totalPages === 0} className="px-3 py-1 text-xs rounded-lg border border-slate-200 disabled:opacity-40 hover:bg-slate-100 transition font-bold">Next &rarr;</button>
                 </div>
               </div>
-              <table className="w-full text-sm text-left whitespace-nowrap">
+              <table className="w-full text-sm text-left">
                 <thead className="bg-slate-50 text-xs text-slate-500 border-b border-slate-100">
                   <tr>
-                    <th className="p-3 w-[120px]">Tanggal</th>
-                    <th className="p-3 min-w-[350px]">Keterangan</th>
-                    <th className="p-3 w-[200px]">Akun Debit</th>
-                    <th className="p-3 w-[200px]">Akun Kredit</th>
-                    <th className="p-3 text-right w-[150px]">Nominal (Rp)</th>
-                    <th className="p-3 text-center w-[60px]">Aksi</th>
+                    <th className="p-3 w-[120px] whitespace-nowrap">Tanggal</th>
+                    <th className="p-3">Keterangan</th>
+                    <th className="p-3 w-[180px] whitespace-nowrap">Akun Debit</th>
+                    <th className="p-3 w-[180px] whitespace-nowrap">Akun Kredit</th>
+                    <th className="p-3 text-right w-[160px] whitespace-nowrap">Nominal (Rp)</th>
+                    <th className="p-3 text-center w-[50px]">Aksi</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {paginatedData.map((row, idx) => {
-                    const globalIdx = (currentPage - 1) * ITEMS_PER_PAGE + idx;
+                  {paginatedData.map(({ row, originalIndex }, idx) => {
+                    const isDebitEmpty = !row.debit_account_code;
+                    const isCreditEmpty = !row.credit_account_code;
+
                     return (
                     <tr
-                      key={globalIdx}
+                      key={originalIndex}
                       className={`border-b align-top transition-colors ${
                         row.is_duplicate
                           ? "bg-orange-50/60 border-orange-100 hover:bg-orange-50"
@@ -455,23 +462,29 @@ export default function AutoJournalPage() {
                           type="date"
                           value={row.transaction_date}
                           onChange={(e) =>
-                            updateRow(globalIdx, "transaction_date", e.target.value)
+                            updateRow(originalIndex, "transaction_date", e.target.value)
                           }
                           className={`w-full px-2 py-1.5 border rounded outline-none ${row.is_duplicate ? "border-orange-200 focus:border-orange-400 bg-white" : "border-slate-200 focus:border-purple-400"}`}
                         />
+                        {row.is_edited && (
+                          <div className="mt-1.5">
+                            <span className="inline-flex items-center gap-1 text-[10px] bg-blue-100 text-blue-700 px-2 py-0.5 rounded font-bold border border-blue-200">
+                              <Edit3 size={10} /> Diedit
+                            </span>
+                          </div>
+                        )}
                       </td>
 
-                      <td className="p-2 pt-3 min-w-[350px]">
+                      <td className="p-2 pt-3">
                         <textarea
                           rows={2}
                           value={row.description}
                           onChange={(e) =>
-                            updateRow(globalIdx, "description", e.target.value)
+                            updateRow(originalIndex, "description", e.target.value)
                           }
-                          className={`w-full px-3 py-2 border rounded outline-none resize-y min-h-[44px] text-sm leading-relaxed whitespace-normal ${row.is_duplicate ? "border-orange-200 focus:border-orange-400 bg-white" : "border-slate-200 focus:border-purple-400"}`}
+                          className={`w-full px-3 py-2 border rounded outline-none resize-y min-h-[44px] text-xs leading-relaxed whitespace-normal break-words ${row.is_duplicate ? "border-orange-200 focus:border-orange-400 bg-white" : "border-slate-200 focus:border-purple-400"}`}
                           placeholder="Ketik keterangan jurnal..."
                         />
-                        {/* WARNING MESSAGE UNTUK DUPLIKAT */}
                         {row.is_duplicate && (
                           <div className="text-[11px] font-bold text-orange-600 mt-1.5 flex items-start gap-1">
                             <AlertTriangle
@@ -486,15 +499,21 @@ export default function AutoJournalPage() {
                         )}
                       </td>
 
-                      <td className="p-2 pt-3 min-w-[200px]">
+                      <td className="p-2 pt-3">
                         <select
                           value={row.debit_account_code}
                           onChange={(e) =>
-                            updateRow(globalIdx, "debit_account_code", e.target.value)
+                            updateRow(originalIndex, "debit_account_code", e.target.value)
                           }
-                          className={`w-full px-2 py-2 border rounded outline-none font-medium ${row.is_duplicate ? "border-orange-200 focus:border-orange-400 bg-white" : "border-slate-200 focus:border-purple-400"} ${row.debit_account_code.startsWith("1") ? "text-emerald-700 bg-emerald-50/50" : ""}`}
+                          className={`w-full px-2 py-2 border rounded outline-none font-medium transition-colors ${
+                            isDebitEmpty 
+                              ? "border-red-400 bg-red-50 focus:border-red-500 text-red-600 ring-1 ring-red-400/30" 
+                              : row.is_duplicate 
+                                ? "border-orange-200 focus:border-orange-400 bg-white" 
+                                : "border-slate-200 focus:border-purple-400"
+                          } ${row.debit_account_code.startsWith("1") ? "text-emerald-700 bg-emerald-50/50" : ""}`}
                         >
-                          <option value="">-- Pilih --</option>
+                          <option value="">-- PILIH AKUN --</option>
                           {coa.map((a) => (
                             <option key={a.account_code} value={a.account_code}>
                               {a.account_name}
@@ -502,19 +521,25 @@ export default function AutoJournalPage() {
                           ))}
                         </select>
                       </td>
-                      <td className="p-2 pt-3 min-w-[200px]">
+                      <td className="p-2 pt-3">
                         <select
                           value={row.credit_account_code}
                           onChange={(e) =>
                             updateRow(
-                              globalIdx,
+                              originalIndex,
                               "credit_account_code",
                               e.target.value,
                             )
                           }
-                          className={`w-full px-2 py-2 border rounded outline-none font-medium ${row.is_duplicate ? "border-orange-200 focus:border-orange-400 bg-white" : "border-slate-200 focus:border-purple-400"} ${row.credit_account_code.startsWith("1") ? "text-emerald-700 bg-emerald-50/50" : ""}`}
+                          className={`w-full px-2 py-2 border rounded outline-none font-medium transition-colors ${
+                            isCreditEmpty 
+                              ? "border-red-400 bg-red-50 focus:border-red-500 text-red-600 ring-1 ring-red-400/30" 
+                              : row.is_duplicate 
+                                ? "border-orange-200 focus:border-orange-400 bg-white" 
+                                : "border-slate-200 focus:border-purple-400"
+                          } ${row.credit_account_code.startsWith("1") ? "text-emerald-700 bg-emerald-50/50" : ""}`}
                         >
-                          <option value="">-- Pilih --</option>
+                          <option value="">-- PILIH AKUN --</option>
                           {coa.map((a) => (
                             <option key={a.account_code} value={a.account_code}>
                               {a.account_name}
@@ -522,18 +547,18 @@ export default function AutoJournalPage() {
                           ))}
                         </select>
                       </td>
-                      <td className="p-2 pt-3 w-32">
+                      <td className="p-2 pt-3 w-[160px]">
                         <CurrencyInput
                           value={row.amount}
                           onValueChange={(vals: any) =>
-                            updateRow(globalIdx, "amount", vals.floatValue || 0)
+                            updateRow(originalIndex, "amount", vals.floatValue || 0)
                           }
                           className={`w-full px-2 py-2 border rounded outline-none text-right font-bold text-slate-700 ${row.is_duplicate ? "border-orange-200 focus:border-orange-400 bg-white" : "border-slate-200 focus:border-purple-400"}`}
                         />
                       </td>
                       <td className="p-2 text-center pt-4">
                         <button
-                          onClick={() => removeRow(globalIdx)}
+                          onClick={() => removeRow(originalIndex)}
                           className={`p-2 rounded-lg transition ${row.is_duplicate ? "text-orange-500 hover:bg-orange-100" : "text-slate-400 hover:text-red-500 hover:bg-red-50"}`}
                           title="Hapus Baris"
                         >
@@ -558,8 +583,8 @@ export default function AutoJournalPage() {
               </div>
               <button
                 onClick={handleSave}
-                disabled={isSubmitting}
-                className="w-full md:w-auto bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 text-white px-8 py-3 rounded-xl font-bold flex items-center justify-center gap-2 shadow-lg shadow-emerald-200 transition transform active:scale-95"
+                disabled={isSubmitting || incompleteCount > 0}
+                className="w-full md:w-auto bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 disabled:text-slate-500 text-white px-8 py-3 rounded-xl font-bold flex items-center justify-center gap-2 shadow-lg shadow-emerald-200 transition transform active:scale-95"
               >
                 {isSubmitting ? (
                   <RefreshCw className="animate-spin" size={20} />

@@ -1,5 +1,8 @@
 from fastapi import FastAPI, HTTPException, Query, Depends, File, UploadFile, Form
 import PyPDF2
+import pdfplumber
+import re
+import asyncio
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import Response
 from pydantic import BaseModel
@@ -10,9 +13,10 @@ from decimal import Decimal
 import logging
 import os
 import json
-import re
 from dotenv import load_dotenv
-import google.generativeai as genai
+
+# IMPORT OPENAI UNTUK MENDUKUNG GROQ & OPENROUTER
+from openai import AsyncOpenAI, OpenAI
 
 from reports import generate_excel_bytes, generate_financial_reports 
 
@@ -30,13 +34,26 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-GEMINI_KEY = os.getenv("GEMINI_API_KEY")
+# =========================================================================
+# INISIALISASI AI CLIENT (GOOGLE AI STUDIO)
+# =========================================================================
+API_KEY = os.getenv("GEMINI_API_KEY") 
+BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai/"
 
-if GEMINI_KEY:
-    genai.configure(api_key=GEMINI_KEY)
-    logger.info(f"✅ Gemini API Key terdeteksi.")
+ai_client = None
+if API_KEY:
+    # Menggunakan AsyncOpenAI dengan max_retries=0 agar tidak ada auto-spam dari library
+    ai_client = AsyncOpenAI(
+        base_url=BASE_URL,
+        api_key=API_KEY,
+        max_retries=0 
+    )
+    logger.info(f"✅ AI API Key terdeteksi. Sistem AI siap digunakan!")
 else:
     logger.error("❌ GEMINI_API_KEY tidak ditemukan di .env!")
+
+# MENGGUNAKAN GEMINI 2.5 FLASH
+TARGET_AI_MODEL = "gemini-2.5-flash"
 
 ACC_SALES = "4-1100"       
 ACC_COGS = "5-1100"        
@@ -52,8 +69,8 @@ class InvoiceItemSchema(BaseModel):
     quantity: float
     price: float
     cost: Optional[float] = 0 
-    custom_name: Optional[str] = None # Menerima nama barang editan
-    custom_unit: Optional[str] = None # Menerima satuan barang editan
+    custom_name: Optional[str] = None
+    custom_unit: Optional[str] = None
 
 class InvoiceCreateSchema(BaseModel):
     contact_id: int
@@ -140,7 +157,7 @@ class AutoJournalRequest(BaseModel):
 
 @app.get("/")
 def read_root():
-    return {"message": "Koperasi Backend is Running", "ai_status": "Active" if GEMINI_KEY else "Inactive"}
+    return {"message": "Koperasi Backend is Running", "ai_status": "Active" if API_KEY else "Inactive"}
 
 @app.get("/products")
 def get_products(limit: int = 1000, search: Optional[str] = None):
@@ -213,7 +230,6 @@ def delete_product(product_id: int):
     except Exception as e:
         raise HTTPException(status_code=400, detail=f"Gagal menghapus produk: {str(e)}")
 
-
 @app.get("/reports/trace-item")
 def trace_item_by_name(name: str):
     try:
@@ -262,7 +278,6 @@ def trace_item_by_name(name: str):
                 total_revenue += subtotal
                 total_profit += profit
 
-                # Mengambil nama dan unit custom dari snapshot invoice
                 display_name = item.get('product_name_snapshot') or real_name
                 display_unit = item.get('product_unit_snapshot') or product['unit']
 
@@ -296,24 +311,21 @@ def trace_item_by_name(name: str):
         logger.error(f"Trace Item Error: {e}")
         raise HTTPException(500, str(e))
 
-
 @app.post("/ai/parse-order")
-def parse_order_with_ai(payload: AIParseRequest):
-    if not GEMINI_KEY:
-        raise HTTPException(500, "API Key AI belum disetting di .env backend.")
+async def parse_order_with_ai(payload: AIParseRequest):
+    if not ai_client:
+        raise HTTPException(500, "API Key belum disetting di .env backend.")
 
     try:
         products = supabase.table("products").select("id, name, price, unit").eq("is_active", True).execute().data
         catalog_str = "\n".join([f"{p['id']}:{p['name']}:{p['price']}" for p in products])
         
-        # Find Lain Lain product ID
         lain_lain_id = None
         for p in products:
             if "lain" in p['name'].lower() or "custom" in p['name'].lower():
                 lain_lain_id = p['id']
                 break
         
-        # Fallback to the first product if no Lain Lain product exists
         if not lain_lain_id and products:
             lain_lain_id = products[0]['id']
 
@@ -328,56 +340,38 @@ def parse_order_with_ai(payload: AIParseRequest):
         {payload.raw_text}
 
         INSTRUKSI:
-        1. Cocokkan produk. Toleransi typo/singkatan (bwg=bawang, mnyak=minyak).
-        2. Jika barang tidak ditemukan di database, GUNAKAN product_id: {lain_lain_id} (ini adalah barang "Lain-lain").
-        3. Jika menggunakan barang "Lain-lain" atau barang tidak cocok persis, isi 'custom_name' dengan nama asli dari input. Jika cocok persis, 'custom_name' boleh null.
-        4. Jika ada harga (misal "Sawi 5000"), pakai sbg 'price'. Jika tidak, null.
+        1. Cocokkan produk. Toleransi typo/singkatan.
+        2. Jika barang tidak ditemukan di database, GUNAKAN product_id: {lain_lain_id}.
+        3. Jika menggunakan barang "Lain-lain" atau barang tidak cocok persis, isi 'custom_name' dengan nama asli dari input.
+        4. Jika ada harga, pakai sbg 'price'. Jika tidak, null.
         5. Jika ada jumlah, pakai sbg 'qty'. Default 1.
-        6. Abaikan baris sampah.
         
         OUTPUT JSON:
         [
             {{ "product_id": 123, "qty": 1, "price": null, "custom_name": "Sawi hijau manis", "confidence": 0.9 }}
         ]
         """
-
-        target_model = 'gemini-pro' 
         
-        try:
-            available_models = genai.list_models()
-            valid_models = [m.name for m in available_models if 'generateContent' in m.supported_generation_methods]
-
-            flash = next((m for m in valid_models if 'flash' in m), None)
-            pro = next((m for m in valid_models if 'pro' in m), None)
-
-            if flash: target_model = flash
-            elif pro: target_model = pro
-            elif valid_models: target_model = valid_models[0]
-
-        except Exception as e:
-            pass
-
-        model = genai.GenerativeModel(target_model)
-        
-        response = model.generate_content(
-            prompt, 
-            generation_config=genai.types.GenerationConfig(temperature=0.2)
+        response = await ai_client.chat.completions.create(
+            messages=[
+                {"role": "user", "content": prompt}
+            ],
+            model=TARGET_AI_MODEL,
+            temperature=0.0, 
         )
         
-        clean_json = response.text.replace("```json", "").replace("```", "").strip()
+        clean_json = response.choices[0].message.content.replace("```json", "").replace("```", "").strip()
         start_idx = clean_json.find('[')
         end_idx = clean_json.rfind(']') + 1
         if start_idx != -1 and end_idx != -1:
             clean_json = clean_json[start_idx:end_idx]
 
         parsed_items = json.loads(clean_json)
-
-        return {"status": "success", "items": parsed_items, "model_used": target_model}
+        return {"status": "success", "items": parsed_items, "model_used": TARGET_AI_MODEL}
 
     except Exception as e:
         logger.error(f"AI Critical Error: {e}")
         return {"status": "error", "items": [], "message": str(e)}
-
 
 @app.get("/invoices")
 def get_invoices(limit: int = 2000, contact_id: Optional[int] = None, start_date: Optional[str] = None, end_date: Optional[str] = None):
@@ -398,7 +392,6 @@ def get_grouped_invoices(start_date: Optional[str] = None, end_date: Optional[st
         if start_date: query = query.gte("transaction_date", start_date)
         if end_date: query = query.lte("transaction_date", end_date)
         
-        # Limit removed or set high for aggregation
         data = query.limit(5000).execute().data
         
         all_bahan_baku = 0
@@ -491,7 +484,6 @@ def create_invoice(invoice: InvoiceCreateSchema):
             line_profit = (item.price - current_cost) * item.quantity
             total_profit += line_profit
             
-            # 🔥 Menangkap nama & satuan custom dari Kasir 🔥
             final_name = item.custom_name if item.custom_name and item.custom_name.strip() else p_data['name']
             final_unit = item.custom_unit if item.custom_unit and item.custom_unit.strip() else p_data['unit']
 
@@ -570,7 +562,6 @@ def update_invoice(invoice_id: int, payload: InvoiceCreateSchema):
             line_profit = (price - current_cost) * qty
             total_profit += line_profit
             
-            # 🔥 Menangkap nama & satuan custom dari Kasir saat revisi 🔥
             final_name = item.custom_name if item.custom_name and item.custom_name.strip() else p_data['name']
             final_unit = item.custom_unit if item.custom_unit and item.custom_unit.strip() else p_data['unit']
             
@@ -639,7 +630,6 @@ def pay_invoice(invoice_id: int, payload: PaymentSchema):
         supabase.table("invoices").update({"status": "Paid"}).eq("id", invoice_id).execute()
         return {"status": "paid"}
     except Exception as e: raise HTTPException(500, str(e))
-
 
 @app.get("/chart-of-accounts")
 def get_chart_of_accounts():
@@ -733,7 +723,6 @@ def create_purchase(payload: PurchaseCreateSchema):
         return {"status": "success"}
     except Exception as e: raise HTTPException(400, str(e))
 
-
 @app.post("/manual-journals")
 def create_manual_journal(payload: ManualJournalSchema):
     try:
@@ -786,7 +775,6 @@ def update_manual_journal(id: int, payload: ManualJournalSchema):
         logger.error(f"Update Journal Error: {e}")
         raise HTTPException(400, str(e))
 
-
 @app.delete("/journal-entries/{id}")
 def delete_journal_entry(id: int):
     try:
@@ -821,7 +809,9 @@ def create_manual_receipt(payload: ManualReceiptSchema):
         return res.data[0]
     except Exception as e: raise HTTPException(500, str(e))
 
-
+# =========================================================================================
+# AUTO-JOURNAL HYBRID ENGINE (V17 - INSTA-KILL LIMIT, 0 DETIK LOADING JIKA LIMIT HABIS)
+# =========================================================================================
 @app.post("/auto-journal/analyze-file")
 async def analyze_mutations_file(
     bank_account_code: str = Form(...),
@@ -829,8 +819,22 @@ async def analyze_mutations_file(
     file: Optional[UploadFile] = File(None),
     mutation_text: Optional[str] = Form(None)
 ):
+    print(f"DEBUG INCOMING FILE: filename={getattr(file, 'filename', None)}, type={type(file)}")
     try:
-        # Fast path 1: Coba tangkap JSON Text langsung
+        # ==========================================
+        # VARIABEL MAPPING ASLI ANDA
+        # ==========================================
+        koperasi_mapping = {
+            "BAHARI BERDIKARI": "1-1101",   
+            "SATU ASA": "1-1105",           
+            "PERSATUAN BHAKTI": "1-1103",   
+            "BERSATU MAKMUR": "1-1106",     
+            "BHAKTI SENTOSA": "1-1104"      
+        }
+        nama_transportasi = ["SUNGKAR SURYO SAPUTRO", "RISDIANTO", "JUMAWAN", "IKHWAN ANGGORO"]
+        nama_produksi_susu = ["AMANDA ODIVIANI", "ANDINA LUN FELITA"]
+        nama_penipuan = ["MOHAMMAD ANGGA"]
+
         if mutation_text and mutation_text.strip():
             try:
                 parsed_text = json.loads(mutation_text.strip())
@@ -840,285 +844,709 @@ async def analyze_mutations_file(
                         if not item.get("debit_account_code") or not item.get("credit_account_code"):
                             needs_ai = True
                             break
-                    
                     if not needs_ai:
-                        # Valid JSON array and all accounts filled, bypass AI
                         return {"status": "success", "data": parsed_text, "total_pages_processed": 1, "source": "direct_json"}
             except json.JSONDecodeError:
-                pass # Bukan format JSON murni, akan dilempar ke AI
+                pass 
         
-        # Ekstrak Teks
         full_text = ""
         total_pages = 1
+        is_json_input = False
+        parsed_json_input = None
+        use_pdf_ai_fallback = False
+        
+        extracted_transactions = []
         
         if file and file.filename:
-            pdf_reader = PyPDF2.PdfReader(file.file)
-            total_pages = len(pdf_reader.pages)
-        elif mutation_text and mutation_text.strip():
-            full_text = mutation_text.strip()
-            total_pages = 1
-        else:
-            raise HTTPException(status_code=400, detail="Silakan upload PDF atau paste teks mutasi.")
+            seen_keys = set()
+            raw_text_fallback = ""
             
-        
-        api_key = os.getenv("GEMINI_API_KEY")
-        if not api_key: raise HTTPException(status_code=500, detail="GEMINI_API_KEY belum diset.")
-        genai.configure(api_key=api_key)
-        
-        target_model = 'gemini-pro'
-        try:
-            available_models = genai.list_models()
-            valid_models = [m.name for m in available_models if 'generateContent' in m.supported_generation_methods]
-            flash = next((m for m in valid_models if 'flash' in m), None)
-            pro = next((m for m in valid_models if 'pro' in m), None)
-            if flash: target_model = flash
-            elif pro: target_model = pro
-            elif valid_models: target_model = valid_models[0]
-        except Exception: pass
+            is_csv = False
+            fname = getattr(file, 'filename', '').lower()
+            ctype = getattr(file, 'content_type', '').lower()
+            
+            if fname.endswith('.csv') or 'csv' in ctype or 'excel' in ctype:
+                is_csv = True
+            else:
+                file.file.seek(0)
+                magic = file.file.read(5)
+                file.file.seek(0)
+                if magic != b"%PDF-":
+                    is_csv = True
 
-        model = genai.GenerativeModel(target_model)
+            if is_csv:
+                import csv
+                import locale
+                from datetime import datetime
+                from io import StringIO
+                
+                # Simpan locale asli dan set ke English untuk parsing nama bulan
+                original_locale = locale.getlocale(locale.LC_TIME)
+                try:
+                    locale.setlocale(locale.LC_TIME, 'C')
+                except:
+                    try:
+                        locale.setlocale(locale.LC_TIME, 'en_US.UTF-8')
+                    except:
+                        pass
+                
+                content = await file.read()
+                print(f"DEBUG CSV: file read {len(content)} bytes")
+                try:
+                    text = content.decode('utf-8-sig')
+                except UnicodeDecodeError:
+                    text = content.decode('latin-1')
+                    
+                reader = csv.reader(StringIO(text), delimiter=';')
+                row_count = 0
+                parse_fail_count = 0
+                for row in reader:
+                    if not row or len(row) < 8: continue
+                    if "AccountNo" in row[0] or "PostDate" in row[2]: continue
+                    row_count += 1
+                    
+                    # Coba beberapa format tanggal
+                    formatted_date = None
+                    date_str = row[2].strip()
+                    for fmt in ["%d %B %Y %H:%M:%S", "%d %B %Y", "%Y-%m-%d", "%d/%m/%Y"]:
+                        try:
+                            dt = datetime.strptime(date_str, fmt)
+                            formatted_date = dt.strftime("%Y-%m-%d")
+                            break
+                        except ValueError:
+                            continue
+                    
+                    if not formatted_date:
+                        parse_fail_count += 1
+                        if parse_fail_count <= 3:
+                            print(f"DEBUG CSV: gagal parse tanggal: '{date_str}'")
+                        continue
+                        
+                    description = row[3].strip()
+                    try:
+                        credit_val = float(row[5].replace(',', '')) if row[5].strip() else 0.0
+                    except:
+                        credit_val = 0.0
+                        
+                    try:
+                        debit_val = float(row[6].replace(',', '')) if row[6].strip() else 0.0
+                    except:
+                        debit_val = 0.0
+                        
+                    amount = credit_val if credit_val > 0 else debit_val
+                    if amount == 0: continue
+                    
+                    is_credit = credit_val > 0
+                    desc_upper = description.upper()
+                    
+                    unique_key = f"{formatted_date}_{amount}_{desc_upper}"
+                    if unique_key in seen_keys: continue
+                    seen_keys.add(unique_key)
+                    
+                    debit_acc = ""
+                    credit_acc = ""
+                    
+                    # LOGIKA PENENTUAN AKUN ASLI DARI PYTHON
+                    if is_credit: 
+                        debit_acc = bank_account_code 
+                        keyword_modal = ["SETOR TUNAI", "SETOR ATM", "CASH DEPOSIT", "CDM", "SETORAN TUNAI"]
+                        if any(k in desc_upper for k in keyword_modal):
+                            credit_acc = "3-1100"
+                        else:
+                            credit_acc = "4-1100" 
+                            for keyword, acc_code in koperasi_mapping.items():
+                                if keyword in desc_upper:
+                                    credit_acc = acc_code
+                                    break
+                    else: 
+                        credit_acc = bank_account_code
+                        keyword_cicilan_mobil = ["CICILAN", "ANGSURAN", "MOBIL", "LEASING", "FIF", "ACC ", " OTO ", "KREDITPLUS", "BAF "]
+                        is_cicilan_mobil = any(k in desc_upper for k in keyword_cicilan_mobil)
+                        keyword_pembelian = ["PEMBAYARAN", "PEMBELIAN", "PAYMENT", "PAY ", "BAYAR", "BELI", "PURCHASE"]
+                        is_pembayaran = any(k in desc_upper for k in keyword_pembelian)
+                        keyword_admin = ["ADMIN", "FEE", "ADM ", "PAJAK", "BIAYA BANK", "TAX"]
+                        is_admin_desc = any(k in desc_upper for k in keyword_admin)
+
+                        if any(nama in desc_upper for nama in nama_penipuan):
+                            debit_acc = "6-3100"
+                        elif any(nama in desc_upper for nama in nama_produksi_susu):
+                            debit_acc = "5-1200"
+                        elif any(nama in desc_upper for nama in nama_transportasi):
+                            debit_acc = "6-2500"
+                        elif "GAJI" in desc_upper or "SALARY" in desc_upper:
+                            debit_acc = "6-1500"
+                        elif "TALAN" in desc_upper or "TALANGAN" in desc_upper:
+                            debit_acc = "5-1100"
+                        elif "SEWA MOBIL" in desc_upper or "RENTAL MOBIL" in desc_upper:
+                            debit_acc = "6-1700"
+                        elif is_cicilan_mobil:
+                            debit_acc = "6-2700"
+                        elif "TOLL" in desc_upper or "TOL " in desc_upper or "E-TOLL" in desc_upper:
+                            debit_acc = "6-2300"
+                        elif is_admin_desc or amount in (1, 2500, 3000, 6200):
+                            if amount in (1, 2500, 3000, 6200):
+                                debit_acc = "9-1100"
+                            else:
+                                debit_acc = ""
+                        elif is_pembayaran and not is_cicilan_mobil:
+                            debit_acc = "5-1100"
+                        else:
+                            debit_acc = ""
+                            
+                    extracted_transactions.append({
+                        "transaction_date": formatted_date,
+                        "description": description.strip(),
+                        "debit_account_code": debit_acc,
+                        "credit_account_code": credit_acc,
+                        "amount": amount
+                    })
+                
+                # Kembalikan locale
+                try:
+                    locale.setlocale(locale.LC_TIME, original_locale)
+                except:
+                    pass
+                print(f"DEBUG CSV RESULT: rows={row_count}, date_fails={parse_fail_count}, extracted={len(extracted_transactions)}")
+                    
+            else:
+                is_rekening_koran = False
+                file.file.seek(0)
+                with pdfplumber.open(file.file) as pdf:
+                    if len(pdf.pages) > 0:
+                        first_page_text = pdf.pages[0].extract_text()
+                        if first_page_text and ("Rekening Koran" in first_page_text or "Account Statement" in first_page_text):
+                            is_rekening_koran = True
+
+                file.file.seek(0)
+                with pdfplumber.open(file.file) as pdf:
+                    total_pages = len(pdf.pages)
+                
+                    full_extracted_text = ""
+                    for page in pdf.pages:
+                        page_text = page.extract_text(layout=is_rekening_koran) or page.extract_text()
+                        if page_text:
+                            full_extracted_text += page_text + "\n"
+                            raw_text_fallback += page_text + "\n"
+                
+                    # Memproses teks gabungan dari SEMUA halaman sekaligus
+                    for _dummy_loop in [1]:
+                        text = full_extracted_text
+                        if not text: continue
+                    
+                        if "Transaction Ticket No" not in text and "Debit" in text and "Credit" in text and "Balance" in text:
+                            text_fixed = re.sub(r'(\.\d{2})(\d{2}/\d{2}/\d{4})', r'\1\n\2', text)
+                        
+                            # Tambahkan \s* karena layout=True dari pdfplumber melempar banyak spasi kosong sebelum tanggal
+                            blocks = re.split(r'\n(?=\s*\d{2}/\d{2}/\d{4})', "\n" + text_fixed)
+                            for block in blocks:
+                                if "Balance" in block and "Debit" in block: continue 
+                            
+                                date_match = re.search(r'^(\d{2})/(\d{2})/(\d{4})', block.strip())
+                                if not date_match: continue
+                            
+                                day, month, year = date_match.groups()
+                                formatted_date = f"{year}-{month}-{day}"
+                            
+                                amounts = re.findall(r'(?<!\d)[0-9]{1,3}(?:,[0-9]{3})*\.\d{2}(?!\d)', block)
+                                if len(amounts) < 2: continue
+                            
+                                balance_str = amounts[-1]
+                            
+                                if len(amounts) >= 3:
+                                    debit_val = float(amounts[-3].replace(',', ''))
+                                    credit_val = float(amounts[-2].replace(',', ''))
+                                else:
+                                    debit_val = float(amounts[-2].replace(',', ''))
+                                    credit_val = float(amounts[-1].replace(',', ''))
+                                
+                                amount = credit_val if credit_val > 0 else debit_val
+                                if amount == 0: continue
+                            
+                                is_credit = credit_val > 0 
+                            
+                                lines = block.strip().split('\n')
+                                lines = [l.strip() for l in lines if l.strip()]
+                                start_idx = 0
+                                for i, l in enumerate(lines):
+                                    if not (re.match(r'^\d{2}/\d{2}/\d{4}$', l) or re.match(r'^\d{2}:\d{2}:\d{2}$', l)):
+                                        start_idx = i
+                                        break
+                            
+                                end_idx = len(lines)
+                                for i in range(len(lines)-1, -1, -1):
+                                    if re.match(r'^[0-9]{1,3}(?:,[0-9]{3})*\.\d{2}$', lines[i]):
+                                        end_idx = i
+                                    else:
+                                        break
+                            
+                                desc_parts = lines[start_idx:end_idx]
+                                description = " ".join(desc_parts) if desc_parts else "Transaksi Bank"
+                            
+                                # Bersihkan page headers/footers yang terselip (Tanpa memotong deskripsi asli)
+                                description = re.sub(r'(?i)(page\s*\d+\s*of\s*\d+|halaman\s*\d+\s*dari\s*\d+|account statement|rekening koran|tanggal cetak.*|lanjutan\.\.\.)', '', description).strip()
+                                # Rapatkan spasi ganda terpisah-pisah karena efek layout=True
+                                description = re.sub(r'\s+', ' ', description).strip()
+                                desc_upper = description.upper()
+                            
+                                # Cek duplikat menggunakan saldo bank
+                                unique_key = f"{formatted_date}_{amount}_{balance_str}"
+                                if unique_key in seen_keys:
+                                    continue
+                                seen_keys.add(unique_key)
+                            
+                                debit_acc = ""
+                                credit_acc = ""
+                            
+                                # =========================================================================
+                                # LOGIKA PENENTUAN AKUN SESUAI ATURAN ASLI ANDA (FULL)
+                                # =========================================================================
+                                if is_credit: 
+                                    debit_acc = bank_account_code 
+                                    keyword_modal = ["SETOR TUNAI", "SETOR ATM", "CASH DEPOSIT", "CDM", "SETORAN TUNAI"]
+                                    if any(k in desc_upper for k in keyword_modal):
+                                        credit_acc = "3-1100"
+                                    else:
+                                        credit_acc = "4-1100" 
+                                        for keyword, acc_code in koperasi_mapping.items():
+                                            if keyword in desc_upper:
+                                                credit_acc = acc_code
+                                                break
+                                else: 
+                                    credit_acc = bank_account_code
+                                    keyword_cicilan_mobil = ["CICILAN", "ANGSURAN", "MOBIL", "LEASING", "FIF", "ACC ", " OTO ", "KREDITPLUS", "BAF "]
+                                    is_cicilan_mobil = any(k in desc_upper for k in keyword_cicilan_mobil)
+                                    keyword_pembelian = ["PEMBAYARAN", "PEMBELIAN", "PAYMENT", "PAY ", "BAYAR", "BELI", "PURCHASE"]
+                                    is_pembayaran = any(k in desc_upper for k in keyword_pembelian)
+                                    keyword_admin = ["ADMIN", "FEE", "ADM ", "PAJAK", "BIAYA BANK", "TAX"]
+                                    is_admin_desc = any(k in desc_upper for k in keyword_admin)
+
+                                    if any(nama in desc_upper for nama in nama_penipuan):
+                                        debit_acc = "6-3100"
+                                    elif any(nama in desc_upper for nama in nama_produksi_susu):
+                                        debit_acc = "5-1200"
+                                    elif any(nama in desc_upper for nama in nama_transportasi):
+                                        debit_acc = "6-2500"
+                                    elif "GAJI" in desc_upper or "SALARY" in desc_upper:
+                                        debit_acc = "6-1500"
+                                    elif "TALAN" in desc_upper or "TALANGAN" in desc_upper:
+                                        debit_acc = "5-1100"
+                                    elif "SEWA MOBIL" in desc_upper or "RENTAL MOBIL" in desc_upper:
+                                        debit_acc = "6-1700"
+                                    elif is_cicilan_mobil:
+                                        debit_acc = "6-2700"
+                                    elif "TOLL" in desc_upper or "TOL " in desc_upper or "E-TOLL" in desc_upper:
+                                        debit_acc = "6-2300"
+                                    elif is_admin_desc or amount in (1, 2500, 3000, 6200):
+                                        if amount in (1, 2500, 3000, 6200):
+                                            debit_acc = "9-1100"
+                                        else:
+                                            debit_acc = ""
+                                    elif is_pembayaran and not is_cicilan_mobil:
+                                        debit_acc = "5-1100"
+                                    else:
+                                        debit_acc = ""
+                            
+                                extracted_transactions.append({
+                                    "transaction_date": formatted_date,
+                                    "description": description.strip(), # DESKRIPSI UTUH (FULL TEXT)
+                                    "debit_account_code": debit_acc,
+                                    "credit_account_code": credit_acc,
+                                    "amount": amount
+                                })
+                            
+                        else:
+                            text_clean = text.replace('"', '')
+                            blocks = re.split(r'(?i)Posting Date', text_clean)
+                        
+                            for block in blocks:
+                                if "Amount" not in block or "Transaction Description" not in block:
+                                    continue
+                                
+                                date_match = re.search(r'(\d{2}/\d{2}/\d{4})', block)
+                                amount_match = re.search(r'IDR\s*([0-9,]+\.\d{2})', block)
+                            
+                                if not (date_match and amount_match): 
+                                    continue
+                                
+                                day, month, year = date_match.groups()
+                                formatted_date = f"{year}-{month}-{day}"
+                                amount = int(float(amount_match.group(1).replace(',', '')))
+                            
+                                is_credit = "Credit Account No" in block
+                            
+                                # =========================================================================
+                                # STRUKTUR LOGIKA ASLI ANDA: EKSTRAKSI DESKRIPSI MULTI-BARIS (FULL TEXT)
+                                # =========================================================================
+                                desc_lines = block.split('\n')
+                                description = "Transaksi Bank"
+                                desc_parts = []
+                                desc_started = False
+                                ref_no = None
+                            
+                                for line in desc_lines:
+                                    if "Reference No" in line:
+                                        ref_no = line.replace("Reference No", "").strip()
+                                
+                                    if "Transaction Description" in line:
+                                        desc_started = True
+                                        desc_parts.append(line.replace("Transaction Description", "").strip())
+                                    elif desc_started:
+                                        if any(x in line for x in ["Reference No", "Cheque Number", "Transaction Ticket", "Details:", "Posting Date", "Effective Date"]):
+                                            desc_started = False
+                                        elif line.strip():
+                                            desc_parts.append(line.strip())
+                            
+                                if desc_parts:
+                                    description = " ".join(desc_parts)
+                                
+                                desc_upper = description.upper()
+                            
+                                # Cek duplikat Asli Anda
+                                if ref_no and ref_no != "-":
+                                    if ref_no in seen_keys:
+                                        continue
+                                    seen_keys.add(ref_no)
+                            
+                                # Fallback Key
+                                if not ref_no or ref_no == "-":
+                                    unique_key = f"{formatted_date}_{amount}_{desc_upper}" 
+                                    if unique_key in seen_keys: continue
+                                    seen_keys.add(unique_key)
+                            
+                                debit_acc = ""
+                                credit_acc = ""
+                            
+                                # =========================================================================
+                                # LOGIKA PENENTUAN AKUN SESUAI ATURAN ASLI ANDA (FULL)
+                                # =========================================================================
+                                if is_credit: 
+                                    debit_acc = bank_account_code 
+                                    keyword_modal = ["SETOR TUNAI", "SETOR ATM", "CASH DEPOSIT", "CDM", "SETORAN TUNAI"]
+                                    if any(k in desc_upper for k in keyword_modal):
+                                        credit_acc = "3-1100"
+                                    else:
+                                        credit_acc = "4-1100" 
+                                        for keyword, acc_code in koperasi_mapping.items():
+                                            if keyword in desc_upper:
+                                                credit_acc = acc_code
+                                                break
+                                else: 
+                                    credit_acc = bank_account_code
+                                    keyword_cicilan_mobil = ["CICILAN", "ANGSURAN", "MOBIL", "LEASING", "FIF", "ACC ", " OTO ", "KREDITPLUS", "BAF "]
+                                    is_cicilan_mobil = any(k in desc_upper for k in keyword_cicilan_mobil)
+                                    keyword_pembelian = ["PEMBAYARAN", "PEMBELIAN", "PAYMENT", "PAY ", "BAYAR", "BELI", "PURCHASE"]
+                                    is_pembayaran = any(k in desc_upper for k in keyword_pembelian)
+                                    keyword_admin = ["ADMIN", "FEE", "ADM ", "PAJAK", "BIAYA BANK", "TAX"]
+                                    is_admin_desc = any(k in desc_upper for k in keyword_admin)
+
+                                    if any(nama in desc_upper for nama in nama_penipuan):
+                                        debit_acc = "6-3100"
+                                    elif any(nama in desc_upper for nama in nama_produksi_susu):
+                                        debit_acc = "5-1200"
+                                    elif any(nama in desc_upper for nama in nama_transportasi):
+                                        debit_acc = "6-2500"
+                                    elif "GAJI" in desc_upper or "SALARY" in desc_upper:
+                                        debit_acc = "6-1500"
+                                    elif "TALAN" in desc_upper or "TALANGAN" in desc_upper:
+                                        debit_acc = "5-1100"
+                                    elif "SEWA MOBIL" in desc_upper or "RENTAL MOBIL" in desc_upper:
+                                        debit_acc = "6-1700"
+                                    elif is_cicilan_mobil:
+                                        debit_acc = "6-2700"
+                                    elif "TOLL" in desc_upper or "TOL " in desc_upper or "E-TOLL" in desc_upper:
+                                        debit_acc = "6-2300"
+                                    elif is_admin_desc or amount in (1, 2500, 3000, 6200):
+                                        if amount in (1, 2500, 3000, 6200):
+                                            debit_acc = "9-1100"
+                                        else:
+                                            debit_acc = ""
+                                    elif is_pembayaran and not is_cicilan_mobil:
+                                        debit_acc = "5-1100"
+                                    else:
+                                        debit_acc = ""
+                            
+                                extracted_transactions.append({
+                                    "transaction_date": formatted_date,
+                                    "description": description.strip(), # DESKRIPSI UTUH (FULL TEXT)
+                                    "debit_account_code": debit_acc,
+                                    "credit_account_code": credit_acc,
+                                    "amount": amount
+                                })
+            
+            if len(extracted_transactions) > 0:
+                parsed_json_input = extracted_transactions
+                is_json_input = True
+            else:
+                if not is_csv:
+                    use_pdf_ai_fallback = True
+                    full_text = raw_text_fallback
+
+        if len(extracted_transactions) > 0:
+            try:
+                min_date = min(t["transaction_date"] for t in extracted_transactions)
+                max_date = max(t["transaction_date"] for t in extracted_transactions)
+                
+                existing_res = supabase.table("journal_lines").select(
+                    "debit_amount, credit_amount, journal_entries!inner(transaction_date, description)"
+                ).eq("account_code", bank_account_code)\
+                 .gte("journal_entries.transaction_date", min_date)\
+                 .lte("journal_entries.transaction_date", max_date).execute()
+
+                db_records = []
+                if existing_res.data:
+                    for r in existing_res.data:
+                        je = r.get("journal_entries", {})
+                        amt = r.get("debit_amount", 0) if r.get("debit_amount", 0) > 0 else r.get("credit_amount", 0)
+                        db_records.append({
+                            "date": je.get("transaction_date"), 
+                            "amount": amt,
+                            "description": je.get("description", "").lower()
+                        })
+
+                for ext in extracted_transactions:
+                    ext["is_duplicate"] = False
+                    matched_idx = -1
+                    
+                    for i, db_rec in enumerate(db_records):
+                        if db_rec["date"] == ext["transaction_date"] and db_rec["amount"] == ext["amount"]:
+                            db_desc = db_rec["description"]
+                            ext_desc = ext.get("description", "").lower()
+                            words_db = set(db_desc.split())
+                            words_ext = set(ext_desc.split())
+                            
+                            if ext_desc in db_desc or db_desc in ext_desc or len(words_db.intersection(words_ext)) >= 1:
+                                matched_idx = i
+                                break
+                                
+                    if matched_idx == -1:
+                        for i, db_rec in enumerate(db_records):
+                            if db_rec["date"] == ext["transaction_date"] and db_rec["amount"] == ext["amount"]:
+                                matched_idx = i
+                                break
+                    
+                    if matched_idx != -1:
+                        ext["is_duplicate"] = True
+                        ext["duplicate_message"] = "Disinyalir duplikat dengan data di database (Tgl & Nominal sama)."
+                        db_records.pop(matched_idx) 
+            except Exception as e:
+                logger.error(f"Gagal mengecek duplikat di DB: {e}")
+
+        if not ai_client:
+            raise HTTPException(status_code=500, detail="API_KEY belum diset. Tidak bisa menggunakan AI.")
 
         coa_res = supabase.table("chart_of_accounts").select("account_code, account_name").execute()
         coa_data = coa_res.data
-        coa_text = "\n".join([f"{acc['account_code']} - {acc['account_name']}" for acc in coa_data])
-
-        mode_instruction = ""
-        
-        if analysis_mode == "revenue":
-            mode_instruction = f"""
-3. FOKUS HANYA PADA UANG MASUK (Saldo rekening bank bertambah). ABAIKAN SEMUA TRANSAKSI UANG KELUAR.
-4. Letakkan Akun Kas Bank ({bank_account_code}) di posisi DEBIT (debit_account_code).
-5. KOSONGKAN Akun Lawan di KREDIT (credit_account_code), sistem yang akan memprosesnya nanti.
-6. Ambil deskripsi asli dari mutasi bank.
-7. PENTING: Nilai "amount" pada JSON hasil akhir WAJIB menggunakan nominal asli dari Mutasi Bank (angka murni tanpa titik).
-"""
-        else:
-            mode_instruction = f"""
-3. Jika Uang Keluar (Kredit di rekening bank), Kas {bank_account_code} di KREDIT, tebak Akun Lawan di DEBIT.
-4. Jika Uang Masuk (Debit di rekening bank), Kas {bank_account_code} di DEBIT, tebak Akun Lawan di KREDIT.
-"""
+        coa_text = ", ".join([f"{acc['account_code']}:{acc['account_name']}" for acc in coa_data])
 
         all_parsed_data = []
-        chunk_size = 30 
-        
-        # Fungsi pembantu untuk memproses satu prompt ke Gemini
-        async def process_with_gemini_chunk(prompt_text):
+
+        # =========================================================================
+        # PERBAIKAN V17: INSTA-KILL LIMIT! 0 DETIK WAKTU TUNGGU JIKA ADA ERROR 429
+        # =========================================================================
+        async def process_with_ai_chunk(prompt_text):
             try:
-                response = model.generate_content(prompt_text, generation_config=genai.types.GenerationConfig(temperature=0.0))
-                if not response.text: return []
-                    
-                result_text = response.text.strip()
-                if result_text.startswith("```json"): result_text = result_text[7:-3].strip()
-                elif result_text.startswith("```"): result_text = result_text[3:-3].strip()
-                    
+                response = await ai_client.chat.completions.create(
+                    messages=[
+                        {"role": "system", "content": "Anda adalah Akuntan Cerdas. Balas HANYA dengan JSON ARRAY murni tanpa teks pengantar."},
+                        {"role": "user", "content": prompt_text}
+                    ],
+                    model=TARGET_AI_MODEL, temperature=0.0
+                )
+                result_text = response.choices[0].message.content
                 if not result_text: return []
+                match = re.search(r'\[.*\]', result_text.strip(), re.DOTALL)
+                if match: return json.loads(match.group(0))
+            except Exception as e:
+                error_msg = str(e).lower()
+                if "429" in error_msg or "rate limit" in error_msg or "quota" in error_msg or "too many requests" in error_msg:
+                    logger.error("🚨 LIMIT AI TERCAPAI. PYTHON LANGSUNG MENGAMBIL ALIH TANPA MENUNGGU.")
+                    return "LIMIT_TERCAPAI" # Langsung menyerah tanpa mencoba lagi
+                        
+                logger.error(f"AI Chunk Error: {e}")
+            return [] 
+
+        if is_json_input:
+            complete_rows = []
+            incomplete_rows = []
+            
+            for item in parsed_json_input:
+                if item.get("debit_account_code") and item.get("credit_account_code"):
+                    complete_rows.append(item)
+                else:
+                    incomplete_rows.append(item)
+            
+            all_parsed_data.extend(complete_rows)
+            
+            is_limit_hit = False
+            if incomplete_rows:
+                unique_unresolved = {}
+                for item in incomplete_rows:
+                    desc = item.get("description", "").strip()
+                    is_uang_masuk = bool(item.get("debit_account_code") == bank_account_code)
+                    key = f"{desc}_{is_uang_masuk}"
                     
-                parsed_chunk = json.loads(result_text)
-                if isinstance(parsed_chunk, list) and len(parsed_chunk) > 0:
-                    return parsed_chunk
-            except Exception:
-                pass
-            return []
+                    if key not in unique_unresolved:
+                        unique_unresolved[key] = {
+                            "keterangan": desc,
+                            "jenis": "UANG MASUK" if is_uang_masuk else "UANG KELUAR",
+                            "kode_akun": None
+                        }
 
-        # Common Instructions
-        common_instructions = f"""
-INSTRUKSI WAJIB:
-1. Akun Kas/Bank mutasi ini adalah: {bank_account_code}.
-2. Ekstrak transaksi mutasi uang. Abaikan baris saldo bank.
-{mode_instruction}
-8. Format tanggal YYYY-MM-DD.
-9. OUTPUT HARUS JSON ARRAY. Jika tidak ada transaksi mutasi di halaman ini, kembalikan array kosong: []
+                unique_list = list(unique_unresolved.values())
+                ai_batch_size = 30 
+                
+                for i in range(0, len(unique_list), ai_batch_size):
+                    if is_limit_hit:
+                        break # Jika limit tercapai sebelumnya, langsung lewat!
+                        
+                    if i > 0:
+                        # Jeda 4 detik di antara sukses agar kecepatan API Google tidak tembus batas wajarnya
+                        await asyncio.sleep(4.0)
+                        
+                    batch = unique_list[i:i + ai_batch_size]
+                    ai_payload = [{"id": idx, "keterangan": b["keterangan"], "jenis": b["jenis"]} for idx, b in enumerate(batch)]
 
-Contoh Output:
-[
-  {{ "transaction_date": "2026-01-31", "description": "TRSF E-BANKING BPK BUDI", "debit_account_code": "{bank_account_code}", "credit_account_code": "", "amount": 19950000 }}
-]
-"""
-        
-        # Jika menggunakan PDF
-        if file and file.filename:
+                    prompt_instruction = f"""
+                    Pilih SATU kode akun dari Daftar Akun untuk tiap transaksi.
+                    Aturan: Biaya Admin/Pajak/Fee yg nilainya > 15000 WAJIB ke akun 5-1100.
+                    
+                    Daftar Akun Koperasi:
+                    {coa_text}
+                    
+                    Daftar Transaksi:
+                    {json.dumps(ai_payload, ensure_ascii=False)}
+                    
+                    KEMBALIKAN HANYA JSON ARRAY MURNI BERISI ID DAN KODE_AKUN LAWAN, contoh:
+                    [ {{"id": 0, "kode_akun": "5-1100"}}, {{"id": 1, "kode_akun": "1-1999"}} ]
+                    """
+                    
+                    ai_result = await process_with_ai_chunk(prompt_instruction)
+                    
+                    if ai_result == "LIMIT_TERCAPAI":
+                        is_limit_hit = True
+                        break # Hentikan pengiriman ke AI detik ini juga
+                    
+                    if ai_result and isinstance(ai_result, list):
+                        for res in ai_result:
+                            idx = res.get("id")
+                            if idx is not None and idx < len(batch):
+                                batch[idx]["kode_akun"] = res.get("kode_akun")
+
+                # REKONSTRUKSI / AMBIL ALIH OLEH PYTHON
+                for item in incomplete_rows:
+                    desc = item.get("description", "").strip()
+                    is_uang_masuk = bool(item.get("debit_account_code") == bank_account_code)
+                    key = f"{desc}_{is_uang_masuk}"
+                    
+                    lawan_akun = unique_unresolved[key].get("kode_akun")
+                    
+                    if not lawan_akun: # Jika AI gagal atau kena limit, Python mengisi sisanya!
+                        if is_uang_masuk:
+                            lawan_akun = "4-1100" 
+                        else:
+                            lawan_akun = "5-1100" 
+
+                    if is_uang_masuk:
+                        item["credit_account_code"] = lawan_akun
+                    else:
+                        item["debit_account_code"] = lawan_akun
+                        item["credit_account_code"] = bank_account_code
+                        
+                    all_parsed_data.append(item)
+                        
+        elif use_pdf_ai_fallback:
+            chunk_size = 1
+            pdf_reader = PyPDF2.PdfReader(file.file)
+            is_limit_hit = False
             for i in range(0, total_pages, chunk_size):
+                if is_limit_hit:
+                    break
+                    
+                if i > 0:
+                    await asyncio.sleep(4.0)
+                    
                 chunk_text = ""
                 end_page = min(i + chunk_size, total_pages)
                 for j in range(i, end_page):
-                    chunk_text += pdf_reader.pages[j].extract_text() + "\n"
+                    page_text = pdf_reader.pages[j].extract_text()
+                    if page_text: chunk_text += page_text + "\n"
                 
                 if not chunk_text.strip(): continue
 
-                prompt = f"""
-Anda adalah seorang Akuntan Pencocok Data.
-Tugas Anda membaca teks ekstraksi e-Statement Bank PDF dan menjurnalnya.
-
-Daftar Akun yang valid:
-{coa_text}
-
-Teks Mutasi Bank (Halaman {i+1} - {end_page} dari {total_pages}):
-{chunk_text}
-{common_instructions}
-"""
-                chunk_result = await process_with_gemini_chunk(prompt)
-                all_parsed_data.extend(chunk_result)
-        else:
-            # Jika teks langsung atau JSON dengan bagian kosong
-            is_json_input = False
-            parsed_json_input = None
-            try:
-                parsed_json_input = json.loads(full_text)
-                if isinstance(parsed_json_input, list):
-                    is_json_input = True
-            except:
-                pass
-
-            if is_json_input:
-                # Pisahkan baris yang lengkap dan yang kosong
-                complete_rows = []
-                incomplete_rows = []
-                for item in parsed_json_input:
-                    if item.get("debit_account_code") and item.get("credit_account_code"):
-                        complete_rows.append(item)
-                    else:
-                        incomplete_rows.append(item)
+                prompt = f"""Ekstrak transaksi dari mutasi bank berikut menjadi JSON ARRAY. Akun Kas: {bank_account_code}. Uang Keluar (Kas di Kredit), Uang Masuk (Kas di Debit). Daftar Akun: {coa_text}\nTeks: {chunk_text}\nOUTPUT HARUS JSON ARRAY MURNI `[ {{ "transaction_date": "YYYY-MM-DD", "description": "...", "debit_account_code": "...", "credit_account_code": "...", "amount": 10000 }} ]`."""
+                chunk_result = await process_with_ai_chunk(prompt)
                 
-                # Baris lengkap langsung dipakai
-                all_parsed_data.extend(complete_rows)
-                
-                # Baris yang kosong dikirim ke Gemini per batch 30
-                ai_batch_size = 30
-                for i in range(0, len(incomplete_rows), ai_batch_size):
-                    batch = incomplete_rows[i:i + ai_batch_size]
-                    prompt_instruction = f"""
-Anda adalah seorang Akuntan Pencocok Data yang sangat teliti.
-Tugas Anda mengisi `debit_account_code` ATAU `credit_account_code` yang masih kosong ("") pada array JSON berikut.
-
-PANDUAN PENGISIAN:
-- Baca kolom `description` (remark/keterangan) setiap transaksi dengan seksama.
-- Gunakan remark tersebut sebagai dasar utama penentuan akun yang paling sesuai.
-- Pilih kode akun dari Daftar Akun yang valid di bawah ini.
-- Pertahankan semua field lain apa adanya, jangan mengubah, menghapus, atau menambah elemen.
-- Akun Kas/Bank utama untuk mutasi ini: {bank_account_code}.
-
-Daftar Akun yang valid:
-{coa_text}
-
-JSON Transaksi (batch {i//ai_batch_size + 1}) yang perlu dilengkapi:
-{json.dumps(batch, ensure_ascii=False)}
-
-OUTPUT: JSON ARRAY dengan struktur yang sama persis, semua `debit_account_code` dan `credit_account_code` sudah terisi.
-"""
-                    ai_result = await process_with_gemini_chunk(prompt_instruction)
-                    
-                    if ai_result and len(ai_result) == len(batch):
-                        all_parsed_data.extend(ai_result)
-                    else:
-                        # Fallback: jika Gemini gagal, isi akun kosong dengan default logis
-                        for item in batch:
-                            if item.get("debit_account_code") and not item.get("credit_account_code"):
-                                item["credit_account_code"] = "4-1100"  # Pendapatan umum
-                            elif item.get("credit_account_code") and not item.get("debit_account_code"):
-                                item["debit_account_code"] = "5-1100"  # Pembelian
-                            elif not item.get("debit_account_code") and not item.get("credit_account_code"):
-                                item["debit_account_code"] = bank_account_code
-                                item["credit_account_code"] = "4-1100"
-                            all_parsed_data.append(item)
-            else:
-                prompt_instruction = f"""
-Anda adalah seorang Akuntan Pencocok Data.
-Tugas Anda membaca teks mutasi bank dan menjurnalnya.
-
-Daftar Akun yang valid:
-{coa_text}
-
-Teks Mutasi Bank:
-{full_text}
-{common_instructions}
-"""
-                chunk_result = await process_with_gemini_chunk(prompt_instruction)
-                all_parsed_data.extend(chunk_result)
+                if chunk_result == "LIMIT_TERCAPAI":
+                    is_limit_hit = True
+                    break
+                elif isinstance(chunk_result, list):
+                    all_parsed_data.extend(chunk_result)
 
         if analysis_mode == "revenue" and all_parsed_data:
-            all_invoices = supabase.table("invoices").select(
-                "invoice_number, transaction_date, total_amount, contacts(name, sales_account_code)"
-            ).execute().data
-            
+            all_invoices = supabase.table("invoices").select("invoice_number, transaction_date, total_amount, contacts(name, sales_account_code)").execute().data
             filtered_data = []
-            used_invoice_numbers = set()  # Tracker agar invoice tidak dipasangkan dua kali
+            used_invoice_numbers = set()
 
             for item in all_parsed_data:
+                if item.get("debit_account_code") != bank_account_code: 
+                    filtered_data.append(item)
+                    continue
+                    
                 amt = float(item.get('amount', 0))
                 desc = item.get('description', '').upper()
-
                 matched_inv = None
 
-                # === LEVEL 1: Cocokkan berdasarkan Nomor Invoice di deskripsi ===
                 for inv in all_invoices:
                     inv_num = inv.get('invoice_number', '')
                     if inv_num and inv_num.upper() in desc and inv_num not in used_invoice_numbers:
                         matched_inv = inv
                         break
 
-                # === LEVEL 2: Cocokkan berdasarkan nominal (toleransi Rp6.500) ===
                 if not matched_inv:
                     candidates = [
-                        inv for inv in all_invoices
-                        if abs(float(inv['total_amount']) - amt) <= 6500
+                        inv for inv in all_invoices 
+                        if abs(float(inv['total_amount']) - amt) <= 6500 
                         and inv.get('invoice_number') not in used_invoice_numbers
                     ]
                     if candidates:
-                        # Beri skor: nama contact disebut di deskripsi = +5 poin
                         def score(inv):
                             s = 0
                             contact = inv.get('contacts')
-                            if contact and contact.get('name') and contact['name'].upper() in desc:
-                                s += 5
+                            if contact and contact.get('name') and contact['name'].upper() in desc: s += 5
                             return s
-
                         candidates.sort(key=score, reverse=True)
                         matched_inv = candidates[0]
 
-                # === Terapkan hasil pencocokan ===
                 if matched_inv:
                     inv_num = matched_inv.get('invoice_number', '')
-                    used_invoice_numbers.add(inv_num)  # Tandai sudah dipakai
-
+                    used_invoice_numbers.add(inv_num)
                     contact = matched_inv.get('contacts')
                     c_name = contact['name'] if contact else 'UMUM'
                     inv_date = matched_inv.get('transaction_date', '')
-
-                    specific_account = contact.get('sales_account_code') if contact else None
-
-                    if not specific_account:
-                        for acc in coa_data:
-                            if acc['account_code'].startswith('4-') and acc['account_code'] != '4-1100':
-                                acc_keyword = re.sub(r'pendapatan\s*-\s*', '', acc['account_name'], flags=re.IGNORECASE).strip().lower()
-                                acc_keyword = acc_keyword.replace('pendapatan ', '').strip()
-                                if acc_keyword and acc_keyword in c_name.lower():
-                                    specific_account = acc['account_code']
-                                    break
-
-                    if not specific_account:
-                        specific_account = "4-1100"
-
+                    specific_account = contact.get('sales_account_code') if contact else "4-1100"
+                    
                     item['description'] = f"PEMBAYARAN INVOICE {inv_num} - {c_name.upper()} TGL {inv_date}"
                     item['credit_account_code'] = specific_account
-                else:
-                    item['credit_account_code'] = "4-1100"
-                    original_desc = item.get('description', 'Uang Masuk')
-                    item['description'] = f"PENDAPATAN MUTASI: {original_desc.upper()}"
-
+                
                 filtered_data.append(item)
 
             all_parsed_data = filtered_data
 
-        if not all_parsed_data:
-            raise HTTPException(status_code=500, detail="AI gagal menemukan transaksi. Pastikan PDF memiliki mutasi yang sesuai.")
-
-        # Urutkan berdasarkan tanggal transaksi (ascending)
+        if not all_parsed_data: 
+            raise HTTPException(status_code=500, detail="Gagal menemukan transaksi yang sesuai kriteria.")
+            
         all_parsed_data.sort(key=lambda x: x.get("transaction_date", ""))
-
+        
+        if is_json_input and is_limit_hit:
+            return {"status": "success", "data": all_parsed_data, "total_pages_processed": total_pages, "warning": "Limit AI habis! Sisa baris diisi otomatis oleh sistem Python."}
+            
         return {"status": "success", "data": all_parsed_data, "total_pages_processed": total_pages}
         
+    except HTTPException as http_e:
+        raise http_e
     except Exception as e:
-        logger.error(f"Auto-Journal Master Error: {e}")
+        import traceback
+        logger.error(f"Auto-Journal Master Error: {e}\n{traceback.format_exc()}")
         raise HTTPException(status_code=500, detail=str(e))
 
 @app.delete("/manual-receipts/{id}")
@@ -1126,7 +1554,8 @@ def delete_manual_receipt(id: int):
     try:
         supabase.table("manual_receipts").delete().eq("id", id).execute()
         return {"status": "deleted"}
-    except Exception as e: raise HTTPException(500, str(e))
+    except Exception as e: 
+        raise HTTPException(500, str(e))
 
 @app.get("/manual-receipts/next-number")
 def get_next_manual_receipt_number():
@@ -1135,7 +1564,8 @@ def get_next_manual_receipt_number():
         res = supabase.table("manual_receipts").select("*", count="exact", head=True).execute()
         count = res.count + 1 if res.count is not None else 1
         return {"next_number": f"M-{today_str}-{count:03d}"}
-    except: return {"next_number": ""}
+    except: 
+        return {"next_number": ""}
 
 @app.post("/inventory/adjust")
 def adjust_inventory(payload: StockOpnameSchema):
@@ -1146,8 +1576,10 @@ def adjust_inventory(payload: StockOpnameSchema):
         current_stock = prod.data['stock']
         cost_price = prod.data['cost_price']
         diff = payload.actual_stock - current_stock
-        if diff == 0: return {"status": "no_change", "message": "Stok fisik sama dengan sistem"}
         
+        if diff == 0: 
+            return {"status": "no_change", "message": "Stok fisik sama dengan sistem"}
+            
         diff_value = abs(diff) * cost_price
         supabase.table("products").update({"stock": payload.actual_stock}).eq("id", payload.product_id).execute()
 
@@ -1205,8 +1637,10 @@ def get_dashboard_stats():
 
 @app.get("/reports/view")
 def view_reports(start_date: str, end_date: str):
-    try: return generate_financial_reports(start_date, end_date) 
-    except Exception as e: raise HTTPException(status_code=500, detail=str(e))
+    try: 
+        return generate_financial_reports(start_date, end_date) 
+    except Exception as e: 
+        raise HTTPException(status_code=500, detail=str(e))
 
 @app.get("/reports/stock-card")
 def get_stock_card(product_id: int, start_date: str, end_date: str):
@@ -1230,14 +1664,16 @@ def get_stock_card(product_id: int, start_date: str, end_date: str):
                 "in": qty_in, "out": qty_out, "balance": current_qty
             })
         return {"product_id": product_id, "lines": result_lines}
-    except Exception as e: raise HTTPException(500, str(e))
+    except Exception as e: 
+        raise HTTPException(500, str(e))
     
 @app.get("/reports/download")
 def download_excel(start_date: str, end_date: str):
     try:
         excel_file = generate_excel_bytes(start_date, end_date)
         return Response(content=excel_file, media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", headers={'Content-Disposition': 'attachment; filename="Laporan_Keuangan.xlsx"'})
-    except Exception as e: raise HTTPException(status_code=500, detail=str(e))
+    except Exception as e: 
+        raise HTTPException(status_code=500, detail=str(e))
 
 @app.get("/ledger")
 def get_ledger(account_code: str, start_date: str, end_date: str):
@@ -1250,7 +1686,6 @@ def get_ledger(account_code: str, start_date: str, end_date: str):
             val = row['debit_amount'] - row['credit_amount']
             saldo_awal += val if is_debit_normal else -val
 
-        # PERUBAHAN: Menambahkan 'entry_type' ke dalam query
         lines_res = supabase.table("journal_lines").select("*, journal_entries!inner(id, transaction_date, description, invoice_number:reference_id, entry_type)").eq("account_code", account_code).gte("journal_entries.transaction_date", start_date).lte("journal_entries.transaction_date", end_date).order("journal_entries(transaction_date)", desc=False).execute()
         
         transactions = [{"journal_id": None, "entry_type": None, "date": start_date, "description": "Saldo Awal", "ref": "-", "debit": 0, "credit": 0, "balance": saldo_awal}]
@@ -1262,14 +1697,15 @@ def get_ledger(account_code: str, start_date: str, end_date: str):
             running += val if is_debit_normal else -val
             transactions.append({
                 "journal_id": item['journal_entries']['id'],
-                "entry_type": item['journal_entries']['entry_type'], # Menangkap entry_type
+                "entry_type": item['journal_entries']['entry_type'],
                 "date": item['journal_entries']['transaction_date'],
                 "description": item['journal_entries']['description'],
                 "ref": str(item['journal_entries'].get('invoice_number') or "-"),
                 "debit": d, "credit": c, "balance": running
             })
         return {"account_code": account_code, "transactions": transactions}
-    except Exception as e: raise HTTPException(500, str(e))
+    except Exception as e: 
+        raise HTTPException(500, str(e))
 
 @app.get("/journal-entries/{id}")
 def get_journal_entry(id: int):
@@ -1277,7 +1713,8 @@ def get_journal_entry(id: int):
         res = supabase.table("journal_entries").select("*, journal_lines(*)").eq("id", id).single().execute()
         if not res.data: raise HTTPException(404, "Jurnal tidak ditemukan")
         return res.data
-    except Exception as e: raise HTTPException(500, str(e))
+    except Exception as e: 
+        raise HTTPException(500, str(e))
 
 @app.get("/journal")
 async def get_journals(
@@ -1301,7 +1738,7 @@ async def get_journals(
         return res.data
         
     except Exception as e:
-        print(f"🚨 ERROR FATAL GET /journal: {e}")
+        logger.error(f"🚨 ERROR FATAL GET /journal: {e}")
         raise HTTPException(status_code=500, detail=str(e))
     
 @app.get("/trial-balance")
@@ -1317,7 +1754,8 @@ def get_trial_balance(end_date: str):
             val = line['debit_amount'] - line['credit_amount']
             accounts[ac] += val if is_debit_normal else -val
         return sorted([{"account_code": ac, "account_name": coa.get(ac, "Unknown"), "balance": bal} for ac, bal in accounts.items()], key=lambda x: x['account_code'])
-    except Exception as e: raise HTTPException(500, str(e))
+    except Exception as e: 
+        raise HTTPException(500, str(e))
 
 @app.post("/maintenance/lock-history-prices")
 def lock_history_prices():
