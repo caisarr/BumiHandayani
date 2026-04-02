@@ -50,7 +50,7 @@ def fetch_all_pagination(query_builder, batch_size=1000):
 def get_safe_account_type(row):
     # Coba ambil dari kolom database jika ada
     if 'account_type' in row and row['account_type']:
-        return row['account_type']
+        return str(row['account_type']).strip()
     
     # Fallback: Deteksi otomatis berdasarkan Prefix Kode Akun
     code = str(row.get('account_code', ''))
