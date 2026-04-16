@@ -343,7 +343,7 @@ export default function TransactionsPage() {
                         {inv.status === "Paid" ? (
                           <span className="bg-emerald-100 text-emerald-700 text-[10px] font-bold px-2 py-1 rounded">LUNAS</span>
                         ) : (
-                          <span className="bg-amber-100 text-amber-700 text-[10px] font-bold px-2 py-1 rounded">HUTANG</span>
+                          <span className="bg-amber-100 text-amber-700 text-[10px] font-bold px-2 py-1 rounded">PIUTANG</span>
                         )}
                       </td>
                       <td className="p-4 text-slate-600">

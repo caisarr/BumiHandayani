@@ -1762,6 +1762,56 @@ def get_trial_balance(end_date: str):
         return sorted([{"account_code": ac, "account_name": coa.get(ac, "Unknown"), "balance": bal} for ac, bal in accounts.items()], key=lambda x: x['account_code'])
     except Exception as e: 
         raise HTTPException(500, str(e))
+    
+# =========================================================================
+# ENDPOINT CATATAN UTANG (TANPA JURNAL)
+# =========================================================================
+
+class DebtCreateSchema(BaseModel):
+    debt_number: str
+    creditor_name: str
+    description: str
+    amount: float
+    transaction_date: str
+
+class DebtStatusUpdateSchema(BaseModel):
+    status: str
+
+@app.get("/debts")
+def get_debts(limit: int = 500):
+    try:
+        return supabase.table("debts").select("*").order("transaction_date", desc=True).limit(limit).execute().data
+    except Exception as e:
+        logger.error(f"Debts Error: {e}")
+        return []
+
+@app.post("/debts")
+def create_debt(payload: DebtCreateSchema):
+    try:
+        data = payload.dict()
+        data["status"] = "Unpaid"
+        res = supabase.table("debts").insert(data).execute()
+        return res.data[0]
+    except Exception as e:
+        raise HTTPException(500, str(e))
+
+@app.put("/debts/{id}/status")
+def update_debt_status(id: int, payload: DebtStatusUpdateSchema):
+    try:
+        supabase.table("debts").update({"status": payload.status}).eq("id", id).execute()
+        return {"status": "success", "new_status": payload.status}
+    except Exception as e:
+        logger.error(f"Update Debt Status Error: {e}")
+        raise HTTPException(500, str(e))
+
+@app.delete("/debts/{id}")
+def delete_debt(id: int):
+    try:
+        supabase.table("debts").delete().eq("id", id).execute()
+        return {"status": "success", "message": "Utang dihapus"}
+    except Exception as e:
+        logger.error(f"Delete Debt Error: {e}")
+        raise HTTPException(500, str(e))
 
 @app.post("/maintenance/lock-history-prices")
 def lock_history_prices():

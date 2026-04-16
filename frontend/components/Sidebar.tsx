@@ -41,6 +41,7 @@ const menuItems = [
     items: [
       { name: "Riwayat Transaksi", href: "/transactions", icon: ShoppingCart },
       { name: "Rekap Per Dapur", href: "/invoices/grouped", icon: LayoutList },
+      { name: "Catatan Utang", href: "/debts", icon: CreditCard },
       { name: "Cetak Kuitansi", href: "/receipts", icon: FileCheck },
       { name: "Stok Gudang", href: "/products", icon: Package },
       { name: "Daftar Harga", href: "/pricelist", icon: Printer },
@@ -49,9 +50,9 @@ const menuItems = [
         href: "/internal-pricelist",
         icon: ShieldCheck,
       },
-      { name: "Kontak", href: "/contacts", icon: Users },
+      { name: "List Dapur", href: "/contacts", icon: Users },
       {
-        name: "Slip Gaji / Voucher",
+        name: "Buat Slip Gaji",
         href: "/salary-slips",
         icon: Banknote,
       },
