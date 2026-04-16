@@ -268,11 +268,11 @@ function InvoiceHeaderSection({ header }: { header: InvoiceHeader }) {
             <span
               className={`text-xs font-bold px-2 py-0.5 rounded border ${
                 header.status === "Paid"
-                  ? "bg-green-100 text-green-700 border-green-200"
-                  : "bg-red-100 text-red-700 border-red-200"
+                  ? "bg-emerald-100 text-emerald-700 border-emerald-200"
+                  : "bg-amber-100 text-amber-700 border-amber-200"
               }`}
             >
-              {header.status.toUpperCase()}
+              {header.status === "Paid" ? "LUNAS" : "BELUM LUNAS"}
             </span>
           </div>
         </div>

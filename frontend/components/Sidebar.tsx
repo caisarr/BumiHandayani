@@ -42,8 +42,6 @@ const menuItems = [
       { name: "Riwayat Transaksi", href: "/transactions", icon: ShoppingCart },
       { name: "Rekap Per Dapur", href: "/invoices/grouped", icon: LayoutList },
       { name: "Cetak Kuitansi", href: "/receipts", icon: FileCheck },
-      { name: "Surat Jalan", href: "/delivery-notes", icon: Truck },
-      { name: "Pengeluaran Harian", href: "/daily-expenses", icon: CreditCard },
       { name: "Stok Gudang", href: "/products", icon: Package },
       { name: "Daftar Harga", href: "/pricelist", icon: Printer },
       {
@@ -62,17 +60,8 @@ const menuItems = [
   {
     category: "Laporan",
     items: [
-      { name: "Laporan Keuangan", href: "/reports", icon: PieChart },
       { name: "Pelacakan Produk", href: "/reports/trace", icon: Search },
       { name: "Cek Nominal", href: "/cek-invoice", icon: Search },
-    ],
-  },
-  {
-    category: "Akuntansi",
-    items: [
-      { name: "Buku Besar", href: "/ledger", icon: Book },
-      { name: "Jurnal Manual", href: "/general-journal", icon: FileText },
-      { name: "Auto-Jurnal AI", href: "/auto-journal", icon: Sparkles },
     ],
   },
 ];

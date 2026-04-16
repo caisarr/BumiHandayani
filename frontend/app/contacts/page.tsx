@@ -9,7 +9,7 @@ import { toast } from "sonner";
 interface Contact {
   id: number;
   name: string;
-  type: "customer" | "vendor";
+  type: "customer" | "Dapur";
   phone: string;
   email: string;
   address: string;
@@ -100,7 +100,7 @@ export default function ContactsPage() {
   );
 
   const customers = filteredContacts.filter(c => c.type === "customer");
-  const vendors = filteredContacts.filter(c => c.type === "vendor");
+  const vendors = filteredContacts.filter(c => c.type === "Dapur");
 
   return (
     <div className="min-h-screen p-4 md:p-8 font-sans text-slate-900">
@@ -123,7 +123,7 @@ export default function ContactsPage() {
             onClick={openNewModal}
             className="bg-gradient-to-r from-blue-500 to-indigo-600 text-white px-5 py-2.5 rounded-xl hover:from-blue-600 hover:to-indigo-700 flex items-center gap-2 font-bold transition shadow-lg shadow-blue-500/25 hover:shadow-blue-500/40 hover:-translate-y-0.5"
           >
-            <Plus size={18} /> Tambah Kontak
+            <Plus size={18} /> Tambah Dapur
           </button>
         </div>
 

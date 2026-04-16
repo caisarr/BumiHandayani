@@ -43,6 +43,7 @@ interface Invoice {
   invoice_number: string;
   transaction_date: string;
   invoice_category?: string; // TAMBAHAN KATEGORI
+  status: string;
   total_amount: number;
   total_profit?: number;
   contacts?: {
@@ -419,7 +420,7 @@ export default function GroupedInvoicesPage() {
                                 No. Invoice
                               </th>
                               <th className="p-3 print:border print:border-slate-400 print:p-2">
-                                Kategori
+                                Detail / Status
                               </th>
                               <th className="p-3 print:border print:border-slate-400 print:p-2">
                                 Tanggal
@@ -446,11 +447,14 @@ export default function GroupedInvoicesPage() {
                                 </td>
                                 <td className="p-3 font-bold text-[10px] print:text-black print:border print:border-slate-400 print:p-2">
                                   {inv.invoice_category === "OPERASIONAL" ? (
-                                    <span className="text-rose-600">OPS</span>
+                                    <span className="text-rose-600 mr-1">OPS</span>
                                   ) : (
-                                    <span className="text-indigo-600">
-                                      BAHAN
-                                    </span>
+                                    <span className="text-indigo-600 mr-1">BAHAN</span>
+                                  )}
+                                  {inv.status === "Paid" ? (
+                                    <span className="bg-emerald-100 text-emerald-700 px-1 py-0.5 rounded">LUNAS</span>
+                                  ) : (
+                                    <span className="bg-amber-100 text-amber-700 px-1 py-0.5 rounded">HUTANG</span>
                                   )}
                                 </td>
                                 <td className="p-3 text-slate-600 print:text-black print:border print:border-slate-400 print:p-2">

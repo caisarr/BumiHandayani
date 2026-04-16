@@ -178,14 +178,20 @@ export default function ReceiptPage({
           {/* WATERMARK BACKGROUND */}
           <div className="absolute inset-0 flex items-center justify-center opacity-[0.03] pointer-events-none select-none">
             <span className="text-[120px] font-black uppercase rotate-12">
-              LUNAS
+              {header.status === "Paid" ? "LUNAS" : "BELUM LUNAS"}
             </span>
           </div>
 
           {/* STAMP LUNAS */}
-          <div className="absolute top-6 right-8 border-[4px] border-emerald-600 text-emerald-600 font-black text-4xl px-4 py-1 rounded opacity-80 -rotate-12 z-10 print:border-emerald-700 print:text-emerald-700">
-            LUNAS
-          </div>
+          {header.status === "Paid" ? (
+            <div className="absolute top-6 right-8 border-[4px] border-emerald-600 text-emerald-600 font-black text-4xl px-4 py-1 rounded opacity-80 -rotate-12 z-10 print:border-emerald-700 print:text-emerald-700">
+              LUNAS
+            </div>
+          ) : (
+            <div className="absolute top-6 right-8 border-[4px] border-amber-600 text-amber-600 font-black text-4xl px-4 py-1 rounded opacity-80 -rotate-12 z-10 print:border-amber-700 print:text-amber-700">
+              BELUM LUNAS
+            </div>
+          )}
 
           {/* HEADER */}
           <div className="flex justify-between items-start border-b-2 border-slate-800 pb-3 mb-4">

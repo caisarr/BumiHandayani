@@ -374,12 +374,13 @@ async def parse_order_with_ai(payload: AIParseRequest):
         return {"status": "error", "items": [], "message": str(e)}
 
 @app.get("/invoices")
-def get_invoices(limit: int = 2000, contact_id: Optional[int] = None, start_date: Optional[str] = None, end_date: Optional[str] = None):
+def get_invoices(limit: int = 2000, contact_id: Optional[int] = None, start_date: Optional[str] = None, end_date: Optional[str] = None, status: Optional[str] = None):
     try:
         query = supabase.table("invoices").select("*, contacts(name)").order("transaction_date", desc=True)
         if contact_id: query = query.eq("contact_id", contact_id)
         if start_date: query = query.gte("transaction_date", start_date)
         if end_date: query = query.lte("transaction_date", end_date)
+        if status: query = query.eq("status", status)
         return query.limit(limit).execute().data
     except Exception as e:
         logger.error(f"Invoices Error: {e}")
@@ -613,20 +614,25 @@ def delete_invoice(invoice_id: int):
         logger.error(f"Delete Invoice Error: {e}")
         raise HTTPException(500, str(e))
     
+class InvoiceStatusUpdateSchema(BaseModel):
+    status: str
+
+@app.put("/invoices/{invoice_id}/status")
+def update_invoice_status(invoice_id: int, payload: InvoiceStatusUpdateSchema):
+    try:
+        supabase.table("invoices").update({"status": payload.status}).eq("id", invoice_id).execute()
+        return {"status": "success", "new_status": payload.status}
+    except Exception as e: 
+        logger.error(f"Update Invoice Status Error: {e}")
+        raise HTTPException(500, str(e))
+
 @app.post("/invoices/{invoice_id}/pay")
 def pay_invoice(invoice_id: int, payload: PaymentSchema):
     try:
         inv = supabase.table("invoices").select("*").eq("id", invoice_id).single().execute().data
         if not inv: raise HTTPException(404, "Invoice not found")
         
-        je = {"transaction_date": payload.payment_date, "description": f"Pelunasan Inv #{inv['invoice_number']}", "entry_type": "PAYMENT", "reference_id": invoice_id}
-        res_j = supabase.table("journal_entries").insert(je).execute()
-        jid = res_j.data[0]['id']
-        lines = [
-            {"journal_id": jid, "account_code": payload.payment_account, "debit_amount": inv['total_amount'], "credit_amount": 0},
-            {"journal_id": jid, "account_code": ACC_AR, "debit_amount": 0, "credit_amount": inv['total_amount']}
-        ]
-        supabase.table("journal_lines").insert(lines).execute()
+        # User requested to NOT generate journals for now, just update status
         supabase.table("invoices").update({"status": "Paid"}).eq("id", invoice_id).execute()
         return {"status": "paid"}
     except Exception as e: raise HTTPException(500, str(e))

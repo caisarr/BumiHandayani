@@ -15,6 +15,8 @@ import {
   CalendarDays,
   Pencil,
   Trash2,
+  CheckCircle,
+  XCircle,
 } from "lucide-react";
 
 import Pagination from "@/components/Pagination";
@@ -124,10 +126,24 @@ export default function TransactionsPage() {
       } else {
         acc.bahanBaku += curr.total_amount;
       }
+      if (curr.status === "Unpaid") {
+        acc.piutang += curr.total_amount;
+      }
       return acc;
     },
-    { bahanBaku: 0, operasional: 0, profit: 0, count: 0 },
+    { bahanBaku: 0, operasional: 0, profit: 0, count: 0, piutang: 0 },
   );
+
+  const handleToggleStatus = async (id: number, currentStatus: string) => {
+    const newStatus = currentStatus === "Paid" ? "Unpaid" : "Paid";
+    try {
+      await api.put(`/invoices/${id}/status`, { status: newStatus });
+      fetchData();
+      toast.success(`Status diubah menjadi ${newStatus}`);
+    } catch (error) {
+      toast.error("Gagal mengubah status");
+    }
+  };
 
   const handleDelete = async (id: number, invoiceNumber: string) => {
     if (
@@ -248,7 +264,7 @@ export default function TransactionsPage() {
 
         {/* ─── SUMMARY STAT CHIPS ─── */}
         {!loading && (
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
+          <div className="grid grid-cols-2 md:grid-cols-5 gap-3 mb-4">
             <div className="glass-panel rounded-2xl p-4">
               <p className="text-[10px] uppercase font-black text-slate-400 tracking-widest">Transaksi</p>
               <p className="text-2xl font-black text-slate-800 mt-1">{summary.count}</p>
@@ -264,6 +280,10 @@ export default function TransactionsPage() {
             <div className="rounded-2xl p-4 bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-lg shadow-emerald-500/20">
               <p className="text-[10px] uppercase font-black tracking-widest opacity-80">Total Profit</p>
               <p className="text-lg font-black mt-1 leading-tight">{formatRupiah(summary.profit)}</p>
+            </div>
+            <div className="rounded-2xl p-4 bg-gradient-to-br from-amber-500 to-orange-600 text-white shadow-lg shadow-amber-500/20">
+              <p className="text-[10px] uppercase font-black tracking-widest opacity-80">Piutang / Unpaid</p>
+              <p className="text-lg font-black mt-1 leading-tight">{formatRupiah(summary.piutang)}</p>
             </div>
           </div>
         )}
@@ -316,9 +336,14 @@ export default function TransactionsPage() {
                       </td>
                       <td className="p-4">
                         {inv.invoice_category === "OPERASIONAL" ? (
-                          <span className="badge badge-rose">OPS</span>
+                          <span className="badge badge-rose text-[10px] mr-1">OPS</span>
                         ) : (
-                          <span className="badge badge-blue">BAHAN</span>
+                          <span className="badge badge-blue text-[10px] mr-1">BAHAN</span>
+                        )}
+                        {inv.status === "Paid" ? (
+                          <span className="bg-emerald-100 text-emerald-700 text-[10px] font-bold px-2 py-1 rounded">LUNAS</span>
+                        ) : (
+                          <span className="bg-amber-100 text-amber-700 text-[10px] font-bold px-2 py-1 rounded">HUTANG</span>
                         )}
                       </td>
                       <td className="p-4 text-slate-600">
@@ -335,6 +360,13 @@ export default function TransactionsPage() {
                       </td>
                       <td className="p-4 text-center">
                         <div className="flex items-center justify-center gap-2">
+                          <button
+                            onClick={() => handleToggleStatus(inv.id, inv.status)}
+                            className={`p-2 rounded-lg transition ${inv.status === "Paid" ? "text-emerald-500 hover:text-emerald-700 bg-emerald-50" : "text-amber-500 hover:text-amber-700 bg-amber-50"}`}
+                            title={inv.status === "Paid" ? "Tandai Belum Lunas" : "Tandai Lunas"}
+                          >
+                            {inv.status === "Paid" ? <CheckCircle size={18} /> : <XCircle size={18} />}
+                          </button>
                           <Link
                             href={`/invoices/view/${inv.id}`}
                             className="text-slate-400 hover:text-blue-600 bg-slate-100 hover:bg-blue-50 p-2 rounded-lg transition"

@@ -78,45 +78,13 @@ const menuItems = [
     glowColor: "shadow-indigo-500/20",
     accent: "#6366f1",
   },
-  {
-    href: "/reports",
-    icon: FileText,
-    title: "Laporan Keuangan",
-    desc: "Laba rugi & Neraca",
-    gradient: "from-orange-500 to-amber-600",
-    iconBg: "bg-orange-500/10",
-    iconColor: "text-orange-600",
-    glowColor: "shadow-orange-500/20",
-    accent: "#f97316",
-  },
-  {
-    href: "/ledger",
-    icon: Book,
-    title: "Buku Besar",
-    desc: "Rincian mutasi akun",
-    gradient: "from-teal-500 to-cyan-600",
-    iconBg: "bg-teal-500/10",
-    iconColor: "text-teal-600",
-    glowColor: "shadow-teal-500/20",
-    accent: "#14b8a6",
-  },
-  {
-    href: "/general-journal",
-    icon: BookOpen,
-    title: "Jurnal Umum",
-    desc: "Input jurnal manual",
-    gradient: "from-rose-500 to-pink-600",
-    iconBg: "bg-rose-500/10",
-    iconColor: "text-rose-600",
-    glowColor: "shadow-rose-500/20",
-    accent: "#f43f5e",
-  },
 ];
 
 export default function DashboardPage() {
   const [loading, setLoading] = useState(true);
   const [omzetToday, setOmzetToday] = useState(0);
   const [profitToday, setProfitToday] = useState(0);
+  const [totalPiutang, setTotalPiutang] = useState(0);
   const [txCount, setTxCount] = useState(0);
   const [isError, setIsError] = useState(false);
   const [applying, setApplying] = useState(false);
@@ -131,10 +99,18 @@ export default function DashboardPage() {
           params: { start_date: todayStr, end_date: todayStr, limit: 2000 },
         });
         const invoices = res.data;
+        
+        // Fetch All Time Piutang
+        const resPiutang = await api.get(`/invoices`, { params: { status: "Unpaid", limit: 10000 }});
+        const piutangInvoices = resPiutang.data;
+        const sumPiutang = piutangInvoices.reduce((sum: number, inv: any) => sum + (inv.total_amount || 0), 0);
+
         const totalOmzet = invoices.reduce((sum: number, inv: any) => sum + (inv.total_amount || 0), 0);
         const totalProfit = invoices.reduce((sum: number, inv: any) => sum + (inv.total_profit || 0), 0);
+        
         setOmzetToday(totalOmzet);
         setProfitToday(totalProfit);
+        setTotalPiutang(sumPiutang);
         setTxCount(invoices.length);
       } catch (error) {
         console.error("Dashboard Error:", error);
@@ -245,30 +221,22 @@ export default function DashboardPage() {
             </div>
           </div>
 
-          {/* Margin Visualizer */}
-          <div className="glass-panel rounded-3xl p-6 flex flex-col justify-between md:col-span-1">
-            <div>
-              <p className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-1">Margin Keuntungan</p>
-              <p className="text-2xl font-black text-slate-800">{profitMargin.toFixed(1)}<span className="text-base font-bold text-slate-400">%</span></p>
-            </div>
-            <div>
-              <div className="w-full h-3 bg-slate-100 rounded-full overflow-hidden mb-2">
-                <div
-                  className={`h-full rounded-full transition-all duration-1000 ${
-                    profitMargin > 25 ? "bg-gradient-to-r from-emerald-400 to-green-500" :
-                    profitMargin > 10 ? "bg-gradient-to-r from-amber-400 to-yellow-500" :
-                    "bg-gradient-to-r from-rose-400 to-red-500"
-                  }`}
-                  style={{ width: `${Math.min(profitMargin, 100)}%` }}
-                />
+          {/* Piutang Card */}
+          <div className="relative overflow-hidden rounded-3xl p-6 text-white shadow-xl shadow-rose-500/20 bg-gradient-to-br from-rose-500 to-pink-600 stat-card-glow md:col-span-1">
+            <div className="absolute right-0 top-0 w-40 h-40 bg-white/10 rounded-full -translate-y-1/2 translate-x-1/2" />
+            <div className="relative z-10">
+              <div className="flex items-center gap-2 mb-3">
+                <div className="w-9 h-9 bg-white/20 rounded-xl flex items-center justify-center">
+                  <BookOpen size={18} />
+                </div>
+                <span className="text-xs font-bold uppercase tracking-widest opacity-80">Total Piutang (Belum Lunas)</span>
               </div>
-              <div className="flex justify-between text-[10px] text-slate-400 font-semibold">
-                <span>0%</span>
-                <span className={`font-bold ${profitMargin > 25 ? "text-emerald-500" : profitMargin > 10 ? "text-amber-500" : "text-rose-500"}`}>
-                  {profitMargin > 25 ? "🟢 Bagus!" : profitMargin > 10 ? "🟡 Cukup" : "🔴 Rendah"}
-                </span>
-                <span>100%</span>
-              </div>
+              {loading ? (
+                <div className="h-9 w-36 bg-white/20 rounded-lg animate-pulse" />
+              ) : (
+                <p className="text-3xl md:text-4xl font-black tracking-tight">{formatRupiah(totalPiutang)}</p>
+              )}
+              <p className="text-xs opacity-70 mt-2">Seluruh tagihan belum dibayar</p>
             </div>
           </div>
         </div>

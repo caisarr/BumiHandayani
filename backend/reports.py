@@ -209,74 +209,76 @@ def _process_financial_data(df_ws):
     # ==========================
     is_rows = []
     
-    # A. PENDAPATAN USAHA (Prefix 4)
-    _add_row(is_rows, "PENDAPATAN USAHA", level=0, type="header", bold=True)
+    # --- PENDAPATAN ---
+    _add_row(is_rows, "PENDAPATAN", level=0, type="header", bold=True)
     rev_total = 0
+    
+    _add_row(is_rows, "Pendapatan Usaha", level=1, type="sub_header", bold=True)
+    op_rev = 0
     for _, r in get_rows('4').iterrows():
         if r['balance'] != 0: 
-            _add_row(is_rows, r['name'], r['balance'], level=1)
-            rev_total += r['balance']
-    _add_row(is_rows, "Total Pendapatan", rev_total, level=0, type="total", bold=True)
-    _add_row(is_rows, "", type="spacer")
+            _add_row(is_rows, r['name'], r['balance'], level=2)
+            op_rev += r['balance']
+    _add_row(is_rows, "Total Pendapatan Usaha", op_rev, level=1, type="total", bold=True)
+    rev_total += op_rev
 
-    # B. HARGA POKOK PENJUALAN (Prefix 5)
-    _add_row(is_rows, "HARGA POKOK PENJUALAN", level=0, type="header", bold=True)
-    cogs_total = 0
-    for _, r in get_rows('5').iterrows():
-        if r['balance'] != 0:
-            _add_row(is_rows, r['name'], r['balance'], level=1)
-            cogs_total += r['balance']
-    _add_row(is_rows, "Total HPP", cogs_total, level=0, type="total", bold=True)
-    _add_row(is_rows, "", type="spacer")
-
-    # C. LABA KOTOR
-    gross_profit = rev_total - cogs_total
-    _add_row(is_rows, "LABA KOTOR", gross_profit, level=0, type="grand_total", bold=True)
-    _add_row(is_rows, "", type="spacer")
-
-    # D. BEBAN OPERASIONAL (Prefix 6)
-    _add_row(is_rows, "BEBAN OPERASIONAL", level=0, type="header", bold=True)
-    opex_total = 0
-    for _, r in get_rows('6').iterrows():
-        if r['balance'] != 0:
-            _add_row(is_rows, r['name'], r['balance'], level=1)
-            opex_total += r['balance']
-    _add_row(is_rows, "Total Beban Operasional", opex_total, level=0, type="total", bold=True)
-    _add_row(is_rows, "", type="spacer")
-
-    # E. LABA OPERASIONAL
-    op_income = gross_profit - opex_total
-    _add_row(is_rows, "LABA OPERASIONAL", op_income, level=0, type="grand_total", bold=True)
-    _add_row(is_rows, "", type="spacer")
-    
-    # F. PENDAPATAN LAIN-LAIN (Prefix 8)
-    other_rev_total = 0
     other_rev_rows = get_rows('8')
     has_other_rev = not other_rev_rows.empty and other_rev_rows['balance'].sum() != 0
     if has_other_rev:
-        _add_row(is_rows, "PENDAPATAN LAIN-LAIN", level=0, type="header", bold=True)
+        _add_row(is_rows, "Pendapatan Lain-lain", level=1, type="sub_header", bold=True)
+        oth_rev = 0
         for _, r in other_rev_rows.iterrows():
             if r['balance'] != 0:
-                _add_row(is_rows, r['name'], r['balance'], level=1)
-                other_rev_total += r['balance']
-        _add_row(is_rows, "Total Pendapatan Lainnya", other_rev_total, level=0, type="total", bold=True)
-        _add_row(is_rows, "", type="spacer")
+                _add_row(is_rows, r['name'], r['balance'], level=2)
+                oth_rev += r['balance']
+        _add_row(is_rows, "Total Pendapatan Lainnya", oth_rev, level=1, type="total", bold=True)
+        rev_total += oth_rev
 
-    # G. BEBAN LAIN-LAIN (Prefix 9)
+    _add_row(is_rows, "Total Seluruh Pendapatan", rev_total, level=0, type="grand_total", bold=True)
+    _add_row(is_rows, "", type="spacer")
+
+    # --- BEBAN & HPP ---
+    _add_row(is_rows, "BEBAN & HPP", level=0, type="header", bold=True)
+    exp_total = 0
+
+    cogs_total = 0
+    cogs_rows = get_rows('5')
+    if not cogs_rows.empty and cogs_rows['balance'].sum() != 0:
+        _add_row(is_rows, "Harga Pokok Penjualan", level=1, type="sub_header", bold=True)
+        for _, r in cogs_rows.iterrows():
+            if r['balance'] != 0:
+                _add_row(is_rows, r['name'], r['balance'], level=2)
+                cogs_total += r['balance']
+        _add_row(is_rows, "Total HPP", cogs_total, level=1, type="total", bold=True)
+        exp_total += cogs_total
+
+    opex_total = 0
+    opex_rows = get_rows('6')
+    if not opex_rows.empty and opex_rows['balance'].sum() != 0:
+        _add_row(is_rows, "Beban Operasional", level=1, type="sub_header", bold=True)
+        for _, r in opex_rows.iterrows():
+            if r['balance'] != 0:
+                _add_row(is_rows, r['name'], r['balance'], level=2)
+                opex_total += r['balance']
+        _add_row(is_rows, "Total Beban Operasional", opex_total, level=1, type="total", bold=True)
+        exp_total += opex_total
+
     other_exp_total = 0
     other_exp_rows = get_rows('9')
-    has_other_exp = not other_exp_rows.empty and other_exp_rows['balance'].sum() != 0
-    if has_other_exp:
-        _add_row(is_rows, "BEBAN LAIN-LAIN", level=0, type="header", bold=True)
+    if not other_exp_rows.empty and other_exp_rows['balance'].sum() != 0:
+        _add_row(is_rows, "Beban Lain-Lain", level=1, type="sub_header", bold=True)
         for _, r in other_exp_rows.iterrows():
             if r['balance'] != 0:
-                _add_row(is_rows, r['name'], r['balance'], level=1)
+                _add_row(is_rows, r['name'], r['balance'], level=2)
                 other_exp_total += r['balance']
-        _add_row(is_rows, "Total Beban Lainnya", other_exp_total, level=0, type="total", bold=True)
-        _add_row(is_rows, "", type="spacer")
+        _add_row(is_rows, "Total Beban Lainnya", other_exp_total, level=1, type="total", bold=True)
+        exp_total += other_exp_total
 
-    # H. LABA BERSIH
-    net_income = op_income + other_rev_total - other_exp_total
+    _add_row(is_rows, "Total Seluruh Beban", exp_total, level=0, type="grand_total", bold=True)
+    _add_row(is_rows, "", type="spacer")
+
+    # --- LABA BERSIH ---
+    net_income = rev_total - exp_total
     _add_row(is_rows, "LABA BERSIH TAHUN BERJALAN", net_income, level=0, type="grand_total", bold=True)
 
     # ==========================
@@ -556,10 +558,14 @@ def generate_excel_bytes(start_date, end_date):
                 sheet.write(3, 0, "Keterangan Akun", header_format)
                 sheet.write(3, 1, "Jumlah (IDR)", header_format)
                 
+                # Tracking formula row start
+                section_start = None
+                totals_rows = {}
+                
                 # Write Data Rows
                 row_idx = 4
                 for _, r in df.iterrows():
-                    desc = r.get('Deskripsi', '')
+                    desc = str(r.get('Deskripsi', ''))
                     amount = r.get('Jumlah')
                     lvl = r.get('Level', 0)
                     r_type = r.get('Type', 'data')
@@ -570,23 +576,62 @@ def generate_excel_bytes(start_date, end_date):
                         
                     # Indentasi manual (tambah spasi di depan teks)
                     indent = "    " * int(lvl)
-                    display_desc = indent + str(desc)
+                    display_desc = indent + desc
                     
-                    # Tentukan Format Teks
+                    # Tentukan Format Teks & Angka
                     current_text_fmt = bold_text if r.get('Bold') else text_format
-                    
-                    # Tentukan Format Angka
                     current_money_fmt = money_format
-                    if r_type in ['total', 'header']:
+                    
+                    if r_type in ['header', 'sub_header']:
+                        section_start = row_idx + 1 # excel index next row
                         current_money_fmt = money_bold
-                    elif r_type == 'grand_total':
-                        current_money_fmt = money_grand_total
+                    elif r_type in ['total', 'grand_total']:
+                        current_money_fmt = money_grand_total if r_type == 'grand_total' else money_bold
                         
-                    # Tulis Cell
+                    # Write Desc
                     sheet.write(row_idx, 0, display_desc, current_text_fmt)
+                    
+                    # Write Number / Formula
                     if pd.notnull(amount) and amount != "":
-                        sheet.write_number(row_idx, 1, float(amount), current_money_fmt)
-                        
+                        desc_key = desc.strip()
+                        if r_type == 'total':
+                            start_excel = section_start + 1
+                            end_excel = row_idx # previous row exactly matches 'row_idx' index in excel 1-base
+                            if section_start and start_excel <= end_excel:
+                                sheet.write_formula(row_idx, 1, f"=SUM(B{start_excel}:B{end_excel})", current_money_fmt, amount)
+                            else:
+                                sheet.write_number(row_idx, 1, float(amount), current_money_fmt)
+                            totals_rows[desc_key] = row_idx + 1
+                        elif r_type == 'grand_total':
+                            if desc_key == "Total Seluruh Pendapatan":
+                                refs = [totals_rows.get("Total Pendapatan Usaha"), totals_rows.get("Total Pendapatan Lainnya")]
+                                parts = [f"B{v}" for v in refs if v]
+                                sheet.write_formula(row_idx, 1, "=" + ("+".join(parts) if parts else "0"), current_money_fmt, amount)
+                            elif desc_key == "Total Seluruh Beban":
+                                refs = [totals_rows.get("Total HPP"), totals_rows.get("Total Beban Operasional"), totals_rows.get("Total Beban Lainnya")]
+                                parts = [f"B{v}" for v in refs if v]
+                                sheet.write_formula(row_idx, 1, "=" + ("+".join(parts) if parts else "0"), current_money_fmt, amount)
+                            elif desc_key == "LABA BERSIH TAHUN BERJALAN":
+                                ref_rev = totals_rows.get("Total Seluruh Pendapatan")
+                                ref_exp = totals_rows.get("Total Seluruh Beban")
+                                if ref_rev and ref_exp:
+                                    sheet.write_formula(row_idx, 1, f"=B{ref_rev}-B{ref_exp}", current_money_fmt, amount)
+                                else:
+                                    sheet.write_number(row_idx, 1, float(amount), current_money_fmt)
+                            elif desc_key == "TOTAL ASET":
+                                refs = [totals_rows.get("Total Aset Lancar"), totals_rows.get("Total Aset Tetap")]
+                                parts = [f"B{v}" for v in refs if v]
+                                sheet.write_formula(row_idx, 1, "=" + ("+".join(parts) if parts else "0"), current_money_fmt, amount)
+                            elif desc_key == "TOTAL KEWAJIBAN & EKUITAS":
+                                refs = [totals_rows.get("Total Kewajiban"), totals_rows.get("Total Ekuitas")]
+                                parts = [f"B{v}" for v in refs if v]
+                                sheet.write_formula(row_idx, 1, "=" + ("+".join(parts) if parts else "0"), current_money_fmt, amount)
+                            else:
+                                sheet.write_number(row_idx, 1, float(amount), current_money_fmt)
+                            totals_rows[desc_key] = row_idx + 1
+                        else:
+                            sheet.write_number(row_idx, 1, float(amount), current_money_fmt)
+                            
                     row_idx += 1
 
             # --- 1. SHEET LABA RUGI ---
