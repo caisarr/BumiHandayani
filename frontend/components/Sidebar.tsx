@@ -24,11 +24,15 @@ import {
   Search,
   CreditCard,
   Sparkles,
+  PackageX,
+  ShieldAlert,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useRole } from "@/lib/useRole";
 
 // --- MENU ITEM ---
-const menuItems = [
+type MenuItem = { name: string; href: string; icon: any; badgeKey?: string };
+const menuItems: { category: string; items: MenuItem[] }[] = [
   {
     category: "Utama",
     items: [
@@ -44,6 +48,8 @@ const menuItems = [
       { name: "Catatan Utang", href: "/debts", icon: CreditCard },
       { name: "Cetak Kuitansi", href: "/receipts", icon: FileCheck },
       { name: "Stok Gudang", href: "/products", icon: Package },
+      { name: "Pembelian (Restock)", href: "/purchases", icon: Truck },
+      { name: "Riwayat Pembelian", href: "/purchases/history", icon: FileText },
       { name: "Daftar Harga", href: "/pricelist", icon: Printer },
       {
         name: "Harga dan Modal",
@@ -56,6 +62,25 @@ const menuItems = [
         href: "/salary-slips",
         icon: Banknote,
       },
+    ],
+  },
+  {
+    category: "Pengadaan",
+    items: [
+      { name: "Master Supplier", href: "/suppliers", icon: Store },
+      { name: "Purchase Request (PR)", href: "/purchase-requests", icon: Book },
+      { name: "Purchase Order (PO)", href: "/purchase-orders", icon: FileCheck },
+      { name: "Penerimaan Barang", href: "/goods-receipt", icon: Package },
+    ],
+  },
+  {
+    category: "Distribusi",
+    items: [
+      { name: "Surat Jalan", href: "/surat-jalan", icon: Truck },
+      { name: "Ajukan Talangan", href: "/talangan/ajukan", icon: Banknote },
+      { name: "Persetujuan Talangan", href: "/talangan/persetujuan", icon: ShieldAlert, badgeKey: "talangan" },
+      { name: "Ajukan Retur", href: "/retur/ajukan", icon: PackageX },
+      { name: "Persetujuan Retur", href: "/retur/persetujuan", icon: ShieldCheck, badgeKey: "retur" },
     ],
   },
   {
@@ -77,8 +102,30 @@ export default function Sidebar({ mobileOpen, setMobileOpen }: SidebarProps) {
   const router = useRouter();
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [isMounted, setIsMounted] = useState(false);
+  const { canAccess, role } = useRole();
+  const [pendingCounts, setPendingCounts] = useState<Record<string, number>>({});
 
   if (pathname === "/login") return null;
+
+  // Fetch pending counts for badges
+  useEffect(() => {
+    const fetchCounts = async () => {
+      try {
+        const { api } = await import("@/lib/axios");
+        const [talRes, retRes] = await Promise.all([
+          api.get("/talangan").catch(() => ({ data: [] })),
+          api.get("/retur").catch(() => ({ data: [] }))
+        ]);
+        setPendingCounts({
+          talangan: (talRes.data || []).filter((t: any) => t.status === "Pending").length,
+          retur: (retRes.data || []).filter((r: any) => r.status === "Pending").length,
+        });
+      } catch {}
+    };
+    fetchCounts();
+    const interval = setInterval(fetchCounts, 60000); // refresh setiap 1 menit
+    return () => clearInterval(interval);
+  }, []);
 
   useEffect(() => {
     const savedState = localStorage.getItem("sidebarCollapsed");
@@ -169,8 +216,12 @@ export default function Sidebar({ mobileOpen, setMobileOpen }: SidebarProps) {
 
         {/* MENU */}
         <nav className="flex-1 overflow-y-auto py-4 space-y-6 custom-scrollbar">
-          {menuItems.map((group, idx) => (
-            <div key={idx} className="px-3">
+          {menuItems.map((group, idx) => {
+            const visibleItems = group.items.filter(item => canAccess(item.href));
+            if (visibleItems.length === 0) return null;
+
+            return (
+              <div key={idx} className="px-3">
               {!isCollapsed || mobileOpen ? (
                 <p className="px-3 mb-2 text-[11px] font-bold text-slate-500 uppercase tracking-wider animate-in fade-in duration-300">
                   {group.category}
@@ -180,7 +231,7 @@ export default function Sidebar({ mobileOpen, setMobileOpen }: SidebarProps) {
               )}
 
               <ul className="space-y-0.5">
-                {group.items.map((item) => {
+                {visibleItems.map((item) => {
                   const isActive = pathname === item.href;
                   return (
                     <li key={item.href}>
@@ -212,6 +263,17 @@ export default function Sidebar({ mobileOpen, setMobileOpen }: SidebarProps) {
                           <span className="truncate">{item.name}</span>
                         )}
 
+                        {/* Badge pending */}
+                        {item.badgeKey && pendingCounts[item.badgeKey] > 0 && (
+                          <span className={`${
+                            isCollapsed && !mobileOpen
+                              ? 'absolute -top-1 -right-1 w-4 h-4 text-[9px]'
+                              : 'ml-auto min-w-[20px] h-5 text-[10px] px-1.5'
+                          } bg-rose-500 text-white font-black rounded-full flex items-center justify-center shadow-sm shadow-rose-500/40`}>
+                            {pendingCounts[item.badgeKey]}
+                          </span>
+                        )}
+
                         {isCollapsed && !mobileOpen && (
                           <div className="hidden md:block absolute left-16 bg-slate-800 text-white text-xs px-2 py-1.5 rounded opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity z-50 whitespace-nowrap border border-slate-700 shadow-xl">
                             {item.name}
@@ -223,12 +285,30 @@ export default function Sidebar({ mobileOpen, setMobileOpen }: SidebarProps) {
                 })}
               </ul>
             </div>
-          ))}
+          )})}
         </nav>
 
-        <div className="p-3 border-t border-slate-800">
+        <div className="p-3 border-t border-slate-800 space-y-1">
+          {(!isCollapsed || mobileOpen) && (
+            <div className="mb-2 px-3 py-2 bg-slate-800/60 rounded-xl">
+              <p className="text-[10px] text-slate-500 uppercase font-bold tracking-wider mb-0.5">Role Aktif</p>
+              <p className="text-xs font-bold text-slate-200 truncate">
+                {role
+                  ? role.replace(/_/g, " ").replace(/\b\w/g, (c: string) => c.toUpperCase())
+                  : "—"}
+              </p>
+            </div>
+          )}
           {!isCollapsed || mobileOpen ? (
             <div className="flex flex-col gap-1 animate-in fade-in">
+              <Button
+                variant="ghost"
+                onClick={() => router.push("/role-select")}
+                className="flex items-center justify-start gap-3 w-full px-3 py-2 text-sm text-slate-400 hover:text-blue-400 hover:bg-blue-900/20 transition"
+              >
+                <ShieldCheck size={16} />
+                <span>Ganti Role</span>
+              </Button>
               <Button
                 variant="ghost"
                 onClick={handleLogout}
@@ -239,7 +319,16 @@ export default function Sidebar({ mobileOpen, setMobileOpen }: SidebarProps) {
               </Button>
             </div>
           ) : (
-            <div className="flex justify-center">
+            <div className="flex flex-col items-center gap-1">
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => router.push("/role-select")}
+                title="Ganti Role"
+                className="text-slate-400 hover:text-blue-400 hover:bg-blue-900/20 rounded-md"
+              >
+                <ShieldCheck size={20} />
+              </Button>
               <Button
                 variant="ghost"
                 size="icon"

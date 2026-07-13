@@ -227,10 +227,12 @@ export default function LedgerPage() {
                   {editLines.map((line) => (
                     <div key={line.id} className="flex flex-col md:flex-row gap-3 items-center bg-slate-50 p-3 md:p-2 rounded-xl border border-slate-200">
                       <div className="w-full md:flex-1">
-                        <select value={line.account_code} onChange={(e) => handleUpdateLine(line.id, "account_code", e.target.value)} className="w-full px-3 py-2.5 bg-white border border-slate-300 rounded-lg outline-none focus:border-blue-500 font-semibold text-slate-700">
-                          <option value="" disabled>-- Pilih Akun --</option>
-                          {accounts.map((a) => (<option key={a.account_code} value={a.account_code}>{a.account_code} - {a.account_name}</option>))}
-                        </select>
+                        <SearchableSelect
+                          value={line.account_code}
+                          onChange={(val) => handleUpdateLine(line.id, "account_code", String(val))}
+                          options={accountOptions}
+                          placeholder="-- Pilih Akun --"
+                        />
                       </div>
                       <div className="w-full md:w-40">
                         <input type="number" value={line.debit || ""} onFocus={(e) => e.target.select()} onChange={(e) => handleUpdateLine(line.id, "debit", e.target.value)} placeholder="0" className="w-full px-3 py-2.5 bg-white border border-slate-300 rounded-lg outline-none focus:border-blue-500 md:text-right font-mono font-bold" />

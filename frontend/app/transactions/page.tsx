@@ -37,7 +37,9 @@ interface Invoice {
   id: number;
   invoice_number: string;
   transaction_date: string;
-  invoice_category?: string; // TAMBAHAN KATEGORI
+  invoice_category?: string;
+  due_date?: string;
+  source?: string;
   total_amount: number;
   total_profit?: number;
   status: string;
@@ -116,7 +118,6 @@ export default function TransactionsPage() {
     currentPage * ITEMS_PER_PAGE,
   );
 
-  // --- LOGIKA PEMISAHAN OMZET ---
   const summary = filteredInvoices.reduce(
     (acc, curr) => {
       acc.count += 1;
@@ -129,9 +130,12 @@ export default function TransactionsPage() {
       if (curr.status === "Unpaid") {
         acc.piutang += curr.total_amount;
       }
+      if (curr.status === "Unpaid" && curr.due_date && new Date(curr.due_date) < new Date()) {
+        acc.overdue += curr.total_amount;
+      }
       return acc;
     },
-    { bahanBaku: 0, operasional: 0, profit: 0, count: 0, piutang: 0 },
+    { bahanBaku: 0, operasional: 0, profit: 0, count: 0, piutang: 0, overdue: 0 },
   );
 
   const handleToggleStatus = async (id: number, currentStatus: string) => {
@@ -264,7 +268,7 @@ export default function TransactionsPage() {
 
         {/* ─── SUMMARY STAT CHIPS ─── */}
         {!loading && (
-          <div className="grid grid-cols-2 md:grid-cols-5 gap-3 mb-4">
+          <div className="grid grid-cols-2 md:grid-cols-6 gap-3 mb-4">
             <div className="glass-panel rounded-2xl p-4">
               <p className="text-[10px] uppercase font-black text-slate-400 tracking-widest">Transaksi</p>
               <p className="text-2xl font-black text-slate-800 mt-1">{summary.count}</p>
@@ -284,6 +288,10 @@ export default function TransactionsPage() {
             <div className="rounded-2xl p-4 bg-gradient-to-br from-amber-500 to-orange-600 text-white shadow-lg shadow-amber-500/20">
               <p className="text-[10px] uppercase font-black tracking-widest opacity-80">Piutang / Unpaid</p>
               <p className="text-lg font-black mt-1 leading-tight">{formatRupiah(summary.piutang)}</p>
+            </div>
+            <div className="rounded-2xl p-4 bg-gradient-to-br from-red-600 to-rose-700 text-white shadow-lg shadow-red-500/20">
+              <p className="text-[10px] uppercase font-black tracking-widest opacity-80">Jatuh Tempo</p>
+              <p className="text-lg font-black mt-1 leading-tight">{formatRupiah(summary.overdue)}</p>
             </div>
           </div>
         )}
@@ -317,6 +325,7 @@ export default function TransactionsPage() {
                     <th className="p-4 pl-5">Invoice</th>
                     <th className="p-4">Kategori</th>
                     <th className="p-4">Tanggal</th>
+                    <th className="p-4">Jatuh Tempo</th>
                     <th className="p-4">Pelanggan</th>
                     <th className="p-4 text-right">Total</th>
                     <th className="p-4 text-right">Profit</th>
@@ -327,12 +336,19 @@ export default function TransactionsPage() {
                   {paginatedInvoices.map((inv) => (
                     <tr
                       key={inv.id}
-                      className="hover:bg-indigo-50/50 transition-colors border-b border-slate-100 last:border-0"
+                      className={`hover:bg-indigo-50/50 transition-colors border-b border-slate-100 last:border-0 ${
+                        inv.status === "Unpaid" && inv.due_date && new Date(inv.due_date) < new Date()
+                          ? "bg-red-50/40"
+                          : ""
+                      }`}
                     >
                       <td className="p-4 pl-5 font-bold text-indigo-600">
                         <Link href={`/invoices/view/${inv.id}`} className="hover:underline">
                           {inv.invoice_number}
                         </Link>
+                        {inv.source === "SURAT_JALAN" && (
+                          <span className="ml-1.5 text-[9px] bg-orange-100 text-orange-600 font-black px-1.5 py-0.5 rounded align-middle">SJ</span>
+                        )}
                       </td>
                       <td className="p-4">
                         {inv.invoice_category === "OPERASIONAL" ? (
@@ -348,6 +364,22 @@ export default function TransactionsPage() {
                       </td>
                       <td className="p-4 text-slate-600">
                         {inv.transaction_date}
+                      </td>
+                      <td className="p-4">
+                        {inv.due_date ? (
+                          <span className={`text-sm font-bold ${
+                            inv.status === "Unpaid" && new Date(inv.due_date) < new Date()
+                              ? "text-red-600"
+                              : "text-slate-600"
+                          }`}>
+                            {inv.due_date}
+                            {inv.status === "Unpaid" && new Date(inv.due_date) < new Date() && (
+                              <span className="ml-1 text-[9px] bg-red-100 text-red-600 font-black px-1.5 py-0.5 rounded">LEWAT</span>
+                            )}
+                          </span>
+                        ) : (
+                          <span className="text-slate-300">—</span>
+                        )}
                       </td>
                       <td className="p-4 text-slate-700 font-medium">
                         {inv.contacts?.name || "-"}

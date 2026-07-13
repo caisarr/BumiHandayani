@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { Skeleton } from "@/components/ui/skeleton";
 import CurrencyInput from "@/components/CurrencyInput";
 import Pagination from "@/components/Pagination";
+import SearchableSelect from "@/components/SearchableSelect";
 
 const CATEGORIES = [
   "SEMUA",
@@ -360,22 +361,17 @@ export default function ProductsPage() {
                   <label className="block text-xs font-bold text-slate-500 uppercase mb-1">
                     Kategori
                   </label>
-                  <select
-                    className="w-full border rounded-lg p-2.5 outline-none focus:ring-2 focus:ring-blue-500 bg-white"
+                  <SearchableSelect
                     value={formData.category}
-                    onChange={(e) =>
+                    onChange={(val) =>
                       setFormData((prev) => ({
                         ...prev,
-                        category: e.target.value,
+                        category: String(val),
                       }))
                     }
-                  >
-                    {CATEGORIES.filter((c) => c !== "SEMUA").map((c) => (
-                      <option key={c} value={c}>
-                        {c}
-                      </option>
-                    ))}
-                  </select>
+                    options={CATEGORIES.filter((c) => c !== "SEMUA").map(c => ({ value: c, label: c }))}
+                    placeholder="-- Pilih Kategori --"
+                  />
                 </div>
                 <div>
                   <label className="block text-xs font-bold text-slate-500 uppercase mb-1">

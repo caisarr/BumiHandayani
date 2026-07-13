@@ -15,6 +15,7 @@ import {
   ChevronRight,
 } from "lucide-react";
 import { toast } from "sonner";
+import SearchableSelect from "@/components/SearchableSelect";
 
 interface Account {
   account_code: string;
@@ -37,6 +38,7 @@ interface JournalEntry {
 export default function GeneralJournalPage() {
   const [activeTab, setActiveTab] = useState<"history" | "input">("history");
   const [accounts, setAccounts] = useState<Account[]>([]);
+  const accountOptions = accounts.map(a => ({ value: a.account_code, label: `${a.account_code} - ${a.account_name}` }));
 
   // State untuk Input / Create
   const [date, setDate] = useState(new Date().toISOString().split("T")[0]);
@@ -291,18 +293,12 @@ export default function GeneralJournalPage() {
           >
             <div className="w-full md:flex-1">
               <label className="md:hidden text-xs font-bold text-slate-500 mb-1 block">Pilih Akun</label>
-              <select
+              <SearchableSelect
                 value={line.account_code}
-                onChange={(e) => handleUpdateLine(line.id, "account_code", e.target.value, isEdit)}
-                className="w-full px-3 py-2.5 bg-white border border-slate-300 rounded-lg outline-none focus:border-blue-500 font-semibold text-slate-700"
-              >
-                <option value="" disabled>-- Pilih Akun --</option>
-                {accounts.map((a) => (
-                  <option key={a.account_code} value={a.account_code}>
-                    {a.account_code} - {a.account_name}
-                  </option>
-                ))}
-              </select>
+                onChange={val => handleUpdateLine(line.id, "account_code", String(val), isEdit)}
+                options={accountOptions}
+                placeholder="-- Pilih Akun --"
+              />
             </div>
 
             <div className="w-full md:w-40">

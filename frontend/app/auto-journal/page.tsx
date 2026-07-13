@@ -18,6 +18,7 @@ import {
 import { api } from "@/lib/axios";
 import { toast } from "sonner";
 import CurrencyInput from "@/components/CurrencyInput";
+import SearchableSelect from "@/components/SearchableSelect";
 
 interface Account {
   account_code: string;
@@ -115,6 +116,9 @@ export default function AutoJournalPage() {
       toast.error("Gagal memuat Daftar Akun");
     }
   };
+
+  const cashAccountOptions = cashAccounts.map(a => ({ value: a.account_code, label: `${a.account_code} - ${a.account_name}` }));
+  const coaOptions = coa.map(a => ({ value: a.account_code, label: `${a.account_code} - ${a.account_name}` }));
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files.length > 0) {
@@ -297,35 +301,28 @@ export default function AutoJournalPage() {
               <label className="block text-xs font-bold text-slate-500 mb-2 uppercase">
                 Akun Bank Mutasi
               </label>
-              <select
+              <SearchableSelect
                 value={selectedBank}
-                onChange={(e) => setSelectedBank(e.target.value)}
-                className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 font-bold outline-none focus:border-purple-400"
-              >
-                <option value="" disabled>
-                  -- Pilih Kas/Bank --
-                </option>
-                {cashAccounts.map((acc) => (
-                  <option key={acc.account_code} value={acc.account_code}>
-                    {acc.account_code} - {acc.account_name}
-                  </option>
-                ))}
-              </select>
+                onChange={val => setSelectedBank(String(val))}
+                options={cashAccountOptions}
+                placeholder="-- Pilih Kas/Bank --"
+              />
             </div>
 
             <div>
               <label className="block text-xs font-bold text-slate-500 mb-2 uppercase text-purple-600">
                 Mode Analisis AI
               </label>
-              <select
+              <SearchableSelect
                 value={analysisMode}
-                onChange={(e) => setAnalysisMode(e.target.value)}
-                className="w-full px-4 py-3 bg-purple-50 border border-purple-200 rounded-lg text-purple-900 font-bold outline-none focus:border-purple-500 transition-colors shadow-sm cursor-pointer"
-              >
-                <option value="all">Semua Transaksi (Masuk & Keluar)</option>
-                <option value="revenue">Hanya Uang Masuk (Penerimaan)</option>
-                <option value="expense">Hanya Uang Keluar (Pengeluaran)</option>
-              </select>
+                onChange={val => setAnalysisMode(String(val))}
+                options={[
+                  { value: "all", label: "Semua Transaksi (Masuk & Keluar)" },
+                  { value: "revenue", label: "Hanya Uang Masuk (Penerimaan)" },
+                  { value: "expense", label: "Hanya Uang Keluar (Pengeluaran)" }
+                ]}
+                placeholder="-- Pilih Mode --"
+              />
             </div>
 
             <div className="bg-slate-50 p-4 rounded-lg border border-slate-200">
@@ -574,52 +571,26 @@ export default function AutoJournalPage() {
                       </td>
 
                       <td className="p-2 pt-3">
-                        <select
-                          value={row.debit_account_code}
-                          onChange={(e) =>
-                            updateRow(originalIndex, "debit_account_code", e.target.value)
-                          }
-                          className={`w-full px-2 py-2 border rounded outline-none font-medium transition-colors ${
-                            isDebitEmpty 
-                              ? "border-red-400 bg-red-50 focus:border-red-500 text-red-600 ring-1 ring-red-400/30" 
-                              : row.is_duplicate 
-                                ? "border-orange-200 focus:border-orange-400 bg-white" 
-                                : "border-slate-200 focus:border-purple-400"
-                          } ${row.debit_account_code.startsWith("1") ? "text-emerald-700 bg-emerald-50/50" : ""}`}
-                        >
-                          <option value="">-- PILIH AKUN --</option>
-                          {coa.map((a) => (
-                            <option key={a.account_code} value={a.account_code}>
-                              {a.account_name}
-                            </option>
-                          ))}
-                        </select>
+                        <div className={`rounded-lg ${isDebitEmpty ? "ring-1 ring-red-400 bg-red-50 p-1" : ""} ${row.debit_account_code.startsWith("1") ? "bg-emerald-50 p-1" : ""}`}>
+                          <SearchableSelect
+                            value={row.debit_account_code}
+                            onChange={(val) => updateRow(originalIndex, "debit_account_code", String(val))}
+                            options={coaOptions}
+                            placeholder="-- PILIH AKUN --"
+                            className={row.is_duplicate ? "opacity-90" : ""}
+                          />
+                        </div>
                       </td>
                       <td className="p-2 pt-3">
-                        <select
-                          value={row.credit_account_code}
-                          onChange={(e) =>
-                            updateRow(
-                              originalIndex,
-                              "credit_account_code",
-                              e.target.value,
-                            )
-                          }
-                          className={`w-full px-2 py-2 border rounded outline-none font-medium transition-colors ${
-                            isCreditEmpty 
-                              ? "border-red-400 bg-red-50 focus:border-red-500 text-red-600 ring-1 ring-red-400/30" 
-                              : row.is_duplicate 
-                                ? "border-orange-200 focus:border-orange-400 bg-white" 
-                                : "border-slate-200 focus:border-purple-400"
-                          } ${row.credit_account_code.startsWith("1") ? "text-emerald-700 bg-emerald-50/50" : ""}`}
-                        >
-                          <option value="">-- PILIH AKUN --</option>
-                          {coa.map((a) => (
-                            <option key={a.account_code} value={a.account_code}>
-                              {a.account_name}
-                            </option>
-                          ))}
-                        </select>
+                        <div className={`rounded-lg ${isCreditEmpty ? "ring-1 ring-red-400 bg-red-50 p-1" : ""} ${row.credit_account_code.startsWith("1") ? "bg-emerald-50 p-1" : ""}`}>
+                          <SearchableSelect
+                            value={row.credit_account_code}
+                            onChange={(val) => updateRow(originalIndex, "credit_account_code", String(val))}
+                            options={coaOptions}
+                            placeholder="-- PILIH AKUN --"
+                            className={row.is_duplicate ? "opacity-90" : ""}
+                          />
+                        </div>
                       </td>
                       <td className="p-2 pt-3 w-[160px]">
                         <CurrencyInput

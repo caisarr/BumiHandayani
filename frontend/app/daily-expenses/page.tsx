@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { api } from "@/lib/axios";
 import { toast } from "sonner";
+import SearchableSelect from "@/components/SearchableSelect";
 
 interface Account {
   account_code: string;
@@ -186,6 +187,9 @@ export default function DailyExpensesPage() {
       setIsLoadingHistory(false);
     }
   };
+
+  const cashAccountOptions = cashAccounts.map(a => ({ value: a.account_code, label: `${a.account_code} - ${a.account_name}` }));
+  const purchaseAccountOptions = purchaseAccounts.map(a => ({ value: a.account_code, label: `${a.account_code} - ${a.account_name}` }));
 
   const addLine = () =>
     setLines([
@@ -474,20 +478,12 @@ export default function DailyExpensesPage() {
                 <label className="block text-xs font-bold text-slate-500 mb-2 uppercase tracking-wider">
                   Pakai Uang Dari (Kas/Bank)
                 </label>
-                <select
+                <SearchableSelect
                   value={selectedCashAccount}
-                  onChange={(e) => setSelectedCashAccount(e.target.value)}
-                  className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 font-bold outline-none focus:ring-2 focus:ring-rose-500/20 appearance-none"
-                >
-                  <option value="" disabled>
-                    -- Pilih Kas --
-                  </option>
-                  {cashAccounts.map((acc) => (
-                    <option key={acc.account_code} value={acc.account_code}>
-                      {acc.account_code} - {acc.account_name}
-                    </option>
-                  ))}
-                </select>
+                  onChange={val => setSelectedCashAccount(String(val))}
+                  options={cashAccountOptions}
+                  placeholder="-- Pilih Kas --"
+                />
               </div>
             </div>
 
@@ -554,25 +550,12 @@ export default function DailyExpensesPage() {
                       <label className="md:hidden text-xs font-bold text-slate-500 mb-1.5 block">
                         Kategori Beban
                       </label>
-                      <select
+                      <SearchableSelect
                         value={line.account_code}
-                        onChange={(e) =>
-                          updateLine(line.id, "account_code", e.target.value)
-                        }
-                        className="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-lg outline-none focus:border-rose-400 focus:bg-white text-sm font-semibold text-slate-700 transition-colors appearance-none"
-                      >
-                        <option value="" disabled>
-                          Pilih Kategori...
-                        </option>
-                        {purchaseAccounts.map((acc) => (
-                          <option
-                            key={acc.account_code}
-                            value={acc.account_code}
-                          >
-                            {acc.account_name}
-                          </option>
-                        ))}
-                      </select>
+                        onChange={val => updateLine(line.id, "account_code", String(val))}
+                        options={purchaseAccountOptions}
+                        placeholder="-- Pilih Kategori --"
+                      />
                     </div>
 
                     <div className="w-full md:w-40 relative">

@@ -48,9 +48,9 @@ if API_KEY:
         api_key=API_KEY,
         max_retries=0 
     )
-    logger.info(f"✅ AI API Key terdeteksi. Sistem AI siap digunakan!")
+    logger.info(f"[OK] AI API Key terdeteksi. Sistem AI siap digunakan!")
 else:
-    logger.error("❌ GEMINI_API_KEY tidak ditemukan di .env!")
+    logger.error("[ERROR] GEMINI_API_KEY tidak ditemukan di .env!")
 
 # MENGGUNAKAN GEMINI 2.5 FLASH
 TARGET_AI_MODEL = "gemini-2.5-flash"
@@ -188,16 +188,16 @@ def create_product(product: ProductCreate):
         pid = res_prod.data[0]['id']
 
         total_value = product.stock * product.cost_price
-        if total_value > 0:
-            je = {"transaction_date": str(date.today()), "description": f"Stok Awal: {product.name}", "entry_type": "OPENING_STOCK", "reference_id": pid}
-            res_j = supabase.table("journal_entries").insert(je).execute()
-            if res_j.data:
-                jid = res_j.data[0]['id']
-                lines = [
-                    {"journal_id": jid, "account_code": ACC_INVENTORY, "debit_amount": total_value, "credit_amount": 0},
-                    {"journal_id": jid, "account_code": product.opening_balance_account, "debit_amount": 0, "credit_amount": total_value}
-                ]
-                supabase.table("journal_lines").insert(lines).execute()
+        # if total_value > 0:
+        #     je = {"transaction_date": str(date.today()), "description": f"Stok Awal: {product.name}", "entry_type": "OPENING_STOCK", "reference_id": pid}
+        #     res_j = supabase.table("journal_entries").insert(je).execute()
+        #     if res_j.data:
+        #         jid = res_j.data[0]['id']
+        #         lines = [
+        #             {"journal_id": jid, "account_code": ACC_INVENTORY, "debit_amount": total_value, "credit_amount": 0},
+        #             {"journal_id": jid, "account_code": product.opening_balance_account, "debit_amount": 0, "credit_amount": total_value}
+        #         ]
+        #         supabase.table("journal_lines").insert(lines).execute()
         return res_prod.data[0]
     except Exception as e:
         logger.error(f"Create Product Error: {e}") 
@@ -603,10 +603,10 @@ def delete_invoice(invoice_id: int):
 
         supabase.table("invoice_items").delete().eq("invoice_id", invoice_id).execute()
 
-        journals = supabase.table("journal_entries").select("id").eq("reference_id", invoice_id).execute().data
-        for j in journals:
-            supabase.table("journal_lines").delete().eq("journal_id", j['id']).execute()
-            supabase.table("journal_entries").delete().eq("id", j['id']).execute()
+        # journals = supabase.table("journal_entries").select("id").eq("reference_id", invoice_id).execute().data
+        # for j in journals:
+        #     supabase.table("journal_lines").delete().eq("journal_id", j['id']).execute()
+        #     supabase.table("journal_entries").delete().eq("id", j['id']).execute()
 
         res = supabase.table("invoices").delete().eq("id", invoice_id).execute()
         return {"status": "success", "message": "Invoice dan data terkait berhasil dihapus"}
@@ -1596,22 +1596,22 @@ def adjust_inventory(payload: StockOpnameSchema):
         supabase.table("inventory_movements").insert(mv_data).execute()
 
         desc = f"Opname: {prod.data['name']} ({diff} {prod.data['unit']}) - {payload.description}"
-        je = {"transaction_date": payload.transaction_date, "description": desc, "entry_type": "ADJUSTMENT", "reference_id": payload.product_id}
-        res_j = supabase.table("journal_entries").insert(je).execute()
-        jid = res_j.data[0]['id']
-
-        lines = []
-        if diff < 0: 
-            lines = [
-                {"journal_id": jid, "account_code": ACC_STOCK_ADJUSTMENT, "debit_amount": diff_value, "credit_amount": 0},
-                {"journal_id": jid, "account_code": ACC_INVENTORY, "debit_amount": 0, "credit_amount": diff_value}
-            ]
-        else:
-            lines = [
-                {"journal_id": jid, "account_code": ACC_INVENTORY, "debit_amount": diff_value, "credit_amount": 0},
-                {"journal_id": jid, "account_code": ACC_STOCK_ADJUSTMENT, "debit_amount": 0, "credit_amount": diff_value}
-            ]
-        supabase.table("journal_lines").insert(lines).execute()
+        # je = {"transaction_date": payload.transaction_date, "description": desc, "entry_type": "ADJUSTMENT", "reference_id": payload.product_id}
+        # res_j = supabase.table("journal_entries").insert(je).execute()
+        # jid = res_j.data[0]['id']
+        #
+        # lines = []
+        # if diff < 0: 
+        #     lines = [
+        #         {"journal_id": jid, "account_code": ACC_STOCK_ADJUSTMENT, "debit_amount": diff_value, "credit_amount": 0},
+        #         {"journal_id": jid, "account_code": ACC_INVENTORY, "debit_amount": 0, "credit_amount": diff_value}
+        #     ]
+        # else:
+        #     lines = [
+        #         {"journal_id": jid, "account_code": ACC_INVENTORY, "debit_amount": diff_value, "credit_amount": 0},
+        #         {"journal_id": jid, "account_code": ACC_STOCK_ADJUSTMENT, "debit_amount": 0, "credit_amount": diff_value}
+        #     ]
+        # supabase.table("journal_lines").insert(lines).execute()
         return {"status": "success", "diff": diff}
     except Exception as e:
         logger.error(f"Stock Opname Error: {e}")
@@ -1850,4 +1850,1103 @@ def lock_history_prices():
         return {"status": "success", "processed_invoices": processed_count, "message": "Berhasil mengunci harga modal history & update profit."}
     except Exception as e:
         logger.error(f"Maintenance Error: {e}")
+        raise HTTPException(500, str(e))
+
+class PurchaseItemCreate(BaseModel):
+    product_id: int
+    quantity: float
+    cost: float
+    cost_price: Optional[float] = None
+
+class PurchaseCreate(BaseModel):
+    purchase_number: str
+    transaction_date: str
+    payment_account: str
+    items: List[PurchaseItemCreate]
+
+@app.get("/purchases/next-number")
+def get_next_purchase_number():
+    try:
+        res = supabase.table("purchases").select("purchase_number").order("id", desc=True).limit(1).execute()
+        if res.data and res.data[0].get("purchase_number"):
+            last_num = res.data[0]["purchase_number"]
+            try:
+                num = int(last_num.split("-")[1])
+                return {"next_number": f"PUR-{(num + 1):04d}"}
+            except:
+                pass
+        return {"next_number": "PUR-0001"}
+    except Exception as e:
+        logger.error(f"Error getting next purchase number: {e}")
+        from datetime import datetime
+        return {"next_number": f"PUR-{int(datetime.now().timestamp())}"}
+
+@app.get("/purchases")
+def get_purchases():
+    try:
+        res = supabase.table("purchases").select("*, purchase_items(*)").order("transaction_date", desc=True).execute()
+        return res.data
+    except Exception as e:
+        logger.error(f"Error fetching purchases: {e}")
+        raise HTTPException(500, str(e))
+
+@app.post("/purchases")
+def create_purchase(payload: PurchaseCreate):
+    try:
+        total_amount = sum(item.quantity * item.cost for item in payload.items)
+        
+        # 1. Insert into purchases table
+        purch_res = supabase.table("purchases").insert({
+            "purchase_number": payload.purchase_number,
+            "transaction_date": payload.transaction_date,
+            "total_amount": total_amount
+        }).execute()
+        
+        if not purch_res.data:
+            raise Exception("Gagal menyimpan data pembelian utama")
+            
+        purchase_id = purch_res.data[0]['id']
+        
+        # 2. Insert items and update products
+        for item in payload.items:
+            supabase.table("purchase_items").insert({
+                "purchase_id": purchase_id,
+                "product_id": item.product_id,
+                "quantity": item.quantity,
+                "cost": item.cost,
+                "subtotal": item.quantity * item.cost
+            }).execute()
+            
+            # Update product stock & cost_price
+            prod = supabase.table("products").select("stock").eq("id", item.product_id).execute()
+            current_stock = float(prod.data[0].get('stock') or 0) if prod.data else 0
+            
+            update_data = {"stock": current_stock + item.quantity}
+            if item.cost_price is not None:
+                update_data["cost_price"] = item.cost_price
+                
+            supabase.table("products").update(update_data).eq("id", item.product_id).execute()
+            
+        # 3. Handle debts if it's a credit purchase
+        # Jika payment_account bukan awalan 1- (Asset/Kas), maka dianggap hutang
+        if not payload.payment_account.startswith("1-"):
+            from datetime import datetime
+            desc = f"Pembelian {payload.purchase_number}"
+            supabase.table("debts").insert({
+                "debt_number": f"DBT-{int(datetime.now().timestamp())}",
+                "description": desc,
+                "amount": total_amount,
+                "date": payload.transaction_date,
+                "due_date": payload.transaction_date,
+                "status": "Unpaid"
+            }).execute()
+            
+        return {"status": "success", "message": "Pembelian berhasil disimpan", "purchase_id": purchase_id}
+    except Exception as e:
+        logger.error(f"Purchase Create Error: {e}")
+        raise HTTPException(500, str(e))
+
+@app.get("/dashboard/summary")
+def get_dashboard_summary():
+    try:
+        from datetime import date
+        first_day = date.today().replace(day=1).isoformat()
+
+        # 1. Stok Gudang (Valuasi dengan Metode FIFO)
+        products_res = supabase.table("products").select("id, stock, cost_price").eq("is_active", True).execute()
+        products = products_res.data or []
+        
+        pi_res = supabase.table("purchase_items").select("product_id, quantity, cost, purchases(transaction_date)").execute()
+        
+        from collections import defaultdict
+        product_purchases = defaultdict(list)
+        for pi in pi_res.data or []:
+            date_str = pi.get('purchases', {}).get('transaction_date', '1970-01-01') if pi.get('purchases') else '1970-01-01'
+            product_purchases[pi['product_id']].append({
+                'date': date_str,
+                'qty': float(pi.get('quantity') or 0),
+                'cost': float(pi.get('cost') or 0)
+            })
+            
+        for pid in product_purchases:
+            product_purchases[pid].sort(key=lambda x: x['date'], reverse=True)
+            
+        inventory_value = 0
+        for p in products:
+            stock = float(p.get("stock") or 0)
+            cost_price = float(p.get("cost_price") or 0)
+            if stock <= 0: continue
+            
+            remaining_stock = stock
+            product_value = 0
+            
+            for purchase in product_purchases.get(p['id'], []):
+                if remaining_stock <= 0: break
+                take = min(remaining_stock, purchase['qty'])
+                product_value += take * purchase['cost']
+                remaining_stock -= take
+                
+            if remaining_stock > 0:
+                product_value += remaining_stock * cost_price
+                
+            inventory_value += product_value
+        total_items = len(products)
+        total_qty = sum(float(p.get("stock") or 0) for p in products)
+        low_stock_items = sum(1 for p in products if float(p.get("stock") or 0) < 5)
+
+        # 2. Pembelian (Bulan Ini)
+        purchases_res = supabase.table("purchases").select("total_amount").gte("transaction_date", first_day).execute()
+        purchases = purchases_res.data or []
+        total_pembelian = sum(float(p.get("total_amount") or 0) for p in purchases)
+        pembelian_trx = len(purchases)
+
+        # 3. Hutang Usaha (Belum Lunas)
+        debts_res = supabase.table("debts").select("amount, status").execute()
+        debts = debts_res.data or []
+        total_hutang = sum(float(d.get("amount") or 0) for d in debts if d.get("status") == "Unpaid")
+
+        # 4 & 5. Penjualan & Piutang
+        invoices_res = supabase.table("invoices").select("total_amount, total_profit, status, transaction_date").execute()
+        invoices_all = invoices_res.data or []
+        invoices_month = [i for i in invoices_all if i.get("transaction_date") and i.get("transaction_date") >= first_day]
+        total_penjualan_bulan_ini = sum(float(i.get("total_amount") or 0) for i in invoices_month)
+        profit_bulan_ini = sum(float(i.get("total_profit") or 0) for i in invoices_month)
+        total_piutang = sum(float(i.get("total_amount") or 0) for i in invoices_all if i.get("status") == "Unpaid")
+
+        # 6. Penerimaan Kas Lainnya (Bulan Ini)
+        receipts_res = supabase.table("manual_receipts").select("amount, transaction_date").gte("transaction_date", first_day).execute()
+        receipts = receipts_res.data or []
+        total_penerimaan = sum(float(r.get("amount") or 0) for r in receipts)
+
+        # 7. Distribusi: Surat Jalan aktif, Talangan pending, Retur pending
+        do_res = supabase.table("delivery_orders").select("status").execute()
+        do_all = do_res.data or []
+        do_draft = sum(1 for d in do_all if d.get("status") == "Draft")
+        do_delivered = sum(1 for d in do_all if d.get("status") == "Delivered")
+        do_confirmed = sum(1 for d in do_all if d.get("status") == "Confirmed")
+
+        tal_res = supabase.table("talangan").select("status").execute()
+        tal_pending = sum(1 for t in (tal_res.data or []) if t.get("status") == "Pending")
+
+        retur_res = supabase.table("retur").select("status").execute()
+        retur_pending = sum(1 for r in (retur_res.data or []) if r.get("status") == "Pending")
+
+        return {
+            "inventory": {
+                "value": inventory_value,
+                "items": total_items,
+                "qty": total_qty,
+                "low_stock": low_stock_items
+            },
+            "purchases": {
+                "total": total_pembelian,
+                "transactions": pembelian_trx
+            },
+            "debts": {
+                "total": total_hutang
+            },
+            "sales": {
+                "total": total_penjualan_bulan_ini,
+                "profit": profit_bulan_ini,
+                "transactions": len(invoices_month)
+            },
+            "receivables": {
+                "total": total_piutang
+            },
+            "cash_receipts": {
+                "total_this_month": total_penerimaan
+            },
+            "distribution": {
+                "sj_draft": do_draft,
+                "sj_delivered": do_delivered,
+                "sj_confirmed": do_confirmed,
+                "talangan_pending": tal_pending,
+                "retur_pending": retur_pending
+            }
+        }
+    except Exception as e:
+        logger.error(f"Dashboard Summary Error: {e}")
+        raise HTTPException(500, str(e))
+
+# ================================================================
+# FASE 2: SUPPLIER, PURCHASE REQUEST, PURCHASE ORDER, PENERIMAAN
+# ================================================================
+
+# ---------- SUPPLIER ----------
+class SupplierCreate(BaseModel):
+    name: str
+    contact_person: Optional[str] = None
+    phone: Optional[str] = None
+    address: Optional[str] = None
+
+@app.get("/suppliers")
+def get_suppliers():
+    try:
+        res = supabase.table("suppliers").select("*").eq("is_active", True).order("name").execute()
+        return res.data
+    except Exception as e:
+        raise HTTPException(500, str(e))
+
+@app.post("/suppliers")
+def create_supplier(payload: SupplierCreate):
+    try:
+        res = supabase.table("suppliers").insert(payload.model_dump()).execute()
+        return res.data[0]
+    except Exception as e:
+        raise HTTPException(500, str(e))
+
+@app.put("/suppliers/{supplier_id}")
+def update_supplier(supplier_id: int, payload: SupplierCreate):
+    try:
+        res = supabase.table("suppliers").update(payload.model_dump()).eq("id", supplier_id).execute()
+        return res.data[0]
+    except Exception as e:
+        raise HTTPException(500, str(e))
+
+@app.delete("/suppliers/{supplier_id}")
+def delete_supplier(supplier_id: int):
+    try:
+        supabase.table("suppliers").update({"is_active": False}).eq("id", supplier_id).execute()
+        return {"status": "success"}
+    except Exception as e:
+        raise HTTPException(500, str(e))
+
+# ---------- PURCHASE REQUEST (PR) ----------
+class PRItemCreate(BaseModel):
+    product_id: int
+    quantity: float
+    unit: Optional[str] = None
+    notes: Optional[str] = None
+
+class PRCreate(BaseModel):
+    pr_number: Optional[str] = None
+    request_date: str
+    notes: Optional[str] = None
+    items: List[PRItemCreate]
+
+@app.get("/purchase-requests")
+def get_purchase_requests():
+    try:
+        res = supabase.table("purchase_requests").select(
+            "*, purchase_request_items(*, products(name, unit))"
+        ).order("created_at", desc=True).execute()
+        return res.data
+    except Exception as e:
+        raise HTTPException(500, str(e))
+
+@app.get("/purchase-requests/next-number")
+def get_next_pr_number():
+    try:
+        res = supabase.table("purchase_requests").select("pr_number").order("id", desc=True).limit(1).execute()
+        if res.data and res.data[0].get("pr_number"):
+            try:
+                num = int(res.data[0]["pr_number"].split("-")[1])
+                return {"next_number": f"PR-{(num + 1):04d}"}
+            except:
+                pass
+        return {"next_number": "PR-0001"}
+    except Exception as e:
+        return {"next_number": f"PR-{int(__import__('time').time())}"}
+
+@app.post("/purchase-requests")
+def create_purchase_request(payload: PRCreate):
+    try:
+        # Auto-generate PR number if not provided
+        pr_number = payload.pr_number
+        if not pr_number:
+            res = supabase.table("purchase_requests").select("pr_number").order("id", desc=True).limit(1).execute()
+            if res.data:
+                try:
+                    num = int(res.data[0]["pr_number"].split("-")[1])
+                    pr_number = f"PR-{(num + 1):04d}"
+                except:
+                    pr_number = f"PR-{int(__import__('time').time())}"
+            else:
+                pr_number = "PR-0001"
+
+        pr_res = supabase.table("purchase_requests").insert({
+            "pr_number": pr_number,
+            "request_date": payload.request_date,
+            "notes": payload.notes,
+            "status": "Pending"
+        }).execute()
+        pr_id = pr_res.data[0]["id"]
+
+        for item in payload.items:
+            supabase.table("purchase_request_items").insert({
+                "pr_id": pr_id,
+                "product_id": item.product_id,
+                "quantity": item.quantity,
+                "unit": item.unit,
+                "notes": item.notes
+            }).execute()
+
+        return {"status": "success", "pr_id": pr_id, "pr_number": pr_number}
+    except Exception as e:
+        logger.error(f"PR Create Error: {e}")
+        raise HTTPException(500, str(e))
+
+@app.patch("/purchase-requests/{pr_id}/approve")
+def approve_pr(pr_id: int):
+    try:
+        from datetime import datetime
+        supabase.table("purchase_requests").update({
+            "status": "Approved",
+            "approved_at": datetime.now().isoformat()
+        }).eq("id", pr_id).execute()
+        return {"status": "success", "message": "PR disetujui"}
+    except Exception as e:
+        raise HTTPException(500, str(e))
+
+@app.patch("/purchase-requests/{pr_id}/reject")
+def reject_pr(pr_id: int):
+    try:
+        supabase.table("purchase_requests").update({"status": "Rejected"}).eq("id", pr_id).execute()
+        return {"status": "success", "message": "PR ditolak"}
+    except Exception as e:
+        raise HTTPException(500, str(e))
+
+# ---------- PURCHASE ORDER (PO) ----------
+class POItemCreate(BaseModel):
+    product_id: int
+    quantity: float
+    unit_price: float
+
+class POCreate(BaseModel):
+    po_number: Optional[str] = None
+    pr_id: Optional[int] = None
+    supplier_id: int
+    order_date: str
+    estimated_delivery: Optional[str] = None
+    notes: Optional[str] = None
+    items: List[POItemCreate]
+
+@app.get("/purchase-orders")
+def get_purchase_orders():
+    try:
+        res = supabase.table("purchase_orders").select(
+            "*, suppliers(name), purchase_request_items:pr_id(pr_number), purchase_order_items(*, products(name, unit))"
+        ).order("created_at", desc=True).execute()
+        return res.data
+    except Exception as e:
+        raise HTTPException(500, str(e))
+
+@app.get("/purchase-orders/next-number")
+def get_next_po_number():
+    try:
+        res = supabase.table("purchase_orders").select("po_number").order("id", desc=True).limit(1).execute()
+        if res.data and res.data[0].get("po_number"):
+            try:
+                num = int(res.data[0]["po_number"].split("-")[1])
+                return {"next_number": f"PO-{(num + 1):04d}"}
+            except:
+                pass
+        return {"next_number": "PO-0001"}
+    except Exception as e:
+        return {"next_number": f"PO-{int(__import__('time').time())}"}
+
+@app.post("/purchase-orders")
+def create_purchase_order(payload: POCreate):
+    try:
+        po_number = payload.po_number
+        if not po_number:
+            res = supabase.table("purchase_orders").select("po_number").order("id", desc=True).limit(1).execute()
+            if res.data:
+                try:
+                    num = int(res.data[0]["po_number"].split("-")[1])
+                    po_number = f"PO-{(num + 1):04d}"
+                except:
+                    po_number = f"PO-{int(__import__('time').time())}"
+            else:
+                po_number = "PO-0001"
+
+        total = sum(item.quantity * item.unit_price for item in payload.items)
+        po_res = supabase.table("purchase_orders").insert({
+            "po_number": po_number,
+            "pr_id": payload.pr_id,
+            "supplier_id": payload.supplier_id,
+            "order_date": payload.order_date,
+            "estimated_delivery": payload.estimated_delivery,
+            "total_amount": total,
+            "notes": payload.notes,
+            "status": "Pending"
+        }).execute()
+        po_id = po_res.data[0]["id"]
+
+        for item in payload.items:
+            supabase.table("purchase_order_items").insert({
+                "po_id": po_id,
+                "product_id": item.product_id,
+                "quantity": item.quantity,
+                "unit_price": item.unit_price
+            }).execute()
+
+        # Mark PR as converted to PO
+        if payload.pr_id:
+            supabase.table("purchase_requests").update({"status": "Converted to PO"}).eq("id", payload.pr_id).execute()
+
+        return {"status": "success", "po_id": po_id, "po_number": po_number}
+    except Exception as e:
+        logger.error(f"PO Create Error: {e}")
+        raise HTTPException(500, str(e))
+
+@app.patch("/purchase-orders/{po_id}/approve")
+def approve_po(po_id: int):
+    try:
+        from datetime import datetime
+        supabase.table("purchase_orders").update({
+            "status": "Approved",
+            "approved_at": datetime.now().isoformat()
+        }).eq("id", po_id).execute()
+        return {"status": "success", "message": "PO disetujui"}
+    except Exception as e:
+        raise HTTPException(500, str(e))
+
+# ---------- PENERIMAAN BARANG (Goods Receipt) ----------
+class GRItemCreate(BaseModel):
+    product_id: int
+    po_quantity: Optional[float] = None
+    received_quantity: float
+    unit_price: float
+    expired_date: Optional[str] = None
+    notes: Optional[str] = None
+
+class GRCreate(BaseModel):
+    gr_number: Optional[str] = None
+    po_id: Optional[int] = None
+    receipt_date: str
+    received_by: Optional[str] = None
+    notes: Optional[str] = None
+    items: List[GRItemCreate]
+
+@app.get("/goods-receipts")
+def get_goods_receipts():
+    try:
+        res = supabase.table("goods_receipts").select(
+            "*, goods_receipt_items(*, products(name, unit)), purchase_orders(po_number, suppliers(name))"
+        ).order("created_at", desc=True).execute()
+        return res.data
+    except Exception as e:
+        raise HTTPException(500, str(e))
+
+@app.get("/goods-receipts/next-number")
+def get_next_gr_number():
+    try:
+        res = supabase.table("goods_receipts").select("gr_number").order("id", desc=True).limit(1).execute()
+        if res.data and res.data[0].get("gr_number"):
+            try:
+                num = int(res.data[0]["gr_number"].split("-")[1])
+                return {"next_number": f"GR-{(num + 1):04d}"}
+            except:
+                pass
+        return {"next_number": "GR-0001"}
+    except Exception as e:
+        return {"next_number": f"GR-{int(__import__('time').time())}"}
+
+@app.post("/goods-receipts")
+def create_goods_receipt(payload: GRCreate):
+    try:
+        gr_number = payload.gr_number
+        if not gr_number:
+            res = supabase.table("goods_receipts").select("gr_number").order("id", desc=True).limit(1).execute()
+            if res.data:
+                try:
+                    num = int(res.data[0]["gr_number"].split("-")[1])
+                    gr_number = f"GR-{(num + 1):04d}"
+                except:
+                    gr_number = f"GR-{int(__import__('time').time())}"
+            else:
+                gr_number = "GR-0001"
+
+        gr_res = supabase.table("goods_receipts").insert({
+            "gr_number": gr_number,
+            "po_id": payload.po_id,
+            "receipt_date": payload.receipt_date,
+            "received_by": payload.received_by,
+            "notes": payload.notes,
+            "status": "Draft"
+        }).execute()
+        gr_id = gr_res.data[0]["id"]
+
+        import time
+        for item in payload.items:
+            batch = f"BATCH-{gr_id}-{int(time.time())}"
+            supabase.table("goods_receipt_items").insert({
+                "gr_id": gr_id,
+                "product_id": item.product_id,
+                "po_quantity": item.po_quantity,
+                "received_quantity": item.received_quantity,
+                "unit_price": item.unit_price,
+                "expired_date": item.expired_date,
+                "batch_number": batch,
+                "notes": item.notes
+            }).execute()
+
+        return {"status": "success", "gr_id": gr_id, "gr_number": gr_number}
+    except Exception as e:
+        logger.error(f"GR Create Error: {e}")
+        raise HTTPException(500, str(e))
+
+@app.patch("/goods-receipts/{gr_id}/confirm")
+def confirm_goods_receipt(gr_id: int):
+    """Konfirmasi penerimaan barang → otomatis update stok + buat stock_mutations"""
+    try:
+        # Get GR data
+        gr = supabase.table("goods_receipts").select(
+            "*, goods_receipt_items(*)"
+        ).eq("id", gr_id).execute()
+
+        if not gr.data:
+            raise HTTPException(404, "Penerimaan Barang tidak ditemukan")
+
+        gr_data = gr.data[0]
+        if gr_data["status"] == "Confirmed":
+            raise HTTPException(400, "Penerimaan Barang sudah dikonfirmasi sebelumnya")
+
+        receipt_date = gr_data["receipt_date"]
+
+        for item in gr_data.get("goods_receipt_items", []):
+            product_id = item["product_id"]
+            qty = float(item["received_quantity"] or 0)
+            price = float(item["unit_price"] or 0)
+            expired = item.get("expired_date")
+            batch = item.get("batch_number")
+
+            if qty <= 0:
+                continue
+
+            # 1. Update product stock
+            prod = supabase.table("products").select("stock").eq("id", product_id).execute()
+            current_stock = float(prod.data[0].get("stock") or 0) if prod.data else 0
+            supabase.table("products").update({
+                "stock": current_stock + qty,
+                "cost_price": price  # Update HPP with latest purchase price
+            }).eq("id", product_id).execute()
+
+            # 2. Record stock mutation
+            supabase.table("stock_mutations").insert({
+                "product_id": product_id,
+                "mutation_type": "IN",
+                "quantity": qty,
+                "unit_price": price,
+                "reference_type": "GR",
+                "reference_id": gr_id,
+                "mutation_date": receipt_date,
+                "expired_date": expired,
+                "batch_number": batch,
+                "notes": f"Penerimaan Barang {gr_data.get('gr_number', '')}"
+            }).execute()
+
+        # Update GR status to Confirmed
+        from datetime import datetime
+        supabase.table("goods_receipts").update({
+            "status": "Confirmed"
+        }).eq("id", gr_id).execute()
+
+        # Update related PO status
+        if gr_data.get("po_id"):
+            supabase.table("purchase_orders").update({"status": "Received"}).eq("id", gr_data["po_id"]).execute()
+
+        return {"status": "success", "message": "Penerimaan barang dikonfirmasi, stok berhasil diperbarui"}
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"GR Confirm Error: {e}")
+        raise HTTPException(500, str(e))
+# ================================================================
+# FASE 3: SURAT JALAN, TALANGAN, RETUR
+# ================================================================
+
+# ---------- SURAT JALAN / DELIVERY ORDERS ----------
+class DOItemCreate(BaseModel):
+    product_id: int
+    quantity_ordered: float
+    unit_price: float
+    notes: Optional[str] = None
+
+class DOCreate(BaseModel):
+    do_number: Optional[str] = None
+    delivery_date: str
+    contact_id: int
+    driver_name: Optional[str] = None
+    notes: Optional[str] = None
+    items: List[DOItemCreate]
+
+@app.get("/delivery-orders")
+def get_delivery_orders():
+    try:
+        res = supabase.table("delivery_orders").select(
+            "*, contacts(name, address), delivery_order_items(*, products(name, unit))"
+        ).order("delivery_date", desc=True).execute()
+        return res.data
+    except Exception as e:
+        raise HTTPException(500, str(e))
+
+@app.get("/delivery-orders/next-number")
+def get_next_do_number():
+    try:
+        res = supabase.table("delivery_orders").select("do_number").order("id", desc=True).limit(1).execute()
+        if res.data and res.data[0].get("do_number"):
+            try:
+                num = int(res.data[0]["do_number"].split("-")[1])
+                return {"next_number": f"SJ-{(num + 1):04d}"}
+            except:
+                pass
+        return {"next_number": "SJ-0001"}
+    except Exception as e:
+        return {"next_number": f"SJ-{int(__import__('time').time())}"}
+
+@app.get("/delivery-orders/{do_id}")
+def get_delivery_order_by_id(do_id: int):
+    try:
+        res = supabase.table("delivery_orders").select(
+            "*, contacts(name, address), delivery_order_items(*, products(name, unit))"
+        ).eq("id", do_id).execute()
+        if not res.data:
+            raise HTTPException(404, "Surat Jalan tidak ditemukan")
+        return res.data[0]
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(500, str(e))
+
+@app.post("/delivery-orders")
+def create_delivery_order(payload: DOCreate):
+    try:
+        do_number = payload.do_number
+        if not do_number:
+            res = supabase.table("delivery_orders").select("do_number").order("id", desc=True).limit(1).execute()
+            if res.data:
+                try:
+                    num = int(res.data[0]["do_number"].split("-")[1])
+                    do_number = f"SJ-{(num + 1):04d}"
+                except:
+                    do_number = f"SJ-{int(__import__('time').time())}"
+            else:
+                do_number = "SJ-0001"
+
+        do_res = supabase.table("delivery_orders").insert({
+            "do_number": do_number,
+            "delivery_date": payload.delivery_date,
+            "contact_id": payload.contact_id,
+            "driver_name": payload.driver_name,
+            "notes": payload.notes,
+            "status": "Draft"
+        }).execute()
+        do_id = do_res.data[0]["id"]
+
+        for item in payload.items:
+            supabase.table("delivery_order_items").insert({
+                "do_id": do_id,
+                "product_id": item.product_id,
+                "quantity_ordered": item.quantity_ordered,
+                "quantity_delivered": item.quantity_ordered,
+                "unit_price": item.unit_price,
+                "notes": item.notes
+            }).execute()
+
+        return {"status": "success", "do_id": do_id, "do_number": do_number}
+    except Exception as e:
+        logger.error(f"DO Create Error: {e}")
+        raise HTTPException(500, str(e))
+
+@app.patch("/delivery-orders/{do_id}/deliver")
+def mark_delivered(do_id: int):
+    try:
+        supabase.table("delivery_orders").update({"status": "Delivered"}).eq("id", do_id).execute()
+        return {"status": "success", "message": "Status diperbarui: Terkirim"}
+    except Exception as e:
+        raise HTTPException(500, str(e))
+
+class DOItemUpdate(BaseModel):
+    id: int
+    quantity_delivered: float
+    notes: Optional[str] = None
+
+class DOConfirm(BaseModel):
+    item_updates: Optional[List[DOItemUpdate]] = None
+
+@app.patch("/delivery-orders/{do_id}/confirm")
+def confirm_delivery_order(do_id: int, payload: DOConfirm):
+    """Dapur konfirmasi penerimaan -> update qty jika beda -> kurangi stok -> buat Invoice otomatis"""
+    try:
+        do_res = supabase.table("delivery_orders").select(
+            "*, contacts(*), delivery_order_items(*, products(name))"
+        ).eq("id", do_id).execute()
+
+        if not do_res.data:
+            raise HTTPException(404, "Surat Jalan tidak ditemukan")
+
+        do_data = do_res.data[0]
+        if do_data["status"] == "Confirmed":
+            raise HTTPException(400, "Surat Jalan sudah dikonfirmasi")
+
+        from datetime import datetime
+
+        item_updates_map = {u.id: u for u in (payload.item_updates or [])}
+        items = do_data.get("delivery_order_items", [])
+
+        for item in items:
+            update_data = {}
+            if item["id"] in item_updates_map:
+                upd = item_updates_map[item["id"]]
+                update_data["quantity_delivered"] = upd.quantity_delivered
+                if upd.notes:
+                    update_data["notes"] = upd.notes
+                if update_data:
+                    supabase.table("delivery_order_items").update(update_data).eq("id", item["id"]).execute()
+
+        do_updated = supabase.table("delivery_orders").select(
+            "*, delivery_order_items(*)"
+        ).eq("id", do_id).execute()
+        items_final = do_updated.data[0].get("delivery_order_items", [])
+
+        for item in items_final:
+            qty_out = float(item.get("quantity_delivered") or item.get("quantity_ordered") or 0)
+            product_id = item["product_id"]
+            if qty_out <= 0:
+                continue
+            prod = supabase.table("products").select("stock").eq("id", product_id).execute()
+            current_stock = float(prod.data[0].get("stock") or 0) if prod.data else 0
+            supabase.table("products").update({"stock": max(0, current_stock - qty_out)}).eq("id", product_id).execute()
+            supabase.table("stock_mutations").insert({
+                "product_id": product_id,
+                "mutation_type": "OUT",
+                "quantity": qty_out,
+                "unit_price": float(item.get("unit_price") or 0),
+                "reference_type": "DO",
+                "reference_id": do_id,
+                "mutation_date": do_data["delivery_date"],
+                "notes": f"Distribusi {do_data.get('do_number','')} ke {do_data.get('contacts',{}).get('name','')}"
+            }).execute()
+
+        total_invoice = sum(
+            float(i.get("quantity_delivered") or i.get("quantity_ordered") or 0) * float(i.get("unit_price") or 0)
+            for i in items_final
+        )
+        inv_number = f"INV-{do_data.get('do_number', do_id)}"
+        existing = supabase.table("invoices").select("id").eq("invoice_number", inv_number).execute()
+        if not existing.data:
+            # Hitung due_date: delivery_date + 3 hari (sesuai ketentuan Excel)
+            from datetime import timedelta
+            delivery_date_obj = datetime.fromisoformat(do_data["delivery_date"])
+            due_date = (delivery_date_obj + timedelta(days=3)).date().isoformat()
+
+            inv_res = supabase.table("invoices").insert({
+                "invoice_number": inv_number,
+                "transaction_date": do_data["delivery_date"],
+                "due_date": due_date,
+                "source": "SURAT_JALAN",
+                "contact_id": do_data.get("contact_id"),
+                "total_amount": total_invoice,
+                "total_profit": 0,
+                "status": "Unpaid"
+            }).execute()
+            if inv_res.data:
+                inv_id = inv_res.data[0]["id"]
+                for item in items_final:
+                    qty = float(item.get("quantity_delivered") or item.get("quantity_ordered") or 0)
+                    price = float(item.get("unit_price") or 0)
+                    supabase.table("invoice_items").insert({
+                        "invoice_id": inv_id,
+                        "product_id": item["product_id"],
+                        "quantity": qty,
+                        "price": price,
+                        "subtotal": qty * price
+                    }).execute()
+
+        supabase.table("delivery_orders").update({
+            "status": "Confirmed",
+            "confirmed_at": datetime.now().isoformat()
+        }).eq("id", do_id).execute()
+
+        return {"status": "success", "message": "Surat Jalan dikonfirmasi. Invoice otomatis telah dibuat.", "invoice_number": inv_number}
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"DO Confirm Error: {e}")
+        raise HTTPException(500, str(e))
+
+# ---------- TALANGAN ----------
+class TalanganItemCreate(BaseModel):
+    product_id: Optional[int] = None
+    description: Optional[str] = None
+    quantity: float
+    unit_price: float
+
+class TalanganCreate(BaseModel):
+    talangan_number: Optional[str] = None
+    contact_id: int
+    do_id: Optional[int] = None
+    talangan_date: str
+    notes: Optional[str] = None
+    items: List[TalanganItemCreate]
+
+@app.get("/talangan")
+def get_talangan():
+    try:
+        res = supabase.table("talangan").select(
+            "*, contacts(name), delivery_orders(do_number), talangan_items(*, products(name))"
+        ).order("created_at", desc=True).execute()
+        return res.data
+    except Exception as e:
+        raise HTTPException(500, str(e))
+
+@app.post("/talangan")
+def create_talangan(payload: TalanganCreate):
+    try:
+        tal_number = payload.talangan_number
+        if not tal_number:
+            res = supabase.table("talangan").select("talangan_number").order("id", desc=True).limit(1).execute()
+            if res.data:
+                try:
+                    num = int(res.data[0]["talangan_number"].split("-")[1])
+                    tal_number = f"TAL-{(num + 1):04d}"
+                except:
+                    tal_number = f"TAL-{int(__import__('time').time())}"
+            else:
+                tal_number = "TAL-0001"
+
+        total = sum(item.quantity * item.unit_price for item in payload.items)
+        tal_res = supabase.table("talangan").insert({
+            "talangan_number": tal_number,
+            "contact_id": payload.contact_id,
+            "do_id": payload.do_id,
+            "talangan_date": payload.talangan_date,
+            "total_amount": total,
+            "notes": payload.notes,
+            "status": "Pending"
+        }).execute()
+        tal_id = tal_res.data[0]["id"]
+
+        for item in payload.items:
+            supabase.table("talangan_items").insert({
+                "talangan_id": tal_id,
+                "product_id": item.product_id,
+                "description": item.description,
+                "quantity": item.quantity,
+                "unit_price": item.unit_price,
+                "subtotal": item.quantity * item.unit_price
+            }).execute()
+
+        return {"status": "success", "tal_id": tal_id, "tal_number": tal_number}
+    except Exception as e:
+        logger.error(f"Talangan Create Error: {e}")
+        raise HTTPException(500, str(e))
+
+@app.patch("/talangan/{tal_id}/approve")
+def approve_talangan(tal_id: int):
+    try:
+        from datetime import datetime
+        tal = supabase.table("talangan").select("*, talangan_items(*)").eq("id", tal_id).execute()
+        if not tal.data:
+            raise HTTPException(404, "Talangan tidak ditemukan")
+        tal_data = tal.data[0]
+
+        items = tal_data.get("talangan_items", [])
+        total_talangan = sum(float(i.get("quantity") or 0) * float(i.get("unit_price") or 0) for i in items)
+        
+        do_id = tal_data.get("do_id")
+        if do_id and items:
+            do_res = supabase.table("delivery_orders").select("do_number").eq("id", do_id).execute()
+            if do_res.data:
+                do_num = do_res.data[0]["do_number"]
+                inv_num = f"INV-{do_num}"
+                inv_res = supabase.table("invoices").select("id, total_amount").eq("invoice_number", inv_num).execute()
+                
+                if inv_res.data:
+                    inv_id = inv_res.data[0]["id"]
+                    curr_total = float(inv_res.data[0].get("total_amount") or 0)
+                    
+                    inv_items = []
+                    for i in items:
+                        inv_items.append({
+                            "invoice_id": inv_id,
+                            "product_id": i.get("product_id"),
+                            "product_name_snapshot": i.get("description", "Item Talangan"),
+                            "quantity": float(i.get("quantity") or 0),
+                            "price": float(i.get("unit_price") or 0),
+                            "subtotal": float(i.get("quantity") or 0) * float(i.get("unit_price") or 0)
+                        })
+                    
+                    supabase.table("invoice_items").insert(inv_items).execute()
+                    supabase.table("invoices").update({
+                        "total_amount": curr_total + total_talangan
+                    }).eq("id", inv_id).execute()
+
+        supabase.table("talangan").update({
+            "status": "Approved",
+            "approved_at": datetime.now().isoformat()
+        }).eq("id", tal_id).execute()
+        return {"status": "success", "message": "Talangan disetujui"}
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(500, str(e))
+
+@app.patch("/talangan/{tal_id}/reject")
+def reject_talangan(tal_id: int):
+    try:
+        supabase.table("talangan").update({"status": "Rejected"}).eq("id", tal_id).execute()
+        return {"status": "success"}
+    except Exception as e:
+        raise HTTPException(500, str(e))
+
+# ---------- RETUR ----------
+class ReturItemCreate(BaseModel):
+    product_id: int
+    quantity: float
+    reason: Optional[str] = None
+
+class ReturCreate(BaseModel):
+    retur_number: Optional[str] = None
+    do_id: int
+    contact_id: int
+    notes: Optional[str] = None
+    items: List[ReturItemCreate]
+
+@app.get("/retur")
+def get_retur():
+    try:
+        res = supabase.table("retur").select(
+            "*, contacts(name), delivery_orders(do_number, delivery_date), retur_items(*, products(name))"
+        ).order("created_at", desc=True).execute()
+        return res.data
+    except Exception as e:
+        raise HTTPException(500, str(e))
+
+@app.post("/retur")
+def create_retur(payload: ReturCreate):
+    try:
+        from datetime import datetime, timedelta
+        do_res = supabase.table("delivery_orders").select("delivery_date, status").eq("id", payload.do_id).execute()
+        if not do_res.data:
+            raise HTTPException(404, "Surat Jalan tidak ditemukan")
+
+        do_data = do_res.data[0]
+        do_date = datetime.fromisoformat(do_data["delivery_date"])
+        deadline = do_date + timedelta(hours=24)
+        if datetime.now() > deadline:
+            raise HTTPException(400, f"Batas waktu retur sudah lewat (maks 24 jam dari {do_data['delivery_date']})")
+
+        retur_number = payload.retur_number
+        if not retur_number:
+            res = supabase.table("retur").select("retur_number").order("id", desc=True).limit(1).execute()
+            if res.data:
+                try:
+                    num = int(res.data[0]["retur_number"].split("-")[1])
+                    retur_number = f"RTR-{(num + 1):04d}"
+                except:
+                    retur_number = f"RTR-{int(__import__('time').time())}"
+            else:
+                retur_number = "RTR-0001"
+
+        retur_res = supabase.table("retur").insert({
+            "retur_number": retur_number,
+            "do_id": payload.do_id,
+            "contact_id": payload.contact_id,
+            "retur_date": datetime.now().isoformat(),
+            "notes": payload.notes,
+            "status": "Pending"
+        }).execute()
+        retur_id = retur_res.data[0]["id"]
+
+        for item in payload.items:
+            supabase.table("retur_items").insert({
+                "retur_id": retur_id,
+                "product_id": item.product_id,
+                "quantity": item.quantity,
+                "reason": item.reason
+            }).execute()
+
+        return {"status": "success", "retur_id": retur_id, "retur_number": retur_number}
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Retur Create Error: {e}")
+        raise HTTPException(500, str(e))
+
+@app.patch("/retur/{retur_id}/approve")
+def approve_retur(retur_id: int):
+    try:
+        from datetime import datetime
+        retur = supabase.table("retur").select("*, retur_items(*)").eq("id", retur_id).execute()
+        if not retur.data:
+            raise HTTPException(404, "Retur tidak ditemukan")
+        retur_data = retur.data[0]
+
+        for item in retur_data.get("retur_items", []):
+            retur_qty = float(item["quantity"])
+            product_id = item["product_id"]
+
+            # 1. Kembalikan stok produk
+            prod = supabase.table("products").select("stock").eq("id", product_id).execute()
+            current = float(prod.data[0].get("stock") or 0) if prod.data else 0
+            supabase.table("products").update({"stock": current + retur_qty}).eq("id", product_id).execute()
+
+            # 2. Kurangi mutasi OUT asli dari Surat Jalan (agar laporan stok tidak ganda)
+            do_id_for_mut = retur_data.get("do_id")
+            adjusted = False
+            if do_id_for_mut:
+                out_mut = supabase.table("stock_mutations").select("id, quantity").eq(
+                    "product_id", product_id
+                ).eq("reference_type", "DO").eq("reference_id", do_id_for_mut).eq(
+                    "mutation_type", "OUT"
+                ).execute()
+                if out_mut.data:
+                    old_qty = float(out_mut.data[0]["quantity"])
+                    new_qty = max(0, old_qty - retur_qty)
+                    supabase.table("stock_mutations").update({
+                        "quantity": new_qty,
+                        "notes": f"Disesuaikan: retur {retur_qty} via {retur_data.get('retur_number','')}"
+                    }).eq("id", out_mut.data[0]["id"]).execute()
+                    adjusted = True
+
+            # 3. Jika mutasi OUT asli tidak ditemukan, buat mutasi IN sebagai fallback
+            if not adjusted:
+                supabase.table("stock_mutations").insert({
+                    "product_id": product_id,
+                    "mutation_type": "IN",
+                    "quantity": retur_qty,
+                    "reference_type": "RETUR",
+                    "reference_id": retur_id,
+                    "mutation_date": datetime.now().date().isoformat(),
+                    "notes": f"Retur {retur_data.get('retur_number','')} disetujui"
+                }).execute()
+
+        # Kurangi Invoice terkait Surat Jalan
+        do_id = retur_data.get("do_id")
+        if do_id:
+            do_res = supabase.table("delivery_orders").select("do_number").eq("id", do_id).execute()
+            if do_res.data:
+                inv_num = f"INV-{do_res.data[0]['do_number']}"
+                inv_res = supabase.table("invoices").select("id, total_amount").eq("invoice_number", inv_num).execute()
+                if inv_res.data:
+                    inv_id = inv_res.data[0]["id"]
+                    curr_total = float(inv_res.data[0].get("total_amount") or 0)
+                    # Hitung total nilai retur
+                    retur_items = retur_data.get("retur_items", [])
+                    # Ambil harga per item dari invoice_items atau delivery_order_items
+                    do_items_res = supabase.table("delivery_order_items").select("product_id, unit_price").eq("do_id", do_id).execute()
+                    price_map = {di["product_id"]: float(di.get("unit_price") or 0) for di in (do_items_res.data or [])}
+                    total_retur_value = sum(
+                        float(ri.get("quantity") or 0) * price_map.get(ri["product_id"], 0)
+                        for ri in retur_items
+                    )
+                    new_total = max(0, curr_total - total_retur_value)
+                    supabase.table("invoices").update({"total_amount": new_total}).eq("id", inv_id).execute()
+
+        supabase.table("retur").update({"status": "Approved"}).eq("id", retur_id).execute()
+        return {"status": "success", "message": "Retur disetujui, stok dikembalikan, Invoice dikurangi"}
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(500, str(e))
+
+@app.patch("/retur/{retur_id}/reject")
+def reject_retur(retur_id: int):
+    try:
+        supabase.table("retur").update({"status": "Rejected"}).eq("id", retur_id).execute()
+        return {"status": "success"}
+    except Exception as e:
         raise HTTPException(500, str(e))

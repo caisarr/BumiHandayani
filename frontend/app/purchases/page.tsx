@@ -10,7 +10,8 @@ import {
   Loader2,
   RefreshCw,
 } from "lucide-react";
-import { toast } from "sonner"; // 1. Import Toast
+import { toast } from "sonner";
+import SearchableSelect from "@/components/SearchableSelect";
 
 type Product = { id: number; name: string; cost_price: number; price: number };
 type Account = { account_code: string; account_name: string };
@@ -29,7 +30,7 @@ export default function PurchasePage() {
   // Form State
   const [purchNumber, setPurchNumber] = useState("Loading...");
   const [date, setDate] = useState(new Date().toISOString().split("T")[0]);
-  const [paymentAccount, setPaymentAccount] = useState("1-1100");
+  const [paymentAccount, setPaymentAccount] = useState("1-KAS");
 
   const [rows, setRows] = useState<Row[]>([
     { product_id: "", qty: 1, cost: 0, subtotal: 0 },
@@ -39,16 +40,13 @@ export default function PurchasePage() {
   // Fungsi Fetch Initial Data (Dipisah agar bisa dipanggil ulang saat reset)
   const fetchInitialData = async () => {
     try {
-      const [pRes, aRes] = await Promise.all([
-        api.get("/products"),
-        api.get("/accounts"),
-      ]);
-
+      const pRes = await api.get("/products");
       setProducts(pRes.data);
-      const cashAccounts = aRes.data.filter((a: any) =>
-        a.account_code.startsWith("1-11")
-      );
-      setAccounts(cashAccounts);
+      // Hardcode opsi pembayaran karena kita menyederhanakan sistem akuntansi
+      setAccounts([
+        { account_code: "1-KAS", account_name: "Kas Tunai (Lunas)" },
+        { account_code: "2-HUTANG", account_name: "Hutang Supplier (Belum Lunas)" }
+      ]);
       generateNumber();
     } catch (err) {
       console.error("Gagal konek backend", err);
@@ -68,6 +66,8 @@ export default function PurchasePage() {
   useEffect(() => {
     fetchInitialData();
   }, []);
+
+  const productOptions = products.map(p => ({ value: String(p.id), label: p.name }));
 
   const updateRow = (index: number, field: keyof Row, value: any) => {
     const newRows = [...rows];
@@ -200,17 +200,15 @@ export default function PurchasePage() {
                 <label className="block text-xs font-bold text-slate-500 uppercase mb-2">
                   Sumber Dana (Kredit)
                 </label>
-                <select
-                  className="w-full border border-slate-300 p-2.5 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none bg-white font-medium"
+                <SearchableSelect
                   value={paymentAccount}
-                  onChange={(e) => setPaymentAccount(e.target.value)}
-                >
-                  {accounts.map((a) => (
-                    <option key={a.account_code} value={a.account_code}>
-                      {a.account_name}
-                    </option>
-                  ))}
-                </select>
+                  onChange={(val) => setPaymentAccount(String(val))}
+                  options={[
+                    { value: "1-KAS", label: "Kas Tunai (Lunas)" },
+                    { value: "2-HUTANG", label: "Hutang Supplier (Belum Lunas)" }
+                  ]}
+                  className="w-full"
+                />
               </div>
             </div>
           </div>
@@ -236,20 +234,12 @@ export default function PurchasePage() {
                       className="hover:bg-slate-50 transition-colors"
                     >
                       <td className="p-3">
-                        <select
-                          className="w-full border border-slate-300 p-2.5 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-sm font-medium text-slate-700"
+                        <SearchableSelect
                           value={row.product_id}
-                          onChange={(e) =>
-                            updateRow(idx, "product_id", e.target.value)
-                          }
-                        >
-                          <option value="">-- Pilih Produk --</option>
-                          {products.map((p) => (
-                            <option key={p.id} value={p.id}>
-                              {p.name}
-                            </option>
-                          ))}
-                        </select>
+                          onChange={(val) => updateRow(idx, "product_id", String(val))}
+                          options={productOptions}
+                          placeholder="-- Pilih Produk --"
+                        />
                         {products.find(
                           (p) => p.id.toString() === row.product_id
                         ) && (

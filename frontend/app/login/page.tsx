@@ -39,10 +39,9 @@ export default function LoginPage() {
       if (error) throw error;
 
       if (data.session) {
-        // Ganti ke sessionStorage agar sesi hilang saat browser ditutup
-        localStorage.removeItem("sb-access-token"); // Hapus token lama jika ada
+        localStorage.removeItem("sb-access-token");
         sessionStorage.setItem("sb-access-token", data.session.access_token);
-        router.push("/");
+        router.push("/role-select");
       }
     } catch (err: any) {
       setError("Email atau password salah.");

@@ -5,6 +5,7 @@ import {
   Plus, Edit, Trash, Save, X, Search, Users, Loader2, PhoneCall, Mail, MapPin
 } from "lucide-react";
 import { toast } from "sonner";
+import SearchableSelect from "@/components/SearchableSelect";
 
 interface Contact {
   id: number;
@@ -101,6 +102,9 @@ export default function ContactsPage() {
 
   const customers = filteredContacts.filter(c => c.type === "customer");
   const vendors = filteredContacts.filter(c => c.type === "Dapur");
+
+  const revenueAccountOptions = accounts.filter(a => a.account_type === "Revenue").map(acc => ({ value: acc.account_code, label: `${acc.account_code} - ${acc.account_name}` }));
+  const assetAccountOptions = accounts.filter(a => a.account_type === "Asset").map(acc => ({ value: acc.account_code, label: `${acc.account_code} - ${acc.account_name}` }));
 
   return (
     <div className="min-h-screen p-4 md:p-8 font-sans text-slate-900">
@@ -226,16 +230,7 @@ export default function ContactsPage() {
                   )}
                 </div>
 
-                {(c.sales_account_code || c.receivable_account_code) && (
-                  <div className="border-t border-slate-100 pt-2.5 flex gap-2 flex-wrap">
-                    {c.sales_account_code && (
-                      <span className="badge badge-emerald">Rev: {c.sales_account_code}</span>
-                    )}
-                    {c.receivable_account_code && (
-                      <span className="badge badge-blue">AR: {c.receivable_account_code}</span>
-                    )}
-                  </div>
-                )}
+
               </div>
             ))}
           </div>
@@ -273,14 +268,15 @@ export default function ContactsPage() {
                 </div>
                 <div>
                   <label className="block text-xs font-black text-slate-600 mb-1.5 uppercase tracking-wide">Tipe</label>
-                  <select
-                    className="w-full border border-slate-200 rounded-xl p-2.5 text-slate-800 bg-slate-50 text-sm"
-                    value={formData.type}
-                    onChange={(e) => setFormData({ ...formData, type: e.target.value as any })}
-                  >
-                    <option value="customer">Pelanggan</option>
-                    <option value="vendor">Vendor</option>
-                  </select>
+                  <SearchableSelect
+                    value={formData.type || "customer"}
+                    onChange={(val) => setFormData({ ...formData, type: String(val) as any })}
+                    options={[
+                      { value: "customer", label: "Pelanggan" },
+                      { value: "vendor", label: "Vendor" }
+                    ]}
+                    placeholder="-- Pilih Tipe --"
+                  />
                 </div>
               </div>
 
@@ -306,40 +302,6 @@ export default function ContactsPage() {
                 value={formData.address || ""}
                 onChange={(e) => setFormData({ ...formData, address: e.target.value })}
               />
-
-              <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200 space-y-3">
-                <h3 className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Mapping Akuntansi (Opsional)</h3>
-                <div>
-                  <label className="block text-xs font-bold text-slate-600 mb-1">Akun Pendapatan (Kredit)</label>
-                  <select
-                    className="w-full border border-slate-200 rounded-xl p-2 text-sm text-slate-800 bg-white"
-                    value={formData.sales_account_code || ""}
-                    onChange={(e) => setFormData({ ...formData, sales_account_code: e.target.value })}
-                  >
-                    <option value="">-- Default (Pendapatan Penjualan) --</option>
-                    {accounts.filter(a => a.account_type === "Revenue").map(acc => (
-                      <option key={acc.account_code} value={acc.account_code}>
-                        {acc.account_code} - {acc.account_name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-slate-600 mb-1">Akun Piutang (Debit)</label>
-                  <select
-                    className="w-full border border-slate-200 rounded-xl p-2 text-sm text-slate-800 bg-white"
-                    value={formData.receivable_account_code || ""}
-                    onChange={(e) => setFormData({ ...formData, receivable_account_code: e.target.value })}
-                  >
-                    <option value="">-- Default (Piutang Umum) --</option>
-                    {accounts.filter(a => a.account_type === "Asset").map(acc => (
-                      <option key={acc.account_code} value={acc.account_code}>
-                        {acc.account_code} - {acc.account_name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
 
               <button
                 type="submit" disabled={isSaving}

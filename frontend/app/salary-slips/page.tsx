@@ -5,6 +5,7 @@ import { Printer, Save, Banknote, Calendar } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "@/lib/axios";
 import CurrencyInput from "@/components/CurrencyInput";
+import SearchableSelect from "@/components/SearchableSelect";
 
 // --- HELPER FORMAT TEXT & ANGKA ---
 const formatMoney = (val: number) => {
@@ -200,11 +201,6 @@ const SlipPaper = ({ data, isBottom, transactionDate }: any) => (
 // MAIN COMPONENT PAGE
 // ==========================================
 export default function SalarySlipsPage() {
-  const [cashAccounts, setCashAccounts] = useState<Account[]>([]);
-  const [expenseAccounts, setExpenseAccounts] = useState<Account[]>([]);
-  const [cashAccount, setCashAccount] = useState("");
-  const [expenseAccount, setExpenseAccount] = useState("6-1500");
-
   const [transactionDate, setTransactionDate] = useState(() => {
     return toLocalISOString(new Date());
   });
@@ -221,87 +217,23 @@ export default function SalarySlipsPage() {
     nominal: 0,
   });
 
-  useEffect(() => {
-    fetchAccounts();
-  }, []);
 
-  const fetchAccounts = async () => {
-    try {
-      const res = await api.get("/chart-of-accounts");
-      const all: Account[] = res.data;
-      const cash = all.filter((a) => a.account_code.startsWith("1"));
-      const expenses = all.filter(
-        (a) => a.account_code.startsWith("5") || a.account_code.startsWith("6"),
-      );
-
-      setCashAccounts(cash);
-      setExpenseAccounts(expenses);
-
-      if (cash.length > 0) setCashAccount(cash[0].account_code);
-
-      const defaultBeban = expenses.find((a) => a.account_code === "6-1500");
-      if (defaultBeban) {
-        setExpenseAccount("6-1500");
-      } else if (expenses.length > 0) {
-        setExpenseAccount(expenses[0].account_code);
-      }
-    } catch (error) {}
-  };
 
   const handleSaveAndPrint = async () => {
     if (slip1.nominal === 0 && slip2.nominal === 0) {
       return toast.error("Harap isi nominal gaji minimal untuk 1 slip.");
     }
 
-    if (!cashAccount || !expenseAccount) {
-      return toast.error(
-        "Silakan pilih Sumber Dana dan Akun Beban Gaji terlebih dahulu!",
-      );
-    }
-
     if (!transactionDate) {
       return toast.error("Tentukan tanggal pembayaran gaji terlebih dahulu.");
     }
 
-    const toastId = toast.loading("Mencatat Beban Gaji ke Jurnal...");
-    try {
-      for (const slip of [slip1, slip2]) {
-        if (slip.nominal > 0) {
-          const descName = slip.nama ? ` ${slip.nama}` : "";
-          const desc = `Gaji${descName}`;
-
-          const payload = {
-            transaction_date: transactionDate,
-            description: desc,
-            lines: [
-              {
-                account_code: expenseAccount,
-                debit: slip.nominal,
-                credit: 0,
-              },
-              {
-                account_code: cashAccount,
-                debit: 0,
-                credit: slip.nominal,
-              },
-            ],
-          };
-
-          await api.post("/manual-journals", payload);
-        }
-      }
-
-      toast.success("Berhasil disimpan ke Laporan Keuangan secara terpisah!", {
-        id: toastId,
-      });
-
-      setTimeout(() => {
-        window.print();
-      }, 1000);
-    } catch (error) {
-      return toast.error("Gagal menyimpan ke jurnal.", { id: toastId });
-    }
+    setTimeout(() => {
+      window.print();
+    }, 500);
   };
+
+
 
   return (
     <div className="min-h-screen bg-transparent p-4 md:p-8">
@@ -313,7 +245,7 @@ export default function SalarySlipsPage() {
             Slip Gaji
           </h1>
 
-          <div className="glass-panel border border-slate-200 p-6 rounded-3xl shadow-sm grid grid-cols-1 md:grid-cols-3 gap-5">
+          <div className="glass-panel border border-slate-200 p-6 rounded-3xl shadow-sm max-w-sm">
             <div>
               <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block mb-1.5 flex items-center gap-1.5">
                 <Calendar size={14} className="text-indigo-500" /> Tanggal
@@ -326,51 +258,13 @@ export default function SalarySlipsPage() {
                 className="w-full px-3 py-2 border border-slate-200 rounded-lg font-bold text-sm outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-50 transition"
               />
             </div>
-            <div>
-              <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block mb-1.5">
-                Ambil Uang Dari (Kas)
-              </label>
-              <select
-                value={cashAccount}
-                onChange={(e) => setCashAccount(e.target.value)}
-                className="w-full px-3 py-2 border border-slate-200 rounded-lg font-bold text-sm outline-none focus:border-indigo-400 transition"
-              >
-                <option value="" disabled>
-                  -- Pilih Kas --
-                </option>
-                {cashAccounts.map((a) => (
-                  <option key={a.account_code} value={a.account_code}>
-                    {a.account_name}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block mb-1.5">
-                Masuk Sebagai (Beban)
-              </label>
-              <select
-                value={expenseAccount}
-                onChange={(e) => setExpenseAccount(e.target.value)}
-                className="w-full px-3 py-2 border border-slate-200 rounded-lg font-bold text-sm outline-none focus:border-indigo-400 transition"
-              >
-                <option value="" disabled>
-                  -- Pilih Akun Biaya --
-                </option>
-                {expenseAccounts.map((a) => (
-                  <option key={a.account_code} value={a.account_code}>
-                    {a.account_name}
-                  </option>
-                ))}
-              </select>
-            </div>
           </div>
 
           <button
             onClick={handleSaveAndPrint}
             className="mt-4 bg-slate-900 hover:bg-slate-800 text-white w-full px-6 py-4 rounded-xl font-black text-sm uppercase tracking-widest flex justify-center items-center gap-2 shadow-lg shadow-slate-200 transition-all active:scale-[0.98]"
           >
-            <Printer size={18} /> Simpan ke Laporan & Cetak Slip (PDF)
+            <Printer size={18} /> Cetak Slip (PDF)
           </button>
         </div>
 

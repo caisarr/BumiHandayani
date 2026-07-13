@@ -11,9 +11,9 @@ key = os.environ.get("SUPABASE_KEY")
 
 # 3. Cek apakah kunci ditemukan
 if not url or not key:
-    raise ValueError("❌ Error: File .env belum dibuat atau isinya kosong!")
+    raise ValueError("[ERROR] File .env belum dibuat atau isinya kosong!")
 
 # 4. Buat koneksi ke Supabase
 supabase: Client = create_client(url, key)
 
-print("✅ Koneksi Supabase Berhasil Diinisialisasi!")
+print("[OK] Koneksi Supabase Berhasil Diinisialisasi!")

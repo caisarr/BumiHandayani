@@ -285,6 +285,8 @@ export default function EditInvoicePage() {
     label: c.name,
   }));
 
+  const issuerOptions = issuers.map(i => ({ value: i.id, label: i.name }));
+
   if (loading)
     return (
       <div className="flex h-screen items-center justify-center bg-slate-50 text-slate-400 gap-2">
@@ -406,25 +408,16 @@ export default function EditInvoicePage() {
                 </label>
 
                 <div className="relative mb-2">
-                  <select
-                    className="w-full appearance-none bg-transparent text-lg font-bold text-slate-800 border-b border-dashed border-slate-300 pb-1 hover:border-amber-500 focus:border-amber-500 outline-none cursor-pointer transition-colors"
-                    value={
-                      issuers.find((i) => i.name === selectedIssuer?.name)
-                        ?.id || ""
-                    }
-                    onChange={(e) => {
-                      const iss = issuers.find(
-                        (i) => String(i.id) === String(e.target.value),
-                      );
+                  <SearchableSelect
+                    value={issuers.find((i) => i.name === selectedIssuer?.name)?.id || ""}
+                    onChange={(val) => {
+                      const iss = issuers.find((i) => String(i.id) === String(val));
                       if (iss) setSelectedIssuer(iss);
                     }}
-                  >
-                    {issuers.map((i) => (
-                      <option key={i.id} value={i.id}>
-                        {i.name}
-                      </option>
-                    ))}
-                  </select>
+                    options={issuerOptions}
+                    placeholder="-- Pilih Penerbit --"
+                    className="w-full bg-white shadow-sm"
+                  />
                 </div>
               </div>
 

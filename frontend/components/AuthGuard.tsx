@@ -4,44 +4,53 @@ import { useRouter, usePathname } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { Loader2 } from "lucide-react";
 
+const PUBLIC_PATHS = ["/login", "/role-select"];
+
 export default function AuthGuard({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
-  const [loading, setLoading] = useState(true);
-  const [authorized, setAuthorized] = useState(false);
+  const [status, setStatus] = useState<"loading" | "ok" | "redirect">("loading");
 
   useEffect(() => {
-    const checkUser = async () => {
-      const {
-        data: { session },
-      } = await supabase.auth.getSession();
-      const isLoginPage = pathname === "/login";
+    const check = async () => {
+      const { data: { session } } = await supabase.auth.getSession();
+      const isPublic = PUBLIC_PATHS.includes(pathname);
 
       if (!session) {
-        // BELUM LOGIN
-        if (!isLoginPage) {
-          // Jika mencoba buka halaman lain, tendang ke Login
+        // Belum login sama sekali
+        if (!isPublic) {
           router.replace("/login");
+          setStatus("redirect");
         } else {
-          // Jika memang buka Login, izinkan
-          setAuthorized(true);
+          setStatus("ok");
         }
-      } else {
-        // SUDAH LOGIN
-        if (isLoginPage) {
-          // Jika iseng buka Login lagi, kembalikan ke Dashboard
-          router.replace("/");
-        } else {
-          setAuthorized(true);
+        return;
+      }
+
+      // Sudah login
+      if (pathname === "/login") {
+        router.replace("/role-select");
+        setStatus("redirect");
+        return;
+      }
+
+      // Cek apakah sudah pilih role (kecuali di halaman role-select)
+      if (pathname !== "/role-select") {
+        const selectedRole = sessionStorage.getItem("koperasi_selected_role");
+        if (!selectedRole) {
+          router.replace("/role-select");
+          setStatus("redirect");
+          return;
         }
       }
-      setLoading(false);
+
+      setStatus("ok");
     };
 
-    checkUser();
+    check();
   }, [pathname, router]);
 
-  if (loading) {
+  if (status === "loading") {
     return (
       <div className="flex h-screen w-full items-center justify-center bg-slate-50">
         <Loader2 className="h-8 w-8 animate-spin text-blue-600" />
@@ -49,8 +58,7 @@ export default function AuthGuard({ children }: { children: React.ReactNode }) {
     );
   }
 
-  // Sembunyikan konten jika belum authorized (sedang redirect)
-  if (!authorized) return null;
+  if (status === "redirect") return null;
 
   return <>{children}</>;
 }

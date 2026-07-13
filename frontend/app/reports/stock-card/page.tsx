@@ -2,6 +2,7 @@
 import { useState, useEffect } from "react";
 import { api } from "@/lib/axios";
 import { Search, Printer } from "lucide-react";
+import SearchableSelect from "@/components/SearchableSelect";
 
 export default function StockCardPage() {
   const [products, setProducts] = useState<any[]>([]);
@@ -62,17 +63,12 @@ export default function StockCardPage() {
             <label className="block text-xs font-bold text-slate-500 uppercase mb-1">
               Pilih Produk
             </label>
-            <select
-              className="w-full border rounded-lg p-2.5 outline-none focus:ring-2 focus:ring-blue-500 bg-white"
+            <SearchableSelect
               value={selectedProduct || ""}
-              onChange={(e) => setSelectedProduct(Number(e.target.value))}
-            >
-              {products.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name} ({p.unit})
-                </option>
-              ))}
-            </select>
+              onChange={(val) => setSelectedProduct(Number(val))}
+              options={products.map(p => ({ value: p.id, label: `${p.name} (${p.unit})` }))}
+              placeholder="-- Pilih Produk --"
+            />
           </div>
 
           <div>
