@@ -134,6 +134,8 @@ class ContactModel(BaseModel):
     phone: Optional[str] = None
     email: Optional[str] = None
     address: Optional[str] = None
+    pic_name: Optional[str] = None
+    pic_phone: Optional[str] = None
     sales_account_code: Optional[str] = None      
     receivable_account_code: Optional[str] = None 
 

@@ -39,6 +39,7 @@ const menuItems: { category: string; items: MenuItem[] }[] = [
     items: [
       { name: "Dashboard", href: "/", icon: LayoutDashboard },
       { name: "Input Transaksi", href: "/pos", icon: Store },
+      { name: "Data Penjualan", href: "/transactions", icon: ShoppingCart },
     ],
   },
   {

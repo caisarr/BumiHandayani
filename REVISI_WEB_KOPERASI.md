@@ -39,7 +39,7 @@
 | No | Modul | Revisi | Keterangan |
 | --- | --- | --- | --- |
 | 1 | Dashboard | - | |
-| 2 | Penjualan | isinya Riwayat Transaksi agar lebih mudah dan cepat diakses | Tambahan |
+| 2 | Penjualan | isinya Riwayat Transaksi agar lebih mudah dan cepat diakses | SELESAI |
 | 3 | Riwayat Transaksi | Tambah fitur download massal, karena sekarang setiap invoice lunas para dapur minta didownloadkan dan website hanya bisa download satu-satu | SELESAI |
 | 4 | Input Transaksi | - | |
 | 5 | Master Supplier | Data supplier, kontak, dll | BELUM DITAMBAHKAN |

@@ -14,6 +14,8 @@ interface Contact {
   phone: string;
   email: string;
   address: string;
+  pic_name?: string;
+  pic_phone?: string;
   sales_account_code?: string;
   receivable_account_code?: string;
 }
@@ -34,7 +36,7 @@ export default function ContactsPage() {
   const [searchTerm, setSearchTerm] = useState("");
 
   const [formData, setFormData] = useState<Partial<Contact>>({
-    type: "customer", name: "", phone: "", email: "", address: "",
+    type: "customer", name: "", phone: "", email: "", address: "", pic_name: "", pic_phone: "",
     sales_account_code: "", receivable_account_code: "",
   });
 
@@ -92,7 +94,7 @@ export default function ContactsPage() {
   };
 
   const openNewModal = () => {
-    setFormData({ type: "customer", name: "", phone: "", email: "", address: "", sales_account_code: "", receivable_account_code: "" });
+    setFormData({ type: "customer", name: "", phone: "", email: "", address: "", pic_name: "", pic_phone: "", sales_account_code: "", receivable_account_code: "" });
     setShowModal(true);
   };
 
@@ -100,8 +102,12 @@ export default function ContactsPage() {
     c.name.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
-  const customers = filteredContacts.filter(c => c.type === "customer");
-  const vendors = filteredContacts.filter(c => c.type === "Dapur");
+  // Semua dapur dianggap sebagai customer
+  const dapurList = filteredContacts.filter(c => 
+    c.type?.toLowerCase() === "customer" || 
+    c.type?.toLowerCase() === "costumer" || 
+    c.type?.toLowerCase() === "dapur"
+  );
 
   const revenueAccountOptions = accounts.filter(a => a.account_type === "Revenue").map(acc => ({ value: acc.account_code, label: `${acc.account_code} - ${acc.account_name}` }));
   const assetAccountOptions = accounts.filter(a => a.account_type === "Asset").map(acc => ({ value: acc.account_code, label: `${acc.account_code} - ${acc.account_name}` }));
@@ -117,10 +123,10 @@ export default function ContactsPage() {
               <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-blue-500/30">
                 <Users size={20} className="text-white" />
               </div>
-              <h1 className="text-2xl font-black text-slate-900">Data Kontak</h1>
+              <h1 className="text-2xl font-black text-slate-900">Master Dapur</h1>
             </div>
             <p className="text-slate-400 text-sm ml-13">
-              {contacts.length} kontak — {customers.length} pelanggan, {vendors.length} vendor
+              Total {dapurList.length} Dapur terdaftar
             </p>
           </div>
           <button
@@ -144,8 +150,7 @@ export default function ContactsPage() {
             />
           </div>
           <div className="flex items-center gap-2 text-sm text-slate-500 font-medium px-3 shrink-0">
-            <span className="w-2 h-2 rounded-full bg-emerald-400 inline-block" /> {customers.length} 
-            <span className="w-2 h-2 rounded-full bg-orange-400 inline-block ml-2" /> {vendors.length}
+            <span className="w-2 h-2 rounded-full bg-blue-500 inline-block" /> {dapurList.length} Dapur
           </div>
         </div>
 
@@ -164,31 +169,27 @@ export default function ContactsPage() {
               </div>
             ))}
           </div>
-        ) : filteredContacts.length === 0 ? (
+        ) : dapurList.length === 0 ? (
           <div className="text-center py-24 glass-panel rounded-3xl">
             <Users className="mx-auto mb-4 opacity-10 text-slate-400" size={56} />
-            <p className="font-semibold text-slate-400">Belum ada data kontak.</p>
+            <p className="font-semibold text-slate-400">Belum ada data Dapur.</p>
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {filteredContacts.map((c) => (
+            {dapurList.map((c) => (
               <div
                 key={c.id}
                 className="glass-panel rounded-2xl p-5 flex flex-col gap-3 group hover:shadow-md transition-all hover:-translate-y-0.5"
               >
                 <div className="flex items-start justify-between">
                   <div className="flex items-center gap-3">
-                    <div className={`w-10 h-10 rounded-xl flex items-center justify-center font-black text-sm shadow-sm ${
-                      c.type === "customer"
-                        ? "bg-gradient-to-br from-blue-400 to-indigo-500 text-white"
-                        : "bg-gradient-to-br from-orange-400 to-amber-500 text-white"
-                    }`}>
+                    <div className={`w-10 h-10 rounded-xl flex items-center justify-center font-black text-sm shadow-sm bg-gradient-to-br from-blue-400 to-indigo-500 text-white`}>
                       {c.name.slice(0, 2).toUpperCase()}
                     </div>
                     <div>
                       <p className="font-bold text-slate-900 text-sm leading-tight">{c.name}</p>
-                      <span className={`badge text-[10px] mt-0.5 ${c.type === "customer" ? "badge-blue" : "badge-amber"}`}>
-                        {c.type === "customer" ? "Pelanggan" : "Vendor"}
+                      <span className="badge text-[10px] mt-0.5 badge-blue">
+                        Dapur
                       </span>
                     </div>
                   </div>
@@ -228,6 +229,12 @@ export default function ContactsPage() {
                       <span className="line-clamp-2">{c.address}</span>
                     </div>
                   )}
+                  {c.pic_name && (
+                    <div className="flex items-center gap-2 mt-2 pt-2 border-t border-slate-100">
+                      <Users size={12} className="text-indigo-400 shrink-0" />
+                      <span className="font-semibold text-indigo-700">PIC: {c.pic_name} {c.pic_phone ? `(${c.pic_phone})` : ""}</span>
+                    </div>
+                  )}
                 </div>
 
 
@@ -243,7 +250,7 @@ export default function ContactsPage() {
           <div className="glass rounded-3xl w-full max-w-lg p-6 shadow-2xl overflow-y-auto max-h-[90vh] border border-white/60">
             <div className="flex justify-between items-center mb-6">
               <h2 className="text-xl font-black text-slate-900">
-                {formData.id ? "Edit Kontak" : "Kontak Baru"}
+                {formData.id ? "Edit Dapur" : "Dapur Baru"}
               </h2>
               <button
                 onClick={() => setShowModal(false)}
@@ -256,42 +263,42 @@ export default function ContactsPage() {
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-black text-slate-600 mb-1.5 uppercase tracking-wide">
-                    Nama <span className="text-rose-500">*</span>
+                    Nama Dapur <span className="text-rose-500">*</span>
                   </label>
                   <input
                     type="text" required
                     className="w-full border border-slate-200 rounded-xl p-2.5 text-slate-800 focus:ring-2 focus:ring-indigo-300/50 bg-slate-50 text-sm transition"
-                    placeholder="Toko Berkah"
+                    placeholder="Dapur MBG 01"
                     value={formData.name}
                     onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-black text-slate-600 mb-1.5 uppercase tracking-wide">Tipe</label>
-                  <SearchableSelect
-                    value={formData.type || "customer"}
-                    onChange={(val) => setFormData({ ...formData, type: String(val) as any })}
-                    options={[
-                      { value: "customer", label: "Pelanggan" },
-                      { value: "vendor", label: "Vendor" }
-                    ]}
-                    placeholder="-- Pilih Tipe --"
+                  <label className="block text-xs font-black text-slate-600 mb-1.5 uppercase tracking-wide">
+                    Nama PIC
+                  </label>
+                  <input
+                    type="text"
+                    className="w-full border border-slate-200 rounded-xl p-2.5 text-slate-800 bg-slate-50 text-sm"
+                    placeholder="Budi Santoso"
+                    value={formData.pic_name || ""}
+                    onChange={(e) => setFormData({ ...formData, pic_name: e.target.value })}
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <input
-                  type="text" placeholder="No. Telepon"
+                  type="text" placeholder="No. Telepon Dapur"
                   className="w-full border border-slate-200 rounded-xl p-2.5 text-slate-800 bg-slate-50 text-sm"
                   value={formData.phone || ""}
                   onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
                 />
                 <input
-                  type="email" placeholder="Email"
+                  type="text" placeholder="No. Telepon PIC"
                   className="w-full border border-slate-200 rounded-xl p-2.5 text-slate-800 bg-slate-50 text-sm"
-                  value={formData.email || ""}
-                  onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                  value={formData.pic_phone || ""}
+                  onChange={(e) => setFormData({ ...formData, pic_phone: e.target.value })}
                 />
               </div>
 
