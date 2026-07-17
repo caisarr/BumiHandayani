@@ -9,7 +9,7 @@ import { toast } from "sonner"; // DITAMBAHKAN
 
 // --- KONSTANTA & TYPE DEFINITIONS ---
 
-const CATEGORIES = [
+export const CATEGORIES = [
   "KARBOHIDRAT",
   "BUMBU",
   "SAYUR",
@@ -238,7 +238,7 @@ export default function InvoiceViewPage({
 
 // --- SUB-KOMPONEN UI (Agar kode utama lebih bersih) ---
 
-function InvoiceHeaderSection({ header }: { header: InvoiceHeader }) {
+export function InvoiceHeaderSection({ header }: { header: InvoiceHeader }) {
   return (
     <div className="flex justify-between items-start border-b-2 border-slate-800 pb-6 mb-6">
       <div className="w-[55%]">
@@ -281,7 +281,7 @@ function InvoiceHeaderSection({ header }: { header: InvoiceHeader }) {
   );
 }
 
-function InfoRow({ label, value }: { label: string; value: string }) {
+export function InfoRow({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex justify-end items-center gap-3">
       <span className="text-xs font-bold text-slate-500 uppercase">
@@ -294,7 +294,7 @@ function InfoRow({ label, value }: { label: string; value: string }) {
   );
 }
 
-function InvoiceRecipientSection({
+export function InvoiceRecipientSection({
   contacts,
 }: {
   contacts: InvoiceHeader["contacts"];
@@ -316,7 +316,7 @@ function InvoiceRecipientSection({
   );
 }
 
-function InvoiceItemsTable({
+export function InvoiceItemsTable({
   groupedItems,
 }: {
   groupedItems: Record<string, InvoiceItem[]>;
@@ -393,7 +393,7 @@ function InvoiceItemsTable({
   );
 }
 
-function InvoiceTotalSection({ total }: { total: number }) {
+export function InvoiceTotalSection({ total }: { total: number }) {
   return (
     <div className="flex flex-col md:flex-row justify-end items-start break-inside-avoid">
       <div className="w-full md:w-1/2 lg:w-1/3 border-t-2 border-slate-800 pt-4">
@@ -410,7 +410,7 @@ function InvoiceTotalSection({ total }: { total: number }) {
   );
 }
 
-function InvoiceFooterSection() {
+export function InvoiceFooterSection() {
   return (
     <div className="mt-16 flex justify-between items-end break-inside-avoid">
       <div className="w-[40%]">

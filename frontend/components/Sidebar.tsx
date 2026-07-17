@@ -26,6 +26,7 @@ import {
   Sparkles,
   PackageX,
   ShieldAlert,
+  Download,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useRole } from "@/lib/useRole";
@@ -44,6 +45,7 @@ const menuItems: { category: string; items: MenuItem[] }[] = [
     category: "Operasional",
     items: [
       { name: "Riwayat Transaksi", href: "/transactions", icon: ShoppingCart },
+      { name: "Download Invoice", href: "/invoices/download", icon: Download },
       { name: "Rekap Per Dapur", href: "/invoices/grouped", icon: LayoutList },
       { name: "Catatan Utang", href: "/debts", icon: CreditCard },
       { name: "Cetak Kuitansi", href: "/receipts", icon: FileCheck },

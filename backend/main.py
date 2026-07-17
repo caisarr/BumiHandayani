@@ -527,7 +527,7 @@ def create_invoice(invoice: InvoiceCreateSchema):
 @app.get("/invoices/{id}/detail")
 def get_invoice_detail(id: int):
     try:
-        header = supabase.table("invoices").select("*, contacts(name, address, phone)").eq("id", id).single().execute()
+        header = supabase.table("invoices").select("*, contacts(name)").eq("id", id).single().execute()
         items = supabase.table("invoice_items").select("*, products(name, unit, category)").eq("invoice_id", id).execute()
         return {"header": header.data, "items": items.data}
     except Exception as e: 
@@ -636,6 +636,161 @@ def pay_invoice(invoice_id: int, payload: PaymentSchema):
         supabase.table("invoices").update({"status": "Paid"}).eq("id", invoice_id).execute()
         return {"status": "paid"}
     except Exception as e: raise HTTPException(500, str(e))
+
+
+# ---------- PDF Generation ----------
+def _generate_invoice_pdf(inv_id: int) -> bytes:
+    """Generate a single invoice PDF and return bytes."""
+    from io import BytesIO
+    from reportlab.lib.pagesizes import A4
+    from reportlab.lib.units import mm
+    from reportlab.pdfgen import canvas as pdf_canvas
+    from reportlab.lib import colors
+
+    header = supabase.table("invoices").select("*, contacts(name)").eq("id", inv_id).single().execute()
+    if not header.data:
+        raise HTTPException(404, f"Invoice #{inv_id} tidak ditemukan")
+    inv = header.data
+    items = supabase.table("invoice_items").select("*, products(name, unit, category)").eq("invoice_id", inv_id).execute().data or []
+
+    buf = BytesIO()
+    c = pdf_canvas.Canvas(buf, pagesize=A4)
+    w, h = A4
+
+    # --- Header ---
+    c.setFont("Helvetica-Bold", 18)
+    c.drawString(25*mm, h - 25*mm, "INVOICE")
+    c.setFont("Helvetica", 9)
+    c.drawString(25*mm, h - 32*mm, "Koperasi Trisakti Bhakti Nusantara")
+
+    c.setFont("Helvetica-Bold", 10)
+    c.drawRightString(w - 25*mm, h - 25*mm, inv.get("invoice_number", "-"))
+    c.setFont("Helvetica", 9)
+    c.drawRightString(w - 25*mm, h - 32*mm, f"Tanggal: {inv.get('transaction_date', '-')}")
+    due = inv.get("due_date", "-")
+    c.drawRightString(w - 25*mm, h - 37*mm, f"Jatuh Tempo: {due if due else '-'}")
+    status = inv.get("status", "Unpaid")
+    c.drawRightString(w - 25*mm, h - 42*mm, f"Status: {status}")
+
+    # --- Bill To ---
+    contact = inv.get("contacts") or {}
+    y = h - 55*mm
+    c.setFont("Helvetica-Bold", 9)
+    c.drawString(25*mm, y, "Kepada:")
+    c.setFont("Helvetica", 9)
+    c.drawString(25*mm, y - 5*mm, contact.get("name") or "-")
+
+    # --- Table Header ---
+    y = h - 80*mm
+    c.setFillColor(colors.HexColor("#1e293b"))
+    c.rect(25*mm, y - 1*mm, w - 50*mm, 7*mm, fill=1, stroke=0)
+    c.setFillColor(colors.white)
+    c.setFont("Helvetica-Bold", 8)
+    c.drawString(27*mm, y + 1*mm, "No")
+    c.drawString(37*mm, y + 1*mm, "Nama Barang")
+    c.drawRightString(115*mm, y + 1*mm, "Qty")
+    c.drawRightString(135*mm, y + 1*mm, "Satuan")
+    c.drawRightString(160*mm, y + 1*mm, "Harga")
+    c.drawRightString(w - 27*mm, y + 1*mm, "Subtotal")
+
+    # --- Table Rows ---
+    c.setFillColor(colors.black)
+    c.setFont("Helvetica", 8)
+    row_y = y - 7*mm
+    for idx, item in enumerate(items, 1):
+        if row_y < 30*mm:
+            c.showPage()
+            row_y = h - 25*mm
+            c.setFont("Helvetica", 8)
+
+        prod = item.get("products") or {}
+        name = item.get("product_name_snapshot") or prod.get("name") or f"Item #{item.get('product_id','?')}"
+        qty = float(item.get("quantity") or 0)
+        price = float(item.get("unit_price") or 0)
+        sub = float(item.get("subtotal") or qty * price)
+        unit = prod.get("unit") or "pcs"
+
+        if idx % 2 == 0:
+            c.setFillColor(colors.HexColor("#f8fafc"))
+            c.rect(25*mm, row_y - 1*mm, w - 50*mm, 6*mm, fill=1, stroke=0)
+            c.setFillColor(colors.black)
+
+        c.drawString(27*mm, row_y + 1*mm, str(idx))
+        c.drawString(37*mm, row_y + 1*mm, name[:40])
+        c.drawRightString(115*mm, row_y + 1*mm, f"{qty:,.0f}")
+        c.drawRightString(135*mm, row_y + 1*mm, unit)
+        c.drawRightString(160*mm, row_y + 1*mm, f"Rp {price:,.0f}")
+        c.drawRightString(w - 27*mm, row_y + 1*mm, f"Rp {sub:,.0f}")
+        row_y -= 6*mm
+
+    # --- Total ---
+    row_y -= 4*mm
+    c.setStrokeColor(colors.HexColor("#e2e8f0"))
+    c.line(100*mm, row_y + 5*mm, w - 25*mm, row_y + 5*mm)
+    c.setFont("Helvetica-Bold", 10)
+    c.drawRightString(160*mm, row_y, "TOTAL")
+    total = float(inv.get("total_amount") or 0)
+    c.drawRightString(w - 27*mm, row_y, f"Rp {total:,.0f}")
+
+    # --- Footer ---
+    c.setFont("Helvetica", 7)
+    c.setFillColor(colors.HexColor("#94a3b8"))
+    c.drawString(25*mm, 15*mm, f"Dicetak oleh Sistem Koperasi · {inv.get('invoice_number', '')}")
+
+    c.save()
+    return buf.getvalue()
+
+@app.get("/invoices/{inv_id}/pdf")
+def download_invoice_pdf(inv_id: int):
+    try:
+        pdf_bytes = _generate_invoice_pdf(inv_id)
+        inv = supabase.table("invoices").select("invoice_number").eq("id", inv_id).single().execute().data
+        filename = f"{inv.get('invoice_number', f'INV-{inv_id}')}.pdf"
+        return Response(
+            content=pdf_bytes,
+            media_type="application/pdf",
+            headers={"Content-Disposition": f'attachment; filename="{filename}"'}
+        )
+    except HTTPException: raise
+    except Exception as e:
+        raise HTTPException(500, str(e))
+
+class BulkPdfRequest(BaseModel):
+    invoice_ids: List[int]
+
+@app.post("/invoices/bulk-pdf")
+def download_bulk_invoices_pdf(payload: BulkPdfRequest):
+    import zipfile
+    from io import BytesIO
+    try:
+        if not payload.invoice_ids:
+            raise HTTPException(400, "Tidak ada invoice yang dipilih")
+        if len(payload.invoice_ids) > 200:
+            raise HTTPException(400, "Maksimal 200 invoice per download")
+
+        import zipfile
+        from io import BytesIO
+
+        zip_buf = BytesIO()
+        with zipfile.ZipFile(zip_buf, "w", zipfile.ZIP_DEFLATED) as zf:
+            for inv_id in payload.invoice_ids:
+                try:
+                    pdf_bytes = _generate_invoice_pdf(inv_id)
+                    inv = supabase.table("invoices").select("invoice_number").eq("id", inv_id).single().execute().data
+                    filename = f"{inv.get('invoice_number', f'INV-{inv_id}')}.pdf"
+                    zf.writestr(filename, pdf_bytes)
+                except Exception as e:
+                    logger.warning(f"Skip invoice {inv_id}: {e}")
+
+        return Response(
+            content=zip_buf.getvalue(),
+            media_type="application/zip",
+            headers={"Content-Disposition": 'attachment; filename="invoices.zip"'}
+        )
+    except HTTPException: raise
+    except Exception as e:
+        raise HTTPException(500, str(e))
+
 
 @app.get("/chart-of-accounts")
 def get_chart_of_accounts():

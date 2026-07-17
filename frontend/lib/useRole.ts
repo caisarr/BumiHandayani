@@ -158,6 +158,7 @@ export const ROLE_ACCESS: Record<string, RoleName[]> = {
   "/retur/ajukan":           ["superadmin", "pic_dapur", "admin_pusat"],
   "/retur/persetujuan":      ["superadmin", "admin_pengadaan", "manager"],
   "/transactions":           ["superadmin", "bendahara", "manager"],
+  "/invoices/download":      ["superadmin", "bendahara", "manager"],
   "/debts":                  ["superadmin", "bendahara", "manager"],
   "/purchases":              ["superadmin", "admin_pengadaan", "bendahara"],
   "/purchases/history":      ["superadmin", "admin_pengadaan", "bendahara", "manager"],

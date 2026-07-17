@@ -11,64 +11,64 @@
   --sidebar-width: 240px;
 
   /* Color System */
-  --background: oklch(0.98 0.005 250);
-  --foreground: oklch(0.13 0.02 250);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.13 0.02 250);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.13 0.02 250);
+  --background: #f8fafc;
+  --foreground: #0f172a;
+  --card: #ffffff;
+  --card-foreground: #0f172a;
+  --popover: #ffffff;
+  --popover-foreground: #0f172a;
 
   /* Primary - Indigo/Blue */
-  --primary: oklch(0.46 0.22 264);
-  --primary-foreground: oklch(1 0 0);
+  --primary: #4f46e5;
+  --primary-foreground: #ffffff;
 
   /* Secondary */
-  --secondary: oklch(0.96 0.008 250);
-  --secondary-foreground: oklch(0.25 0.02 250);
+  --secondary: #f1f5f9;
+  --secondary-foreground: #334155;
 
   /* Muted */
-  --muted: oklch(0.96 0.005 250);
-  --muted-foreground: oklch(0.52 0.02 250);
+  --muted: #f1f5f9;
+  --muted-foreground: #64748b;
 
   /* Accent */
-  --accent: oklch(0.93 0.04 264);
-  --accent-foreground: oklch(0.35 0.15 264);
+  --accent: #e0e7ff;
+  --accent-foreground: #3730a3;
 
   /* Destructive */
-  --destructive: oklch(0.58 0.22 27);
-  --destructive-foreground: oklch(1 0 0);
+  --destructive: #ef4444;
+  --destructive-foreground: #ffffff;
 
   /* Borders & Ring */
-  --border: oklch(0.91 0.008 250);
-  --input: oklch(0.91 0.008 250);
-  --ring: oklch(0.60 0.20 264);
+  --border: #e2e8f0;
+  --input: #e2e8f0;
+  --ring: #6366f1;
 
   /* Radius */
   --radius: 0.75rem;
 
   /* Charts */
-  --chart-1: oklch(0.62 0.22 264);
-  --chart-2: oklch(0.62 0.18 160);
-  --chart-3: oklch(0.65 0.18 30);
-  --chart-4: oklch(0.62 0.20 300);
-  --chart-5: oklch(0.60 0.22 20);
+  --chart-1: #6366f1;
+  --chart-2: #10b981;
+  --chart-3: #f59e0b;
+  --chart-4: #8b5cf6;
+  --chart-5: #ec4899;
 
   /* Sidebar */
-  --sidebar: oklch(0.10 0.02 264);
-  --sidebar-foreground: oklch(0.85 0.02 250);
-  --sidebar-primary: oklch(0.62 0.22 264);
-  --sidebar-primary-foreground: oklch(1 0 0);
-  --sidebar-accent: oklch(0.18 0.03 264);
-  --sidebar-accent-foreground: oklch(0.90 0.01 250);
-  --sidebar-border: oklch(0.20 0.02 264);
-  --sidebar-ring: oklch(0.50 0.22 264);
+  --sidebar: #1e1b4b;
+  --sidebar-foreground: #e2e8f0;
+  --sidebar-primary: #4f46e5;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #312e81;
+  --sidebar-accent-foreground: #f8fafc;
+  --sidebar-border: #312e81;
+  --sidebar-ring: #6366f1;
 }
 
 /* =========================================================
    BODY — PREMIUM MESH GRADIENT BACKGROUND
    ========================================================= */
 body {
-  background-color: oklch(0.97 0.008 250);
+  background-color: #f8fafc;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   overscroll-behavior-y: none;
@@ -166,14 +166,14 @@ body {
    TABLE PREMIUM STYLES
    ========================================================= */
 .table-premium thead tr {
-  background: linear-gradient(90deg, oklch(0.97 0.015 264), oklch(0.96 0.01 250));
+  background: linear-gradient(90deg, #f8fafc, #f1f5f9);
 }
 .table-premium tbody tr {
-  border-bottom: 1px solid oklch(0.94 0.005 250);
+  border-bottom: 1px solid #e2e8f0;
   transition: background-color 0.15s ease, transform 0.1s ease;
 }
 .table-premium tbody tr:hover {
-  background: oklch(0.97 0.015 264);
+  background: #f8fafc;
 }
 
 /* =========================================================
@@ -190,11 +190,11 @@ body {
   letter-spacing: 0.03em;
 }
 
-.badge-blue { background: oklch(0.93 0.06 264); color: oklch(0.35 0.18 264); }
-.badge-emerald { background: oklch(0.93 0.06 160); color: oklch(0.30 0.15 160); }
-.badge-rose { background: oklch(0.93 0.06 20); color: oklch(0.35 0.18 20); }
-.badge-amber { background: oklch(0.95 0.08 80); color: oklch(0.38 0.15 70); }
-.badge-slate { background: oklch(0.93 0.005 250); color: oklch(0.35 0.01 250); }
+.badge-blue { background: #e0e7ff; color: #3730a3; }
+.badge-emerald { background: #d1fae5; color: #065f46; }
+.badge-rose { background: #ffe4e6; color: #9f1239; }
+.badge-amber { background: #fef3c7; color: #92400e; }
+.badge-slate { background: #f1f5f9; color: #334155; }
 
 /* =========================================================
    CUSTOM SCROLLBAR — PREMIUM
@@ -223,7 +223,7 @@ body {
 input:focus, textarea:focus, select:focus {
   outline: none;
   box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15);
-  border-color: oklch(0.60 0.20 264);
+  border-color: #6366f1;
 }
 
 /* =========================================================
@@ -307,25 +307,25 @@ input[type="date"] {
    SHADCN THEME TOKENS (keep for compatibility)
    ========================================================= */
 .dark {
-  --background: oklch(0.10 0.02 264);
-  --foreground: oklch(0.95 0.01 250);
-  --card: oklch(0.15 0.02 264);
-  --card-foreground: oklch(0.95 0.01 250);
-  --popover: oklch(0.15 0.02 264);
-  --popover-foreground: oklch(0.95 0.01 250);
-  --primary: oklch(0.62 0.22 264);
-  --primary-foreground: oklch(1 0 0);
-  --secondary: oklch(0.20 0.02 264);
-  --secondary-foreground: oklch(0.90 0.01 250);
-  --muted: oklch(0.20 0.02 264);
-  --muted-foreground: oklch(0.60 0.02 250);
-  --accent: oklch(0.25 0.05 264);
-  --accent-foreground: oklch(0.90 0.01 250);
-  --destructive: oklch(0.65 0.22 20);
-  --destructive-foreground: oklch(1 0 0);
-  --border: oklch(0.25 0.02 264);
-  --input: oklch(0.25 0.02 264);
-  --ring: oklch(0.55 0.20 264);
+  --background: #0f172a;
+  --foreground: #f8fafc;
+  --card: #1e293b;
+  --card-foreground: #f8fafc;
+  --popover: #1e293b;
+  --popover-foreground: #f8fafc;
+  --primary: #6366f1;
+  --primary-foreground: #ffffff;
+  --secondary: #334155;
+  --secondary-foreground: #f8fafc;
+  --muted: #334155;
+  --muted-foreground: #94a3b8;
+  --accent: #4338ca;
+  --accent-foreground: #f8fafc;
+  --destructive: #dc2626;
+  --destructive-foreground: #ffffff;
+  --border: #334155;
+  --input: #334155;
+  --ring: #6366f1;
 }
 
 @theme inline {
