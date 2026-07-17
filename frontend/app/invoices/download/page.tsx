@@ -113,7 +113,8 @@ export default function InvoiceDownloadPage() {
       const { data } = await supabase.auth.getSession();
       const token = data.session?.access_token;
       
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000"}/invoices/${id}/detail`, {
+      const baseUrl = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000").replace(/\/$/, "");
+      const res = await fetch(`${baseUrl}/invoices/${id}/detail`, {
         headers: token ? { Authorization: `Bearer ${token}` } : {},
       });
       if (!res.ok) throw new Error("Gagal load detail invoice");
