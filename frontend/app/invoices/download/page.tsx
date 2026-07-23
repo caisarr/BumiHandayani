@@ -47,6 +47,7 @@ export default function InvoiceDownloadPage() {
   const [downloading, setDownloading] = useState(false);
   const [selected, setSelected] = useState<Set<number>>(new Set());
   const [hiddenInvoice, setHiddenInvoice] = useState<any>(null);
+  const [updatingStatus, setUpdatingStatus] = useState<number | null>(null);
 
   // Filters
   const [search, setSearch] = useState("");
@@ -201,6 +202,43 @@ export default function InvoiceDownloadPage() {
     .filter((i) => selected.has(i.id))
     .reduce((sum, i) => sum + (i.total_amount || 0), 0);
 
+  // Toggle status Lunas / Belum Lunas
+  const toggleStatus = async (id: number, currentStatus: string) => {
+    const newStatus = currentStatus === "Paid" ? "Unpaid" : "Paid";
+    setUpdatingStatus(id);
+    try {
+      await api.put(`/invoices/${id}/status`, { status: newStatus });
+      setInvoices((prev) =>
+        prev.map((inv) => (inv.id === id ? { ...inv, status: newStatus } : inv))
+      );
+      toast.success(`Status diubah menjadi ${newStatus === "Paid" ? "Lunas" : "Belum Lunas"}`);
+    } catch {
+      toast.error("Gagal mengubah status");
+    } finally {
+      setUpdatingStatus(null);
+    }
+  };
+
+  // Bulk update status
+  const bulkUpdateStatus = async (newStatus: string) => {
+    if (selected.size === 0) { toast.error("Pilih minimal 1 invoice"); return; }
+    const label = newStatus === "Paid" ? "Lunas" : "Belum Lunas";
+    if (!confirm(`Ubah status ${selected.size} invoice menjadi ${label}?`)) return;
+    const toastId = toast.loading(`Mengubah ${selected.size} invoice...`);
+    try {
+      const ids = Array.from(selected);
+      for (const id of ids) {
+        await api.put(`/invoices/${id}/status`, { status: newStatus });
+      }
+      setInvoices((prev) =>
+        prev.map((inv) => (selected.has(inv.id) ? { ...inv, status: newStatus } : inv))
+      );
+      toast.success(`${selected.size} invoice berhasil diubah ke ${label}`, { id: toastId });
+    } catch {
+      toast.error("Gagal mengubah status", { id: toastId });
+    }
+  };
+
   return (
     <div className="min-h-screen bg-transparent p-4 md:p-8 font-sans text-slate-800">
       <div className="max-w-6xl mx-auto">
@@ -315,16 +353,34 @@ export default function InvoiceDownloadPage() {
               </>
             )}
           </div>
-          <button
-            onClick={downloadBulk}
-            disabled={selected.size === 0 || downloading}
-            className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 disabled:bg-slate-300 text-white font-bold text-sm px-5 py-2.5 rounded-xl transition shadow-sm disabled:cursor-not-allowed"
-          >
-            {downloading
-              ? <Loader2 size={16} className="animate-spin" />
-              : <Download size={16} />}
-            {downloading ? "Memproses..." : `Download ${selected.size} Invoice (PDF)`}
-          </button>
+          <div className="flex items-center gap-2 flex-wrap">
+            <button
+              onClick={downloadBulk}
+              disabled={selected.size === 0 || downloading}
+              className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 disabled:bg-slate-300 text-white font-bold text-sm px-5 py-2.5 rounded-xl transition shadow-sm disabled:cursor-not-allowed"
+            >
+              {downloading
+                ? <Loader2 size={16} className="animate-spin" />
+                : <Download size={16} />}
+              {downloading ? "Memproses..." : `Download ${selected.size} PDF`}
+            </button>
+            {selected.size > 0 && (
+              <>
+                <button
+                  onClick={() => bulkUpdateStatus("Paid")}
+                  className="flex items-center gap-1.5 bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-sm px-4 py-2.5 rounded-xl transition shadow-sm"
+                >
+                  ✓ Tandai Lunas
+                </button>
+                <button
+                  onClick={() => bulkUpdateStatus("Unpaid")}
+                  className="flex items-center gap-1.5 bg-amber-500 hover:bg-amber-600 text-white font-bold text-sm px-4 py-2.5 rounded-xl transition shadow-sm"
+                >
+                  ✕ Tandai Belum
+                </button>
+              </>
+            )}
+          </div>
         </div>
 
         {/* Invoice List */}
@@ -380,15 +436,22 @@ export default function InvoiceDownloadPage() {
                         {new Date(inv.transaction_date).toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" })}
                       </span>
                     </div>
-                    {/* Status */}
-                    <div className="flex items-center justify-center">
-                      <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${
-                        inv.status === "Paid"
-                          ? "bg-emerald-100 text-emerald-700"
-                          : "bg-amber-100 text-amber-700"
-                      }`}>
-                        {inv.status === "Paid" ? "Lunas" : "Belum"}
-                      </span>
+                    {/* Status - Clickable Toggle */}
+                    <div className="flex items-center justify-center" onClick={(e) => e.stopPropagation()}>
+                      <button
+                        onClick={() => toggleStatus(inv.id, inv.status)}
+                        disabled={updatingStatus === inv.id}
+                        className={`text-xs font-bold px-3 py-1 rounded-full transition-all hover:scale-105 active:scale-95 cursor-pointer border ${
+                          inv.status === "Paid"
+                            ? "bg-emerald-100 text-emerald-700 border-emerald-200 hover:bg-emerald-200"
+                            : "bg-amber-100 text-amber-700 border-amber-200 hover:bg-amber-200"
+                        } ${updatingStatus === inv.id ? "opacity-50" : ""}`}
+                        title={`Klik untuk ubah ke ${inv.status === "Paid" ? "Belum Lunas" : "Lunas"}`}
+                      >
+                        {updatingStatus === inv.id
+                          ? "..."
+                          : inv.status === "Paid" ? "✓ Lunas" : "Belum"}
+                      </button>
                     </div>
                     {/* Single download */}
                     <div className="flex items-center justify-center" onClick={(e) => e.stopPropagation()}>
