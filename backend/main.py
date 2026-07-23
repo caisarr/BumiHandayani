@@ -15,8 +15,7 @@ import os
 import json
 from dotenv import load_dotenv
 
-# IMPORT OPENAI UNTUK MENDUKUNG GROQ & OPENROUTER
-from openai import AsyncOpenAI, OpenAI
+import google.generativeai as genai
 
 from reports import generate_excel_bytes, generate_financial_reports 
 
@@ -38,21 +37,16 @@ app.add_middleware(
 # INISIALISASI AI CLIENT (GOOGLE AI STUDIO)
 # =========================================================================
 API_KEY = os.getenv("GEMINI_API_KEY") 
-BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai/"
 
 ai_client = None
 if API_KEY:
-    # Menggunakan AsyncOpenAI dengan max_retries=0 agar tidak ada auto-spam dari library
-    ai_client = AsyncOpenAI(
-        base_url=BASE_URL,
-        api_key=API_KEY,
-        max_retries=0 
-    )
+    genai.configure(api_key=API_KEY)
+    ai_client = genai.GenerativeModel("gemini-2.5-flash")
     logger.info(f"[OK] AI API Key terdeteksi. Sistem AI siap digunakan!")
 else:
     logger.error("[ERROR] GEMINI_API_KEY tidak ditemukan di .env!")
 
-# MENGGUNAKAN GEMINI 2.5 FLASH
+# MENGGUNAKAN GEMINI 2.5 FLASH (Native SDK)
 TARGET_AI_MODEL = "gemini-2.5-flash"
 
 ACC_SALES = "4-1100"       
@@ -354,15 +348,16 @@ async def parse_order_with_ai(payload: AIParseRequest):
         ]
         """
         
-        response = await ai_client.chat.completions.create(
-            messages=[
-                {"role": "user", "content": prompt}
-            ],
-            model=TARGET_AI_MODEL,
-            temperature=0.0, 
+        response = await asyncio.to_thread(
+            ai_client.generate_content,
+            prompt,
+            generation_config=genai.types.GenerationConfig(
+                temperature=0.0,
+                response_mime_type="application/json",
+            )
         )
         
-        clean_json = response.choices[0].message.content.replace("```json", "").replace("```", "").strip()
+        clean_json = response.text.replace("```json", "").replace("```", "").strip()
         start_idx = clean_json.find('[')
         end_idx = clean_json.rfind(']') + 1
         if start_idx != -1 and end_idx != -1:
@@ -373,7 +368,7 @@ async def parse_order_with_ai(payload: AIParseRequest):
 
     except Exception as e:
         logger.error(f"AI Critical Error: {e}")
-        return {"status": "error", "items": [], "message": str(e)}
+        raise HTTPException(status_code=500, detail=f"Gagal memproses AI: {str(e)}")
 
 @app.get("/invoices")
 def get_invoices(limit: int = 2000, contact_id: Optional[int] = None, start_date: Optional[str] = None, end_date: Optional[str] = None, status: Optional[str] = None):
@@ -1508,14 +1503,16 @@ async def analyze_mutations_file(
         # =========================================================================
         async def process_with_ai_chunk(prompt_text):
             try:
-                response = await ai_client.chat.completions.create(
-                    messages=[
-                        {"role": "system", "content": "Anda adalah Akuntan Cerdas. Balas HANYA dengan JSON ARRAY murni tanpa teks pengantar."},
-                        {"role": "user", "content": prompt_text}
-                    ],
-                    model=TARGET_AI_MODEL, temperature=0.0
+                full_prompt = "Anda adalah Akuntan Cerdas. Balas HANYA dengan JSON ARRAY murni tanpa teks pengantar.\n\n" + prompt_text
+                response = await asyncio.to_thread(
+                    ai_client.generate_content,
+                    full_prompt,
+                    generation_config=genai.types.GenerationConfig(
+                        temperature=0.0,
+                        response_mime_type="application/json",
+                    )
                 )
-                result_text = response.choices[0].message.content
+                result_text = response.text
                 if not result_text: return []
                 match = re.search(r'\[.*\]', result_text.strip(), re.DOTALL)
                 if match: return json.loads(match.group(0))
