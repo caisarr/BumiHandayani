@@ -43,7 +43,7 @@
 | 3 | Riwayat Transaksi | Tambah fitur download massal, karena sekarang setiap invoice lunas para dapur minta didownloadkan dan website hanya bisa download satu-satu | SELESAI |
 | 4 | Input Transaksi | - | |
 | 5 | Master Supplier | Data supplier, kontak, dll | BELUM DITAMBAHKAN |
-| 6 | Master Dapur | Data 25 dapur MBG, alamat dapur, nama dan no telp PIC | BELUM DITAMBAHKAN |
+| 6 | Master Dapur | Data 25 dapur MBG, alamat dapur, nama dan no telp PIC | SELESAI |
 | 7 | Permintaan Dapur | Input kebutuhan mingguan (bisa otomatis update dan jadi surat jalan, invoice) | BELUM DITAMBAHKAN |
 | 8 | Purchase Request (PR) | Data otomatis dari permintaan dapur sesuai dengan kategorinya, digunakan untuk pembuatan dan approval PR | BELUM DITAMBAHKAN |
 | 9 | Purchase Order (PO) | Data otomatis dari PR yang telah disetujui oleh manager dan digunakan untuk acuan data penerimaan barang dan surat jalan | BELUM DITAMBAHKAN |

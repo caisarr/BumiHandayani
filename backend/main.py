@@ -529,7 +529,7 @@ def create_invoice(invoice: InvoiceCreateSchema):
 @app.get("/invoices/{id}/detail")
 def get_invoice_detail(id: int):
     try:
-        header = supabase.table("invoices").select("*, contacts(name)").eq("id", id).single().execute()
+        header = supabase.table("invoices").select("*, contacts(name, address)").eq("id", id).single().execute()
         items = supabase.table("invoice_items").select("*, products(name, unit, category)").eq("invoice_id", id).execute()
         return {"header": header.data, "items": items.data}
     except Exception as e: 
