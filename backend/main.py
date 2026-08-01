@@ -313,8 +313,9 @@ async def parse_order_with_ai(payload: AIParseRequest):
         raise HTTPException(500, "API Key belum disetting di .env backend.")
 
     try:
+        from rapidfuzz import process, fuzz
+        
         products = supabase.table("products").select("id, name, price, unit").eq("is_active", True).execute().data
-        catalog_str = "\n".join([f"{p['id']}:{p['name']}:{p['price']}" for p in products])
         
         lain_lain_id = None
         for p in products:
@@ -325,26 +326,22 @@ async def parse_order_with_ai(payload: AIParseRequest):
         if not lain_lain_id and products:
             lain_lain_id = products[0]['id']
 
+        # 1. AI HANYA SEBAGAI ENTITY EXTRACTOR (PROMPT SANGAT PENDEK)
         prompt = f"""
-        Role: Kasir Cerdas.
-        Tugas: Cocokkan INPUT dengan DATA DATABASE.
-
-        DATABASE (ID:Nama:Harga):
-        {catalog_str}
-
+        Tugas: Ekstrak daftar pesanan berikut ke format JSON.
+        
         INPUT:
         {payload.raw_text}
 
         INSTRUKSI:
-        1. Cocokkan produk. Toleransi typo/singkatan.
-        2. Jika barang tidak ditemukan di database, GUNAKAN product_id: {lain_lain_id}.
-        3. Jika menggunakan barang "Lain-lain" atau barang tidak cocok persis, isi 'custom_name' dengan nama asli dari input.
-        4. Jika ada harga, pakai sbg 'price'. Jika tidak, null.
-        5. Jika ada jumlah, pakai sbg 'qty'. Default 1.
+        1. Ekstrak nama barang, jumlah (qty), dan harga (price) jika disebutkan.
+        2. Abaikan teks yang tidak relevan.
+        3. Jika tidak ada harga spesifik, biarkan null.
+        4. Jika tidak ada qty, default 1.
         
         OUTPUT JSON:
         [
-            {{ "product_id": 123, "qty": 1, "price": null, "custom_name": "Sawi hijau manis", "confidence": 0.9 }}
+            {{ "custom_name": "Nama barang diinput", "qty": 1, "price": null }}
         ]
         """
         
@@ -357,14 +354,62 @@ async def parse_order_with_ai(payload: AIParseRequest):
             )
         )
         
+        # Bug Fix #3: Guard jika response.text kosong dari AI
+        if not response.text or not response.text.strip():
+            raise ValueError("AI mengembalikan respons kosong. Coba lagi.")
+        
         clean_json = response.text.replace("```json", "").replace("```", "").strip()
         start_idx = clean_json.find('[')
-        end_idx = clean_json.rfind(']') + 1
-        if start_idx != -1 and end_idx != -1:
-            clean_json = clean_json[start_idx:end_idx]
+        end_idx = clean_json.rfind(']')  # Bug Fix #1: rfind saja, +1 dilakukan di bawah setelah validasi
+        
+        # Bug Fix #2: Pastikan keduanya ditemukan dan end_idx > start_idx
+        if start_idx != -1 and end_idx != -1 and end_idx > start_idx:
+            clean_json = clean_json[start_idx:end_idx + 1]
+        else:
+            raise ValueError(f"AI tidak mengembalikan JSON array yang valid. Raw: {response.text[:200]}")
 
-        parsed_items = json.loads(clean_json)
-        return {"status": "success", "items": parsed_items, "model_used": TARGET_AI_MODEL}
+        extracted_items = json.loads(clean_json)
+        
+        # 2. LOCAL FUZZY MATCHING MENGGUNAKAN RAPIDFUZZ (0 TOKEN, SANGAT CEPAT)
+        parsed_items = []
+        product_names = [p['name'] for p in products] if products else []
+        
+        for item in extracted_items:
+            raw_name = str(item.get("custom_name", "")).strip()
+            qty = item.get("qty", 1)
+            price = item.get("price", None)
+            
+            best_match = process.extractOne(raw_name, product_names, scorer=fuzz.WRatio) if product_names else None
+            
+            if best_match:
+                match_str, score, idx = best_match
+                if score >= 60: # Threshold kemiripan 60%
+                    matched_product = products[idx]
+                    parsed_items.append({
+                        "product_id": matched_product["id"],
+                        "qty": qty,
+                        "price": price,
+                        "custom_name": raw_name,
+                        "confidence": round(score, 2)
+                    })
+                else:
+                    parsed_items.append({
+                        "product_id": lain_lain_id,
+                        "qty": qty,
+                        "price": price,
+                        "custom_name": raw_name,
+                        "confidence": round(score, 2)
+                    })
+            else:
+                parsed_items.append({
+                    "product_id": lain_lain_id,
+                    "qty": qty,
+                    "price": price,
+                    "custom_name": raw_name,
+                    "confidence": 0.0
+                })
+
+        return {"status": "success", "items": parsed_items, "model_used": f"{TARGET_AI_MODEL} + RapidFuzz"}
 
     except Exception as e:
         logger.error(f"AI Critical Error: {e}")
@@ -394,6 +439,7 @@ def get_grouped_invoices(start_date: Optional[str] = None, end_date: Optional[st
         
         all_bahan_baku = 0
         all_operasional = 0
+        all_susu = 0
         all_profit = 0
         
         grouped_map = {}
@@ -405,6 +451,8 @@ def get_grouped_invoices(start_date: Optional[str] = None, end_date: Optional[st
             all_profit += profit
             if inv.get("invoice_category") == "OPERASIONAL":
                 all_operasional += amount
+            elif inv.get("invoice_category") == "SUSU":
+                all_susu += amount
             else:
                 all_bahan_baku += amount
                 
@@ -420,6 +468,7 @@ def get_grouped_invoices(start_date: Optional[str] = None, end_date: Optional[st
             total_amount = 0
             bahan_baku_amount = 0
             operasional_amount = 0
+            susu_amount = 0
             total_profit = 0
             
             for inv in invoices:
@@ -431,6 +480,8 @@ def get_grouped_invoices(start_date: Optional[str] = None, end_date: Optional[st
                 
                 if inv.get("invoice_category") == "OPERASIONAL":
                     operasional_amount += amount
+                elif inv.get("invoice_category") == "SUSU":
+                    susu_amount += amount
                 else:
                     bahan_baku_amount += amount
                     
@@ -440,6 +491,7 @@ def get_grouped_invoices(start_date: Optional[str] = None, end_date: Optional[st
                 "totalAmount": total_amount,
                 "bahanBakuAmount": bahan_baku_amount,
                 "operasionalAmount": operasional_amount,
+                "susuAmount": susu_amount,
                 "totalProfit": total_profit,
                 "isExpanded": False
             })
@@ -451,6 +503,7 @@ def get_grouped_invoices(start_date: Optional[str] = None, end_date: Optional[st
             "grandTotal": {
                 "bahanBaku": all_bahan_baku,
                 "operasional": all_operasional,
+                "susu": all_susu,
                 "profit": all_profit
             }
         }

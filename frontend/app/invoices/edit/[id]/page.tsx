@@ -379,7 +379,13 @@ export default function EditInvoicePage() {
                       onClick={() => setInvoiceCategory("OPERASIONAL")}
                       className={`px-3 py-1.5 text-xs font-bold rounded shadow-sm transition-all ${invoiceCategory === "OPERASIONAL" ? "bg-white text-rose-600" : "text-slate-500 hover:text-slate-700 bg-transparent shadow-none"}`}
                     >
-                      Operasional
+                      Ops
+                    </button>
+                    <button
+                      onClick={() => setInvoiceCategory("SUSU")}
+                      className={`px-3 py-1.5 text-xs font-bold rounded shadow-sm transition-all ${invoiceCategory === "SUSU" ? "bg-white text-blue-500" : "text-slate-500 hover:text-slate-700 bg-transparent shadow-none"}`}
+                    >
+                      Susu
                     </button>
                   </div>
                 </div>

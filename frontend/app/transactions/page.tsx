@@ -124,6 +124,8 @@ export default function TransactionsPage() {
       acc.profit += curr.total_profit || 0;
       if (curr.invoice_category === "OPERASIONAL") {
         acc.operasional += curr.total_amount;
+      } else if (curr.invoice_category === "SUSU") {
+        acc.susu += curr.total_amount;
       } else {
         acc.bahanBaku += curr.total_amount;
       }
@@ -135,7 +137,7 @@ export default function TransactionsPage() {
       }
       return acc;
     },
-    { bahanBaku: 0, operasional: 0, profit: 0, count: 0, piutang: 0, overdue: 0 },
+    { bahanBaku: 0, operasional: 0, susu: 0, profit: 0, count: 0, piutang: 0, overdue: 0 },
   );
 
   const handleToggleStatus = async (id: number, currentStatus: string) => {
@@ -268,7 +270,7 @@ export default function TransactionsPage() {
 
         {/* ─── SUMMARY STAT CHIPS ─── */}
         {!loading && (
-          <div className="grid grid-cols-2 md:grid-cols-6 gap-3 mb-4">
+          <div className="grid grid-cols-2 md:grid-cols-7 gap-3 mb-4">
             <div className="glass-panel rounded-2xl p-4">
               <p className="text-[10px] uppercase font-black text-slate-400 tracking-widest">Transaksi</p>
               <p className="text-2xl font-black text-slate-800 mt-1">{summary.count}</p>
@@ -276,6 +278,10 @@ export default function TransactionsPage() {
             <div className="rounded-2xl p-4 bg-gradient-to-br from-indigo-500 to-blue-600 text-white shadow-lg shadow-indigo-500/20">
               <p className="text-[10px] uppercase font-black tracking-widest opacity-80">Bahan Baku</p>
               <p className="text-lg font-black mt-1 leading-tight">{formatRupiah(summary.bahanBaku)}</p>
+            </div>
+            <div className="rounded-2xl p-4 bg-gradient-to-br from-blue-400 to-blue-500 text-white shadow-lg shadow-blue-500/20">
+              <p className="text-[10px] uppercase font-black tracking-widest opacity-80">Susu</p>
+              <p className="text-lg font-black mt-1 leading-tight">{formatRupiah(summary.susu)}</p>
             </div>
             <div className="rounded-2xl p-4 bg-gradient-to-br from-rose-500 to-pink-600 text-white shadow-lg shadow-rose-500/20">
               <p className="text-[10px] uppercase font-black tracking-widest opacity-80">Operasional</p>
@@ -353,8 +359,10 @@ export default function TransactionsPage() {
                       <td className="p-4">
                         {inv.invoice_category === "OPERASIONAL" ? (
                           <span className="badge badge-rose text-[10px] mr-1">OPS</span>
+                        ) : inv.invoice_category === "SUSU" ? (
+                          <span className="badge badge-blue text-[10px] mr-1">SUSU</span>
                         ) : (
-                          <span className="badge badge-blue text-[10px] mr-1">BAHAN</span>
+                          <span className="badge badge-indigo text-[10px] mr-1">BAHAN</span>
                         )}
                         {inv.status === "Paid" ? (
                           <span className="bg-emerald-100 text-emerald-700 text-[10px] font-bold px-2 py-1 rounded">LUNAS</span>
@@ -446,6 +454,10 @@ export default function TransactionsPage() {
                     {inv.invoice_category === "OPERASIONAL" ? (
                       <span className="bg-rose-100 text-rose-700 text-[10px] font-bold px-2 py-1 rounded">
                         OPS
+                      </span>
+                    ) : inv.invoice_category === "SUSU" ? (
+                      <span className="bg-blue-100 text-blue-700 text-[10px] font-bold px-2 py-1 rounded">
+                        SUSU
                       </span>
                     ) : (
                       <span className="bg-indigo-100 text-indigo-700 text-[10px] font-bold px-2 py-1 rounded">

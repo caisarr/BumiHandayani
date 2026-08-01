@@ -55,8 +55,9 @@ interface GroupedData {
   contactName: string;
   invoices: Invoice[];
   totalAmount: number;
-  bahanBakuAmount: number; // TAMBAHAN BB
-  operasionalAmount: number; // TAMBAHAN OPS
+  bahanBakuAmount: number; 
+  operasionalAmount: number; 
+  susuAmount: number;
   totalProfit: number;
   isExpanded: boolean;
 }
@@ -93,7 +94,7 @@ export default function GroupedInvoicesPage() {
         finalEnd = currentDate;
       }
 
-      const res = await api.get<{ groups: GroupedData[], grandTotal: { bahanBaku: number, operasional: number, profit: number } }>(`/invoices/grouped`, {
+      const res = await api.get<{ groups: GroupedData[], grandTotal: { bahanBaku: number, operasional: number, susu: number, profit: number } }>(`/invoices/grouped`, {
         params: {
           start_date: finalStart,
           end_date: finalEnd,
@@ -108,6 +109,7 @@ export default function GroupedInvoicesPage() {
   const grandTotal = parsedData?.grandTotal || {
     bahanBaku: 0,
     operasional: 0,
+    susu: 0,
     profit: 0,
   };
 
@@ -189,7 +191,7 @@ export default function GroupedInvoicesPage() {
 
         {!loading && (
           <>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6 print:hidden">
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6 print:hidden">
               <div className="bg-gradient-to-br from-indigo-500 to-indigo-700 rounded-xl p-5 text-white shadow-lg shadow-indigo-200 flex items-center justify-between">
                 <div>
                   <p className="text-indigo-100 text-xs font-bold uppercase mb-1 flex items-center gap-1">
@@ -197,6 +199,17 @@ export default function GroupedInvoicesPage() {
                   </p>
                   <h2 className="text-2xl md:text-3xl font-black">
                     {formatRupiah(grandTotal.bahanBaku)}
+                  </h2>
+                </div>
+              </div>
+
+              <div className="bg-gradient-to-br from-blue-400 to-blue-600 rounded-xl p-5 text-white shadow-lg shadow-blue-200 flex items-center justify-between">
+                <div>
+                  <p className="text-blue-100 text-xs font-bold uppercase mb-1 flex items-center gap-1">
+                    <PackageOpen size={14} /> Total Susu
+                  </p>
+                  <h2 className="text-2xl md:text-3xl font-black">
+                    {formatRupiah(grandTotal.susu)}
                   </h2>
                 </div>
               </div>
@@ -232,6 +245,9 @@ export default function GroupedInvoicesPage() {
                       Penjualan Bahan Baku
                     </th>
                     <th className="border border-slate-400 p-2 text-left">
+                      Penjualan Susu
+                    </th>
+                    <th className="border border-slate-400 p-2 text-left">
                       Penjualan Operasional
                     </th>
                     <th className="border border-slate-400 p-2 text-right">
@@ -243,6 +259,9 @@ export default function GroupedInvoicesPage() {
                   <tr>
                     <td className="border border-slate-400 p-3 text-left font-bold text-lg">
                       {formatRupiah(grandTotal.bahanBaku)}
+                    </td>
+                    <td className="border border-slate-400 p-3 text-left font-bold text-lg">
+                      {formatRupiah(grandTotal.susu)}
                     </td>
                     <td className="border border-slate-400 p-3 text-left font-bold text-lg">
                       {formatRupiah(grandTotal.operasional)}
@@ -377,6 +396,9 @@ export default function GroupedInvoicesPage() {
                           <span className="text-[10px] bg-indigo-100 text-indigo-700 px-2 py-0.5 rounded font-bold">
                             BB: {formatRupiah(group.bahanBakuAmount)}
                           </span>
+                          <span className="text-[10px] bg-blue-100 text-blue-700 px-2 py-0.5 rounded font-bold">
+                            SUSU: {formatRupiah(group.susuAmount)}
+                          </span>
                           <span className="text-[10px] bg-rose-100 text-rose-700 px-2 py-0.5 rounded font-bold">
                             OPS: {formatRupiah(group.operasionalAmount)}
                           </span>
@@ -448,6 +470,8 @@ export default function GroupedInvoicesPage() {
                                 <td className="p-3 font-bold text-[10px] print:text-black print:border print:border-slate-400 print:p-2">
                                   {inv.invoice_category === "OPERASIONAL" ? (
                                     <span className="text-rose-600 mr-1">OPS</span>
+                                  ) : inv.invoice_category === "SUSU" ? (
+                                    <span className="text-blue-600 mr-1">SUSU</span>
                                   ) : (
                                     <span className="text-indigo-600 mr-1">BAHAN</span>
                                   )}
@@ -505,6 +529,8 @@ export default function GroupedInvoicesPage() {
                               <span className="text-[10px] font-bold text-slate-400">
                                 {inv.invoice_category === "OPERASIONAL"
                                   ? "OPERASIONAL"
+                                  : inv.invoice_category === "SUSU"
+                                  ? "SUSU"
                                   : "BAHAN BAKU"}
                               </span>
                             </div>

@@ -511,15 +511,21 @@ export default function POSPage() {
         <div className="flex bg-slate-200/60 p-1 rounded-xl border border-slate-200">
           <button
             onClick={() => setInvoiceCategory("BAHAN_BAKU")}
-            className={`flex-1 py-2 text-xs font-bold rounded-lg transition-all ${invoiceCategory === "BAHAN_BAKU" ? "bg-white text-indigo-600 shadow-sm border border-slate-200" : "text-slate-500 hover:text-slate-700"}`}
+            className={`flex-1 py-2 text-[11px] font-bold rounded-lg transition-all ${invoiceCategory === "BAHAN_BAKU" ? "bg-white text-indigo-600 shadow-sm border border-slate-200" : "text-slate-500 hover:text-slate-700"}`}
           >
             Bahan Baku
           </button>
           <button
             onClick={() => setInvoiceCategory("OPERASIONAL")}
-            className={`flex-1 py-2 text-xs font-bold rounded-lg transition-all ${invoiceCategory === "OPERASIONAL" ? "bg-white text-rose-600 shadow-sm border border-slate-200" : "text-slate-500 hover:text-slate-700"}`}
+            className={`flex-1 py-2 text-[11px] font-bold rounded-lg transition-all ${invoiceCategory === "OPERASIONAL" ? "bg-white text-rose-600 shadow-sm border border-slate-200" : "text-slate-500 hover:text-slate-700"}`}
           >
-            Beban Operasional
+            Beban Ops
+          </button>
+          <button
+            onClick={() => setInvoiceCategory("SUSU")}
+            className={`flex-1 py-2 text-[11px] font-bold rounded-lg transition-all ${invoiceCategory === "SUSU" ? "bg-white text-blue-500 shadow-sm border border-slate-200" : "text-slate-500 hover:text-slate-700"}`}
+          >
+            Susu
           </button>
         </div>
       </div>
@@ -1043,6 +1049,8 @@ export default function POSPage() {
           className={`flex items-center gap-3 px-5 py-4 rounded-2xl font-black text-white shadow-2xl transition-all active:scale-95 ${
             invoiceCategory === "OPERASIONAL"
               ? "bg-gradient-to-r from-rose-500 to-pink-600 shadow-rose-300"
+              : invoiceCategory === "SUSU"
+              ? "bg-gradient-to-r from-blue-500 to-cyan-600 shadow-blue-300"
               : "bg-gradient-to-r from-indigo-600 to-slate-800 shadow-indigo-300"
           }`}
         >
