@@ -27,13 +27,14 @@ import {
   PackageX,
   ShieldAlert,
   Download,
+  ClipboardList
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useRole } from "@/lib/useRole";
 
 // --- MENU ITEM ---
 type MenuItem = { name: string; href: string; icon: any; badgeKey?: string };
-const menuItems: { category: string; items: MenuItem[] }[] = [
+const koperasiMenuItems: { category: string; items: MenuItem[] }[] = [
   {
     category: "Utama",
     items: [
@@ -95,6 +96,20 @@ const menuItems: { category: string; items: MenuItem[] }[] = [
   },
 ];
 
+const dapurMenuItems: { category: string; items: MenuItem[] }[] = [
+  {
+    category: "Menu Dapur",
+    items: [
+      { name: "Beranda", href: "/dapur/dashboard", icon: LayoutDashboard },
+      { name: "Penerimaan Koperasi", href: "/dapur/penerimaan", icon: Package },
+      { name: "Buat Permintaan Barang", href: "/dapur/pos", icon: ClipboardList },
+      { name: "Riwayat Tagihan Saya", href: "/dapur/riwayat", icon: FileText },
+      { name: "Ajukan Retur", href: "/retur/ajukan", icon: PackageX },
+      { name: "Ajukan Talangan", href: "/talangan/ajukan", icon: Banknote },
+    ],
+  },
+];
+
 interface SidebarProps {
   mobileOpen: boolean;
   setMobileOpen: (open: boolean) => void;
@@ -108,7 +123,6 @@ export default function Sidebar({ mobileOpen, setMobileOpen }: SidebarProps) {
   const { canAccess, role } = useRole();
   const [pendingCounts, setPendingCounts] = useState<Record<string, number>>({});
 
-  if (pathname === "/login") return null;
 
   // Fetch pending counts for badges
   useEffect(() => {
@@ -146,15 +160,24 @@ export default function Sidebar({ mobileOpen, setMobileOpen }: SidebarProps) {
     localStorage.setItem("sidebarCollapsed", JSON.stringify(newState));
   };
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
     if (confirm("Apakah Anda yakin ingin keluar?")) {
+      try {
+        const { supabase } = await import("@/lib/supabase");
+        await supabase.auth.signOut();
+      } catch (e) {
+        console.error("Error signing out", e);
+      }
       localStorage.removeItem("token");
       localStorage.removeItem("user");
+      localStorage.removeItem("sb-access-token");
+      sessionStorage.clear();
       router.push("/login");
     }
   };
 
   if (!isMounted) return null;
+  if (pathname === "/login") return null;
 
   return (
     <>
@@ -219,7 +242,7 @@ export default function Sidebar({ mobileOpen, setMobileOpen }: SidebarProps) {
 
         {/* MENU */}
         <nav className="flex-1 overflow-y-auto py-4 space-y-6 custom-scrollbar">
-          {menuItems.map((group, idx) => {
+          {(role === "pic_dapur" ? dapurMenuItems : koperasiMenuItems).map((group, idx) => {
             const visibleItems = group.items.filter(item => canAccess(item.href));
             if (visibleItems.length === 0) return null;
 
@@ -304,14 +327,16 @@ export default function Sidebar({ mobileOpen, setMobileOpen }: SidebarProps) {
           )}
           {!isCollapsed || mobileOpen ? (
             <div className="flex flex-col gap-1 animate-in fade-in">
-              <Button
-                variant="ghost"
-                onClick={() => router.push("/role-select")}
-                className="flex items-center justify-start gap-3 w-full px-3 py-2 text-sm text-slate-400 hover:text-blue-400 hover:bg-blue-900/20 transition"
-              >
-                <ShieldCheck size={16} />
-                <span>Ganti Role</span>
-              </Button>
+              {role !== "pic_dapur" && (
+                <Button
+                  variant="ghost"
+                  onClick={() => router.push("/role-select")}
+                  className="flex items-center justify-start gap-3 w-full px-3 py-2 text-sm text-slate-400 hover:text-blue-400 hover:bg-blue-900/20 transition"
+                >
+                  <ShieldCheck size={16} />
+                  <span>Ganti Role</span>
+                </Button>
+              )}
               <Button
                 variant="ghost"
                 onClick={handleLogout}
@@ -323,15 +348,17 @@ export default function Sidebar({ mobileOpen, setMobileOpen }: SidebarProps) {
             </div>
           ) : (
             <div className="flex flex-col items-center gap-1">
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={() => router.push("/role-select")}
-                title="Ganti Role"
-                className="text-slate-400 hover:text-blue-400 hover:bg-blue-900/20 rounded-md"
-              >
-                <ShieldCheck size={20} />
-              </Button>
+              {role !== "pic_dapur" && (
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => router.push("/role-select")}
+                  title="Ganti Role"
+                  className="text-slate-400 hover:text-blue-400 hover:bg-blue-900/20 rounded-md"
+                >
+                  <ShieldCheck size={20} />
+                </Button>
+              )}
               <Button
                 variant="ghost"
                 size="icon"

@@ -18,6 +18,7 @@ interface Contact {
   pic_phone?: string;
   sales_account_code?: string;
   receivable_account_code?: string;
+  default_role?: string;
 }
 
 interface Account {
@@ -37,7 +38,7 @@ export default function ContactsPage() {
 
   const [formData, setFormData] = useState<Partial<Contact>>({
     type: "customer", name: "", phone: "", email: "", address: "", pic_name: "", pic_phone: "",
-    sales_account_code: "", receivable_account_code: "",
+    sales_account_code: "", receivable_account_code: "", default_role: "pic_dapur",
   });
 
   useEffect(() => { fetchContacts(); fetchAccounts(); }, []);
@@ -94,7 +95,7 @@ export default function ContactsPage() {
   };
 
   const openNewModal = () => {
-    setFormData({ type: "customer", name: "", phone: "", email: "", address: "", pic_name: "", pic_phone: "", sales_account_code: "", receivable_account_code: "" });
+    setFormData({ type: "customer", name: "", phone: "", email: "", address: "", pic_name: "", pic_phone: "", sales_account_code: "", receivable_account_code: "", default_role: "pic_dapur" });
     setShowModal(true);
   };
 
@@ -235,6 +236,11 @@ export default function ContactsPage() {
                       <span className="font-semibold text-indigo-700">PIC: {c.pic_name} {c.pic_phone ? `(${c.pic_phone})` : ""}</span>
                     </div>
                   )}
+                  {c.default_role && (
+                    <div className="mt-2 pt-2 border-t border-slate-100 text-[10px] uppercase font-bold text-slate-400">
+                      Role: {c.default_role}
+                    </div>
+                  )}
                 </div>
 
 
@@ -309,6 +315,27 @@ export default function ContactsPage() {
                 value={formData.address || ""}
                 onChange={(e) => setFormData({ ...formData, address: e.target.value })}
               />
+
+              <div>
+                <label className="block text-xs font-black text-slate-600 mb-1.5 uppercase tracking-wide">
+                  Default Role Login
+                </label>
+                <select
+                  className="w-full border border-slate-200 rounded-xl p-2.5 text-slate-800 bg-slate-50 text-sm"
+                  value={formData.default_role || "pic_dapur"}
+                  onChange={(e) => setFormData({ ...formData, default_role: e.target.value })}
+                >
+                  <option value="pic_dapur">PIC Dapur (Terbatas)</option>
+                  <option value="admin_pusat">Admin Pusat</option>
+                  <option value="admin_pengadaan">Admin Pengadaan</option>
+                  <option value="manager">Manager</option>
+                  <option value="bendahara">Bendahara</option>
+                  <option value="akuntan">Akuntan</option>
+                  <option value="purchasing">Purchasing</option>
+                  <option value="gudang">Bagian Gudang</option>
+                  <option value="driver">Driver/Pengiriman</option>
+                </select>
+              </div>
 
               <button
                 type="submit" disabled={isSaving}

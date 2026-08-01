@@ -7,6 +7,7 @@ import AuthGuard from "./AuthGuard";
 import { Menu } from "lucide-react";
 import { Toaster } from "@/components/ui/sonner";
 import { AnimatePresence, motion } from "framer-motion";
+import NotificationBell from "./NotificationBell";
 
 export default function ClientLayout({ children }: { children: ReactNode }) {
   const pathname = usePathname();
@@ -53,6 +54,12 @@ export default function ClientLayout({ children }: { children: ReactNode }) {
                     Koperasi Trisakti Bhakti
                   </span>
                 </div>
+                <NotificationBell />
+              </div>
+
+              {/* DESKTOP FLOATING NOTIFICATION BELL */}
+              <div className="hidden md:block fixed top-6 right-8 z-30 print:hidden">
+                <NotificationBell />
               </div>
 
               {/* Konten Halaman */}

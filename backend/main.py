@@ -15,7 +15,8 @@ import os
 import json
 from dotenv import load_dotenv
 
-import google.generativeai as genai
+from google import genai
+from google.genai import types
 
 from reports import generate_excel_bytes, generate_financial_reports 
 
@@ -40,8 +41,7 @@ API_KEY = os.getenv("GEMINI_API_KEY")
 
 ai_client = None
 if API_KEY:
-    genai.configure(api_key=API_KEY)
-    ai_client = genai.GenerativeModel("gemini-2.5-flash")
+    ai_client = genai.Client(api_key=API_KEY)
     logger.info(f"[OK] AI API Key terdeteksi. Sistem AI siap digunakan!")
 else:
     logger.error("[ERROR] GEMINI_API_KEY tidak ditemukan di .env!")
@@ -346,9 +346,10 @@ async def parse_order_with_ai(payload: AIParseRequest):
         """
         
         response = await asyncio.to_thread(
-            ai_client.generate_content,
-            prompt,
-            generation_config=genai.types.GenerationConfig(
+            ai_client.models.generate_content,
+            model=TARGET_AI_MODEL,
+            contents=prompt,
+            config=types.GenerateContentConfig(
                 temperature=0.0,
                 response_mime_type="application/json",
             )
@@ -1558,9 +1559,10 @@ async def analyze_mutations_file(
             try:
                 full_prompt = "Anda adalah Akuntan Cerdas. Balas HANYA dengan JSON ARRAY murni tanpa teks pengantar.\n\n" + prompt_text
                 response = await asyncio.to_thread(
-                    ai_client.generate_content,
-                    full_prompt,
-                    generation_config=genai.types.GenerationConfig(
+                    ai_client.models.generate_content,
+                    model=TARGET_AI_MODEL,
+                    contents=full_prompt,
+                    config=types.GenerateContentConfig(
                         temperature=0.0,
                         response_mime_type="application/json",
                     )
@@ -2238,6 +2240,41 @@ def get_dashboard_summary():
         retur_res = supabase.table("retur").select("status").execute()
         retur_pending = sum(1 for r in (retur_res.data or []) if r.get("status") == "Pending")
 
+        # 8. Ringkasan Hari Ini (Phase D)
+        today_iso = date.today().isoformat()
+        
+        # PR masuk hari ini
+        pr_res = supabase.table("purchase_requests").select("id").gte("created_at", f"{today_iso}T00:00:00Z").execute()
+        pr_today = len(pr_res.data or [])
+        
+        # PO dibuat hari ini
+        po_res = supabase.table("purchase_orders").select("id").gte("order_date", today_iso).execute()
+        po_today = len(po_res.data or [])
+        
+        # Pengiriman Selesai Hari Ini (SJ Confirmed by Dapur today)
+        sj_res = supabase.table("delivery_orders").select("id").eq("status_penerimaan", "Confirmed").gte("delivery_date", today_iso).execute()
+        sj_confirmed_today = len(sj_res.data or [])
+        
+        # 9. Status Dapur (Phase D)
+        from datetime import timedelta
+        seven_days_ago = (date.today() - timedelta(days=7)).isoformat()
+        
+        # Ambil semua kontak dapur
+        contacts_res = supabase.table("contacts").select("id, name").eq("default_role", "pic_dapur").execute()
+        all_dapur = contacts_res.data or []
+        
+        # PR dalam 7 hari terakhir
+        recent_prs = supabase.table("purchase_requests").select("contact_id").gte("created_at", f"{seven_days_ago}T00:00:00Z").execute()
+        pr_dapur_ids = {pr["contact_id"] for pr in (recent_prs.data or []) if pr.get("contact_id")}
+        
+        dapur_no_pr = [d for d in all_dapur if d["id"] not in pr_dapur_ids]
+        
+        # SJ Confirmed dalam 7 hari terakhir
+        recent_sjs = supabase.table("delivery_orders").select("contact_id").eq("status_penerimaan", "Confirmed").gte("delivery_date", seven_days_ago).execute()
+        sj_dapur_ids = {sj["contact_id"] for sj in (recent_sjs.data or []) if sj.get("contact_id")}
+        
+        dapur_no_sj = [d for d in all_dapur if d["id"] not in sj_dapur_ids]
+
         return {
             "inventory": {
                 "value": inventory_value,
@@ -2269,10 +2306,49 @@ def get_dashboard_summary():
                 "sj_confirmed": do_confirmed,
                 "talangan_pending": tal_pending,
                 "retur_pending": retur_pending
+            },
+            "today_summary": {
+                "pr_masuk": pr_today,
+                "po_dibuat": po_today,
+                "sj_selesai": sj_confirmed_today
+            },
+            "dapur_status": {
+                "belum_pr": dapur_no_pr,
+                "belum_terima_barang": dapur_no_sj
             }
         }
     except Exception as e:
         logger.error(f"Dashboard Summary Error: {e}")
+        raise HTTPException(500, str(e))
+
+# ================================================================
+# FASE D: CASH MANAGEMENT
+# ================================================================
+
+@app.get("/cash-accounts")
+def get_cash_accounts():
+    try:
+        res = supabase.table("cash_accounts").select("*").order("id").execute()
+        return res.data
+    except Exception as e:
+        logger.error(f"Error fetching cash accounts: {e}")
+        return []
+
+class CashTransactionCreate(BaseModel):
+    account_id: int
+    transaction_type: str # IN / OUT
+    amount: float
+    reference_type: Optional[str] = 'MANUAL'
+    transaction_date: str
+    notes: Optional[str] = None
+
+@app.post("/cash-transactions")
+def create_cash_transaction(payload: CashTransactionCreate):
+    try:
+        res = supabase.table("cash_transactions").insert(payload.model_dump()).execute()
+        return res.data[0]
+    except Exception as e:
+        logger.error(f"Cash Transaction Error: {e}")
         raise HTTPException(500, str(e))
 
 # ================================================================
@@ -2329,13 +2405,14 @@ class PRCreate(BaseModel):
     pr_number: Optional[str] = None
     request_date: str
     notes: Optional[str] = None
+    contact_id: Optional[int] = None  # ID dapur pengirim (dari POS Dapur)
     items: List[PRItemCreate]
 
 @app.get("/purchase-requests")
 def get_purchase_requests():
     try:
         res = supabase.table("purchase_requests").select(
-            "*, purchase_request_items(*, products(name, unit))"
+            "*, contacts(name), purchase_request_items(*, products(name, unit))"
         ).order("created_at", desc=True).execute()
         return res.data
     except Exception as e:
@@ -2371,12 +2448,15 @@ def create_purchase_request(payload: PRCreate):
             else:
                 pr_number = "PR-0001"
 
-        pr_res = supabase.table("purchase_requests").insert({
+        pr_data = {
             "pr_number": pr_number,
             "request_date": payload.request_date,
             "notes": payload.notes,
             "status": "Pending"
-        }).execute()
+        }
+        if payload.contact_id:
+            pr_data["contact_id"] = payload.contact_id
+        pr_res = supabase.table("purchase_requests").insert(pr_data).execute()
         pr_id = pr_res.data[0]["id"]
 
         for item in payload.items:
@@ -2387,6 +2467,21 @@ def create_purchase_request(payload: PRCreate):
                 "unit": item.unit,
                 "notes": item.notes
             }).execute()
+
+        # Notifikasi jika dibuat oleh Dapur
+        if payload.contact_id:
+            try:
+                c_res = supabase.table("contacts").select("name").eq("id", payload.contact_id).execute()
+                dapur_name = c_res.data[0]["name"] if c_res.data else f"ID {payload.contact_id}"
+                
+                # Kasih tahu manager
+                supabase.table("notifications").insert({
+                    "title": "Purchase Request Baru",
+                    "message": f"Dapur {dapur_name} mengajukan PR baru ({pr_number}) yang perlu persetujuan.",
+                    "role_target": "manager"
+                }).execute()
+            except:
+                pass
 
         return {"status": "success", "pr_id": pr_id, "pr_number": pr_number}
     except Exception as e:
@@ -2650,11 +2745,38 @@ def confirm_goods_receipt(gr_id: int):
             "status": "Confirmed"
         }).eq("id", gr_id).execute()
 
-        # Update related PO status
+        # Update related PO status and Create Debt
         if gr_data.get("po_id"):
             supabase.table("purchase_orders").update({"status": "Received"}).eq("id", gr_data["po_id"]).execute()
+            
+            # B4: Auto-create debt based on PO supplier and GR items sum
+            try:
+                po_res = supabase.table("purchase_orders").select("suppliers(name), po_number").eq("id", gr_data["po_id"]).execute()
+                if po_res.data:
+                    supplier_name = po_res.data[0]["suppliers"]["name"] if po_res.data[0].get("suppliers") else "Supplier PO"
+                    po_number = po_res.data[0].get("po_number", f"PO-{gr_data['po_id']}")
+                    gr_number = gr_data.get("gr_number", f"GR-{gr_id}")
+                    
+                    total_amount = sum(
+                        float(item["received_quantity"] or 0) * float(item["unit_price"] or 0) 
+                        for item in gr_data.get("goods_receipt_items", [])
+                    )
+                    
+                    if total_amount > 0:
+                        import time
+                        debt_num = f"UTG-{gr_number.split('-')[-1]}-{int(time.time()) % 10000}"
+                        supabase.table("debts").insert({
+                            "debt_number": debt_num,
+                            "creditor_name": supplier_name,
+                            "description": f"Penerimaan Barang {gr_number} / {po_number}",
+                            "amount": total_amount,
+                            "transaction_date": receipt_date,
+                            "status": "Unpaid"
+                        }).execute()
+            except Exception as e:
+                logger.error(f"Gagal membuat hutang otomatis dari GR: {e}")
 
-        return {"status": "success", "message": "Penerimaan barang dikonfirmasi, stok berhasil diperbarui"}
+        return {"status": "success", "message": "Penerimaan barang dikonfirmasi, stok berhasil diperbarui, dan tagihan hutang terbuat."}
     except HTTPException:
         raise
     except Exception as e:
@@ -2766,8 +2888,9 @@ def mark_delivered(do_id: int):
         raise HTTPException(500, str(e))
 
 class DOItemUpdate(BaseModel):
-    id: int
-    quantity_delivered: float
+    id: int # ini adalah item_id
+    product_id: int
+    received_quantity: float
     notes: Optional[str] = None
 
 class DOConfirm(BaseModel):
@@ -2797,11 +2920,29 @@ def confirm_delivery_order(do_id: int, payload: DOConfirm):
             update_data = {}
             if item["id"] in item_updates_map:
                 upd = item_updates_map[item["id"]]
-                update_data["quantity_delivered"] = upd.quantity_delivered
+                update_data["received_quantity"] = upd.received_quantity
+                
+                if upd.received_quantity < item["quantity_ordered"]:
+                    # Create notification for discrepancy
+                    try:
+                        supabase.table("notifications").insert({
+                            "title": "Selisih Penerimaan Dapur",
+                            "message": f"Dapur {do_data.get('contacts',{}).get('name','')} menerima DO {do_data.get('do_number')} kurang dari jumlah kirim.",
+                            "role_target": "admin_pusat"
+                        }).execute()
+                    except:
+                        pass
+                        
                 if upd.notes:
                     update_data["notes"] = upd.notes
                 if update_data:
                     supabase.table("delivery_order_items").update(update_data).eq("id", item["id"]).execute()
+
+        # Update DO status
+        supabase.table("delivery_orders").update({
+            "status": "Confirmed",
+            "status_penerimaan": "Confirmed"
+        }).eq("id", do_id).execute()
 
         do_updated = supabase.table("delivery_orders").select(
             "*, delivery_order_items(*)"
@@ -2809,7 +2950,7 @@ def confirm_delivery_order(do_id: int, payload: DOConfirm):
         items_final = do_updated.data[0].get("delivery_order_items", [])
 
         for item in items_final:
-            qty_out = float(item.get("quantity_delivered") or item.get("quantity_ordered") or 0)
+            qty_out = float(item.get("received_quantity") or item.get("quantity_ordered") or 0)
             product_id = item["product_id"]
             if qty_out <= 0:
                 continue
@@ -2828,7 +2969,7 @@ def confirm_delivery_order(do_id: int, payload: DOConfirm):
             }).execute()
 
         total_invoice = sum(
-            float(i.get("quantity_delivered") or i.get("quantity_ordered") or 0) * float(i.get("unit_price") or 0)
+            float(i.get("received_quantity") or i.get("quantity_ordered") or 0) * float(i.get("unit_price") or 0)
             for i in items_final
         )
         inv_number = f"INV-{do_data.get('do_number', do_id)}"
@@ -2852,7 +2993,7 @@ def confirm_delivery_order(do_id: int, payload: DOConfirm):
             if inv_res.data:
                 inv_id = inv_res.data[0]["id"]
                 for item in items_final:
-                    qty = float(item.get("quantity_delivered") or item.get("quantity_ordered") or 0)
+                    qty = float(item.get("received_quantity") or item.get("quantity_ordered") or 0)
                     price = float(item.get("unit_price") or 0)
                     supabase.table("invoice_items").insert({
                         "invoice_id": inv_id,
@@ -3154,6 +3295,30 @@ def approve_retur(retur_id: int):
 def reject_retur(retur_id: int):
     try:
         supabase.table("retur").update({"status": "Rejected"}).eq("id", retur_id).execute()
+        return {"status": "success"}
+    except Exception as e:
+        raise HTTPException(500, str(e))
+
+# ================================================================
+# FASE C: NOTIFICATION CENTER
+# ================================================================
+
+@app.get("/notifications")
+def get_notifications(role: Optional[str] = None):
+    try:
+        query = supabase.table("notifications").select("*").order("created_at", desc=True).limit(50)
+        if role:
+            query = query.eq("role_target", role)
+        res = query.execute()
+        return res.data
+    except Exception as e:
+        logger.error(f"Error fetching notifications: {e}")
+        return []
+
+@app.patch("/notifications/{notif_id}/read")
+def mark_notification_read(notif_id: int):
+    try:
+        supabase.table("notifications").update({"is_read": True}).eq("id", notif_id).execute()
         return {"status": "success"}
     except Exception as e:
         raise HTTPException(500, str(e))

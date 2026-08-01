@@ -31,6 +31,7 @@ import SearchableSelect from "@/components/SearchableSelect";
 import { toast } from "sonner";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { useRole } from "@/lib/useRole";
 
 type Product = {
   id: number;
@@ -84,6 +85,7 @@ const getCategoryEmoji = (cat: string) =>
 
 export default function POSPage() {
   const router = useRouter();
+  const { role, loading: roleLoading } = useRole();
 
   const [products, setProducts] = useState<Product[]>([]);
   const [contacts, setContacts] = useState<Contact[]>([]);
@@ -104,6 +106,13 @@ export default function POSPage() {
   const [isImportOpen, setIsImportOpen] = useState(false);
   const [importText, setImportText] = useState("");
   const [isAiProcessing, setIsAiProcessing] = useState(false);
+
+  // Proteksi: dapur tidak boleh ke sini
+  useEffect(() => {
+    if (!roleLoading && role === "pic_dapur") {
+      router.replace("/dapur/pos");
+    }
+  }, [role, roleLoading, router]);
 
   useEffect(() => {
     const savedCart = localStorage.getItem("pos_cart");

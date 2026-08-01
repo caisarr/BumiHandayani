@@ -5,11 +5,14 @@ import { supabase } from "@/lib/supabase";
 import {
   ALL_ROLES,
   setSelectedRole,
+  setDapurSession,
   isKoperasiAccount,
+  isDapurAccount,
   RoleName,
 } from "@/lib/useRole";
 import { Loader2, ShieldCheck, LogOut } from "lucide-react";
 import { toast } from "sonner";
+import { api } from "@/lib/axios";
 
 export default function RoleSelectPage() {
   const router = useRouter();
@@ -18,11 +21,48 @@ export default function RoleSelectPage() {
   const [selecting, setSelecting] = useState<RoleName | null>(null);
 
   useEffect(() => {
-    supabase.auth.getUser().then(({ data: { user } }) => {
+    const initUser = async () => {
+      const { data: { user } } = await supabase.auth.getUser();
       if (!user) { router.replace("/login"); return; }
-      setUserEmail(user.email || "");
+
+      const email = user.email || "";
+      setUserEmail(email);
+
+      // Jika akun dapur (@koperasi.internal): auto-assign role dan redirect
+      if (isDapurAccount(email)) {
+        try {
+          // Fetch contacts untuk ambil default_role dan contact info
+          const res = await api.get("/contacts");
+          const contacts: any[] = res.data || [];
+          const match = contacts.find(
+            (c: any) => c.email && c.email.toLowerCase() === email.toLowerCase()
+          );
+
+          const defaultRole = (match?.default_role as RoleName) || "pic_dapur";
+          setSelectedRole(defaultRole);
+
+          if (match) {
+            setDapurSession(match.id, match.name);
+          }
+
+          if (defaultRole === "pic_dapur") {
+            router.replace("/dapur/dashboard");
+          } else {
+            router.replace("/");
+          }
+          return;
+        } catch {
+          // Fallback: tetap set role pic_dapur
+          setSelectedRole("pic_dapur");
+          router.replace("/dapur/dashboard");
+          return;
+        }
+      }
+
       setLoading(false);
-    });
+    };
+
+    initUser();
   }, [router]);
 
   const isKoperasi = isKoperasiAccount(userEmail);

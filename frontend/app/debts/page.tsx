@@ -110,6 +110,24 @@ export default function DebtsPage() {
 
   const totalUtang = debts.filter(d => d.status === "Unpaid").reduce((acc, curr) => acc + Number(curr.amount), 0);
 
+  // B4: Aging Analysis
+  const now = new Date();
+  const aging = {
+    "0-30": 0,
+    "31-60": 0,
+    ">60": 0
+  };
+
+  debts.filter(d => d.status === "Unpaid").forEach(d => {
+    const trxDate = new Date(d.transaction_date);
+    const diffTime = Math.abs(now.getTime() - trxDate.getTime());
+    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+    
+    if (diffDays <= 30) aging["0-30"] += Number(d.amount);
+    else if (diffDays <= 60) aging["31-60"] += Number(d.amount);
+    else aging[">60"] += Number(d.amount);
+  });
+
   return (
     <div className="min-h-screen p-4 md:p-8 font-sans text-slate-900">
       <div className="max-w-6xl mx-auto">
@@ -126,11 +144,11 @@ export default function DebtsPage() {
           </Button>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
-          <div className="glass-panel p-4 rounded-2xl md:col-span-2 flex items-center gap-3">
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+          <div className="glass-panel p-4 rounded-2xl md:col-span-1 flex items-center gap-3">
             <div className="relative flex-1">
               <Input
-                placeholder="Cari nama, deskripsi, atau nomor..."
+                placeholder="Cari utang..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="pl-10 bg-slate-50 border-slate-200"
@@ -141,6 +159,14 @@ export default function DebtsPage() {
           <div className="rounded-2xl p-4 bg-gradient-to-br from-rose-500 to-pink-600 text-white shadow-lg shadow-rose-500/20">
             <p className="text-[10px] uppercase font-black tracking-widest opacity-80">Total Utang Berjalan</p>
             <p className="text-xl font-black mt-1 leading-tight">{formatRupiah(totalUtang)}</p>
+          </div>
+          <div className="rounded-2xl p-4 bg-gradient-to-br from-amber-400 to-amber-500 text-white shadow-lg shadow-amber-500/20">
+            <p className="text-[10px] uppercase font-black tracking-widest opacity-80">Umur 0-30 Hari</p>
+            <p className="text-lg font-black mt-1 leading-tight">{formatRupiah(aging["0-30"])}</p>
+          </div>
+          <div className="rounded-2xl p-4 bg-gradient-to-br from-rose-600 to-rose-700 text-white shadow-lg shadow-rose-600/20">
+            <p className="text-[10px] uppercase font-black tracking-widest opacity-80">Umur &gt;30 Hari (Overdue)</p>
+            <p className="text-lg font-black mt-1 leading-tight">{formatRupiah(aging["31-60"] + aging[">60"])}</p>
           </div>
         </div>
 

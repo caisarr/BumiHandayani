@@ -5,10 +5,11 @@ import Link from "next/link";
 import { ArrowLeft, Plus, Loader2, CheckCircle, XCircle, Clock, ChevronDown, ChevronUp, Trash2, Save } from "lucide-react";
 import { toast } from "sonner";
 import SearchableSelect from "@/components/SearchableSelect";
+import { useRole } from "@/lib/useRole";
 
 type Product = { id: number; name: string; unit: string; };
 type PRItem = { product_id: number; quantity: number; unit: string; notes: string; };
-type PR = { id: number; pr_number: string; request_date: string; notes: string; status: string; purchase_request_items: any[]; };
+type PR = { id: number; pr_number: string; request_date: string; notes: string; status: string; contact_id?: number; contacts?: { name: string }; purchase_request_items: any[]; };
 
 const statusColor: Record<string, string> = {
   Pending: "bg-amber-100 text-amber-700",
@@ -18,6 +19,7 @@ const statusColor: Record<string, string> = {
 };
 
 export default function PurchaseRequestsPage() {
+  const { role } = useRole();
   const [prs, setPrs] = useState<PR[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
@@ -27,6 +29,7 @@ export default function PurchaseRequestsPage() {
   const [date, setDate] = useState(new Date().toISOString().split("T")[0]);
   const [notes, setNotes] = useState("");
   const [items, setItems] = useState<PRItem[]>([{ product_id: 0, quantity: 1, unit: "", notes: "" }]);
+  const [selectedDapur, setSelectedDapur] = useState<string>("ALL");
 
   const fetch = async () => {
     setLoading(true);
@@ -72,6 +75,10 @@ export default function PurchaseRequestsPage() {
       fetch();
     } catch { toast.error("Gagal memproses"); }
   };
+
+  const canApprove = role === "superadmin" || role === "manager";
+  const dapurList = Array.from(new Set(prs.map(pr => pr.contacts?.name).filter(Boolean))) as string[];
+  const filteredPrs = prs.filter(pr => selectedDapur === "ALL" || pr.contacts?.name === selectedDapur);
 
   return (
     <div className="min-h-screen bg-transparent p-6 md:p-8 font-sans text-slate-800">
@@ -143,30 +150,52 @@ export default function PurchaseRequestsPage() {
 
         <div className="glass-panel rounded-3xl border border-slate-200 bg-white shadow-sm overflow-hidden">
           <div className="p-5 border-b border-slate-100 flex justify-between items-center bg-slate-50/50">
-            <p className="text-sm font-medium text-slate-600">{prs.length} Purchase Request</p>
-            {!showForm && <button onClick={() => setShowForm(true)} className="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-xl text-sm font-bold flex items-center gap-2 transition shadow-md"><Plus size={16} /> Buat PR Baru</button>}
+            <p className="text-sm font-medium text-slate-600">{filteredPrs.length} Purchase Request</p>
+            
+            <div className="flex items-center gap-3">
+              <select 
+                value={selectedDapur} 
+                onChange={(e) => setSelectedDapur(e.target.value)}
+                className="bg-slate-50 border border-slate-200 text-slate-700 text-sm rounded-xl px-4 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-400"
+              >
+                <option value="ALL">Semua Dapur</option>
+                {dapurList.map(dapur => (
+                  <option key={dapur} value={dapur}>{dapur}</option>
+                ))}
+              </select>
+
+              {!showForm && <button onClick={() => setShowForm(true)} className="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-xl text-sm font-bold flex items-center gap-2 transition shadow-md"><Plus size={16} /> Buat PR Baru</button>}
+            </div>
           </div>
 
           {loading ? <div className="p-12 flex justify-center"><Loader2 className="animate-spin text-slate-400" size={28} /></div>
-          : prs.length === 0 ? <div className="p-12 text-center text-slate-500">Belum ada Purchase Request.</div>
+          : filteredPrs.length === 0 ? <div className="p-12 text-center text-slate-500">Belum ada Purchase Request.</div>
           : (
             <div className="divide-y divide-slate-100">
-              {prs.map(pr => (
+              {filteredPrs.map(pr => (
                 <div key={pr.id} className="p-5 hover:bg-slate-50 transition">
                   <div className="flex items-start justify-between gap-4">
                     <div className="flex-1">
                       <div className="flex items-center gap-3 mb-1">
                         <span className="font-bold text-slate-800">{pr.pr_number}</span>
+                        {pr.contacts?.name && (
+                          <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700">
+                            Dari: {pr.contacts.name}
+                          </span>
+                        )}
                         <span className={`text-xs font-bold px-2.5 py-0.5 rounded-full ${statusColor[pr.status] || "bg-slate-100 text-slate-600"}`}>{pr.status}</span>
                       </div>
                       <p className="text-sm text-slate-500">{new Date(pr.request_date).toLocaleDateString("id-ID", { day: "2-digit", month: "long", year: "numeric" })}</p>
                       {pr.notes && <p className="text-sm text-slate-600 mt-1 italic">"{pr.notes}"</p>}
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
-                      {pr.status === "Pending" && (<>
+                      {pr.status === "Pending" && canApprove && (<>
                         <button onClick={() => handleAction(pr.id, "approve")} className="flex items-center gap-1.5 bg-emerald-500 hover:bg-emerald-600 text-white px-3 py-1.5 rounded-lg text-xs font-bold transition"><CheckCircle size={13} /> Setujui</button>
                         <button onClick={() => handleAction(pr.id, "reject")} className="flex items-center gap-1.5 bg-rose-500 hover:bg-rose-600 text-white px-3 py-1.5 rounded-lg text-xs font-bold transition"><XCircle size={13} /> Tolak</button>
                       </>)}
+                      {pr.status === "Pending" && !canApprove && (
+                        <span className="text-xs text-amber-600 font-bold bg-amber-50 px-3 py-1.5 rounded-lg">Menunggu Persetujuan Manager</span>
+                      )}
                       {pr.status === "Approved" && (
                         <Link href={`/purchase-orders/create?pr_id=${pr.id}`} className="flex items-center gap-1.5 bg-blue-500 hover:bg-blue-600 text-white px-3 py-1.5 rounded-lg text-xs font-bold transition">Buat PO</Link>
                       )}

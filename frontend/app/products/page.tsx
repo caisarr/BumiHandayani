@@ -43,7 +43,8 @@ export default function ProductsPage() {
     cost_price: 0,
     stock: 0,
     opening_balance_account: "3-1100",
-    future_price: 0, // <--- FIELD BARU
+    future_price: 0, 
+    location: "", // <--- FIELD BARU FASE C
   });
 
   const {
@@ -88,7 +89,8 @@ export default function ProductsPage() {
       cost_price: 0,
       stock: 0,
       opening_balance_account: "3-1100",
-      future_price: 0, // <--- RESET
+      future_price: 0, 
+      location: "", 
     });
     setIsEditing(false);
     setEditId(null);
@@ -110,7 +112,8 @@ export default function ProductsPage() {
       cost_price: product.cost_price,
       stock: 0,
       opening_balance_account: "3-1100",
-      future_price: product.future_price || 0, // <--- LOAD DATA
+      future_price: product.future_price || 0,
+      location: product.location || "",
     });
     setEditId(product.id);
     setIsEditing(true);
@@ -273,6 +276,9 @@ export default function ProductsPage() {
                         <p className="font-bold text-slate-800 text-sm">{p.name}</p>
                         <div className="text-xs text-slate-400 mt-0.5 flex items-center gap-2">
                           <span>/{p.unit}</span>
+                          {p.location && (
+                            <span className="badge badge-indigo">Lokasi: {p.location}</span>
+                          )}
                           {p.future_price > 0 && (
                             <span className="badge badge-amber">Next: Rp {p.future_price.toLocaleString()}</span>
                           )}
@@ -383,6 +389,20 @@ export default function ProductsPage() {
                     value={formData.unit}
                     onChange={(e) =>
                       setFormData((prev) => ({ ...prev, unit: e.target.value }))
+                    }
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-500 uppercase mb-1">
+                    Lokasi Gudang
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="Contoh: Rak A1"
+                    className="w-full border rounded-lg p-2.5 outline-none focus:ring-2 focus:ring-blue-500"
+                    value={formData.location}
+                    onChange={(e) =>
+                      setFormData((prev) => ({ ...prev, location: e.target.value }))
                     }
                   />
                 </div>

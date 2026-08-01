@@ -4,7 +4,7 @@ import { supabase } from "@/lib/supabase";
 import { useRouter } from "next/navigation";
 import {
   Lock,
-  Mail,
+  User,
   Loader2,
   ArrowRight,
   ShieldCheck,
@@ -14,7 +14,7 @@ import {
 
 export default function LoginPage() {
   const router = useRouter();
-  const [email, setEmail] = useState("");
+  const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -30,9 +30,14 @@ export default function LoginPage() {
     setLoading(true);
     setError(null);
 
+    // Smart login: jika tidak ada @, tambahkan @koperasi.internal
+    const emailToSend = username.trim().includes("@")
+      ? username.trim()
+      : `${username.trim()}@koperasi.internal`;
+
     try {
       const { data, error } = await supabase.auth.signInWithPassword({
-        email,
+        email: emailToSend,
         password,
       });
 
@@ -44,7 +49,7 @@ export default function LoginPage() {
         router.push("/role-select");
       }
     } catch (err: any) {
-      setError("Email atau password salah.");
+      setError("Username/email atau password salah.");
     } finally {
       setLoading(false);
     }
@@ -95,23 +100,23 @@ export default function LoginPage() {
 
         {/* Login Form */}
         <form onSubmit={handleLogin} className="space-y-5">
-          {/* Email Field */}
+          {/* Username / Email Field */}
           <div className="space-y-1.5">
             <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider ml-1">
-              Email
+              Username / Email
             </label>
             <div className="relative group">
               <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                <Mail className="h-5 w-5 text-slate-500 group-focus-within:text-[#58a6ff] transition-colors" />
+                <User className="h-5 w-5 text-slate-500 group-focus-within:text-[#58a6ff] transition-colors" />
               </div>
               <input
-                type="email"
+                type="text"
                 required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
                 // Input gelap dengan border slate-700
                 className="block w-full pl-10 pr-4 py-2.5 bg-[#0d1117] border border-slate-700 rounded-lg text-slate-200 placeholder:text-slate-600 focus:outline-none focus:border-[#1f6feb] focus:ring-1 focus:ring-[#1f6feb] transition-all text-sm"
-                placeholder="admin@koperasi.com"
+                placeholder="Username dapur atau email koperasi"
               />
             </div>
           </div>
