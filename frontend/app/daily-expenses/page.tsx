@@ -110,7 +110,7 @@ export default function DailyExpensesPage() {
 
       // 🔥 TEKNIK BYPASS LIMIT PAGINATION SUPABASE 🔥
       // Sistem akan menarik data per blok 15 hari agar tidak pernah menabrak limit 1000 baris
-      let currentStart = new Date(startDate);
+      const currentStart = new Date(startDate);
       const finalEnd = new Date(endDate);
       let allData: any[] = [];
 

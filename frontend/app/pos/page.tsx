@@ -176,7 +176,7 @@ export default function POSPage() {
     priceOverride: number | null = null
   ) => {
     const existingIdx = cart.findIndex((c) => c.id === product.id);
-    let newCart = [...cart];
+    const newCart = [...cart];
     const priceToUse = priceOverride !== null ? priceOverride : product.price;
 
     if (existingIdx >= 0) {
@@ -271,7 +271,7 @@ export default function POSPage() {
       const res = await api.post("/ai/parse-order", { raw_text: importText });
       const aiItems = res.data.items;
       let count = 0;
-      let currentCart = [...cart];
+      const currentCart = [...cart];
 
       if (!aiItems || !Array.isArray(aiItems))
         throw new Error("Format respon AI tidak valid");
