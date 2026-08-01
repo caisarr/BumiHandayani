@@ -293,11 +293,15 @@ export default function POSPage() {
             item.price !== null && item.price > 0 ? item.price : product.price;
           const qtyToAdd = parseFloat(item.qty) || 1;
 
+          // Fix: normalisasi nama (lowercase+trim) dan harga (round) agar tidak double-add
+          const normalizeStr = (s: string) => s.toLowerCase().trim();
+          const normalizePrice = (p: number) => Math.round(p);
+
           const existingIdx = currentCart.findIndex(
             (c) =>
               c.id === product!.id &&
-              (c.custom_name || c.name) === itemName &&
-              c.price === priceToUse
+              normalizeStr(c.custom_name || c.name) === normalizeStr(itemName) &&
+              normalizePrice(c.price as number) === normalizePrice(priceToUse)
           );
 
           if (existingIdx >= 0) {
