@@ -136,11 +136,9 @@ export function useRole() {
         const { data: { user } } = await supabase.auth.getUser();
         if (!user?.email) return;
         const { api } = await import("@/lib/axios");
-        const res = await api.get("/contacts");
+        const res = await api.get(`/contacts?email=${encodeURIComponent(user.email)}`);
         const contacts: any[] = res.data || [];
-        const match = contacts.find(
-          (c: any) => c.email && c.email.toLowerCase() === user.email!.toLowerCase()
-        );
+        const match = contacts[0];
         if (match) {
           setPicContactId(match.id);
           setPicContactName(match.name);

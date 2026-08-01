@@ -849,9 +849,14 @@ def get_chart_of_accounts():
     return res.data
 
 @app.get("/contacts")
-def get_contacts():
-    try: return supabase.table("contacts").select("*").order("name").execute().data
-    except: return []
+def get_contacts(email: Optional[str] = None):
+    try: 
+        query = supabase.table("contacts").select("*").order("name")
+        if email:
+            query = query.ilike("email", email)
+        return query.execute().data
+    except: 
+        return []
     
 @app.post("/contacts")
 def create_contact(payload: ContactModel):
@@ -2409,11 +2414,17 @@ class PRCreate(BaseModel):
     items: List[PRItemCreate]
 
 @app.get("/purchase-requests")
-def get_purchase_requests():
+def get_purchase_requests(contact_id: Optional[int] = None, status: Optional[str] = None):
     try:
-        res = supabase.table("purchase_requests").select(
+        query = supabase.table("purchase_requests").select(
             "*, contacts(name), purchase_request_items(*, products(name, unit))"
-        ).order("created_at", desc=True).execute()
+        ).order("created_at", desc=True)
+        if contact_id:
+            query = query.eq("contact_id", contact_id)
+        if status:
+            query = query.eq("status", status)
+            
+        res = query.execute()
         return res.data
     except Exception as e:
         raise HTTPException(500, str(e))

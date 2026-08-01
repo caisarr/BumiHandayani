@@ -52,24 +52,13 @@ export default function DapurDashboardPage() {
     const fetchDashboard = async () => {
       try {
         const [prRes, invRes] = await Promise.all([
-          api.get("/purchase-requests"),
-          api.get("/invoices")
+          api.get(`/purchase-requests?contact_id=${picContactId}&status=Pending`),
+          api.get(`/invoices?contact_id=${picContactId}`)
         ]);
 
-        // Filter PR milik dapur ini yang statusnya Pending
-        const myPRs = (prRes.data || []).filter(
-          (pr: any) => pr.contact_id === picContactId && pr.status === "Pending"
-        );
-
-        // Filter invoice milik dapur ini
-        const myInvoices = (invRes.data || []).filter(
-          (inv: any) => inv.contact_id === picContactId
-        );
-
-        // Sort invoice terbaru dulu
-        myInvoices.sort(
-          (a: any, b: any) => new Date(b.date).getTime() - new Date(a.date).getTime()
-        );
+        // Karena sudah difilter di backend, kita tinggal memprosesnya
+        const myPRs = prRes.data || [];
+        const myInvoices = invRes.data || [];
 
         const totalUnpaid = myInvoices
           .filter((i: any) => i.status === "Unpaid")
@@ -78,7 +67,7 @@ export default function DapurDashboardPage() {
         setSummary({
           prPending: myPRs.length,
           unpaidTotal: totalUnpaid,
-          recentInvoices: myInvoices.slice(0, 3), // Ambil 3 terakhir
+          recentInvoices: myInvoices.slice(0, 3), // Backend invoice default order date desc
         });
       } catch (error) {
         console.error("Gagal memuat dashboard", error);

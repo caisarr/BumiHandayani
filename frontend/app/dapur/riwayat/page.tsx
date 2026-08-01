@@ -56,12 +56,8 @@ export default function DapurRiwayatPage() {
     if (!picContactId) return;
     const fetchInvoices = async () => {
       try {
-        const res = await api.get("/invoices");
-        const allInvoices: Invoice[] = res.data || [];
-        // Filter hanya invoice milik dapur ini
-        const myInvoices = allInvoices.filter(
-          (inv) => inv.contact_id === picContactId
-        );
+        const res = await api.get(`/invoices?contact_id=${picContactId}`);
+        const myInvoices: Invoice[] = res.data || [];
         // Sort terbaru dulu
         myInvoices.sort(
           (a, b) => new Date(b.transaction_date).getTime() - new Date(a.transaction_date).getTime()
