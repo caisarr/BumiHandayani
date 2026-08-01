@@ -90,6 +90,7 @@ const koperasiMenuItems: { category: string; items: MenuItem[] }[] = [
   {
     category: "Laporan",
     items: [
+      { name: "Laporan Keuangan", href: "/reports", icon: PieChart },
       { name: "Pelacakan Produk", href: "/reports/trace", icon: Search },
       { name: "Cek Nominal", href: "/cek-invoice", icon: Search },
     ],

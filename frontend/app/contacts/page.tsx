@@ -329,10 +329,8 @@ export default function ContactsPage() {
                   <option value="admin_pusat">Admin Pusat</option>
                   <option value="admin_pengadaan">Admin Pengadaan</option>
                   <option value="manager">Manager</option>
-                  <option value="bendahara">Bendahara</option>
-                  <option value="akuntan">Akuntan</option>
-                  <option value="purchasing">Purchasing</option>
-                  <option value="gudang">Bagian Gudang</option>
+                  <option value="keuangan">Keuangan (Bendahara & Akuntan)</option>
+                  <option value="logistik_pembelian">Logistik & Purchasing</option>
                   <option value="driver">Driver/Pengiriman</option>
                 </select>
               </div>

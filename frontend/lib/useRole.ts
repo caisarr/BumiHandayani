@@ -3,12 +3,10 @@ import { useEffect, useState } from "react";
 export type RoleName =
   | "superadmin"
   | "manager"
-  | "bendahara"
+  | "keuangan"
   | "admin_pengadaan"
   | "admin_pusat"
-  | "akuntan"
-  | "purchasing"
-  | "gudang"
+  | "logistik_pembelian"
   | "driver"
   | "pic_dapur";
 
@@ -29,10 +27,10 @@ export const ALL_ROLES: RoleDefinition[] = [
     privileged: true,
   },
   {
-    name: "bendahara",
-    display: "Bendahara",
-    description: "Kelola invoice, piutang, hutang, approval talangan",
-    color: "from-indigo-600 to-blue-700",
+    name: "keuangan",
+    display: "Keuangan (Bendahara & Akuntan)",
+    description: "Kelola invoice, hutang piutang, dan laporan keuangan",
+    color: "from-blue-600 to-cyan-700",
     privileged: true,
   },
   {
@@ -57,23 +55,9 @@ export const ALL_ROLES: RoleDefinition[] = [
     privileged: false,
   },
   {
-    name: "akuntan",
-    display: "Akuntan",
-    description: "Akses laporan keuangan, jurnal, dan laba rugi",
-    color: "from-blue-500 to-cyan-600",
-    privileged: true,
-  },
-  {
-    name: "purchasing",
-    display: "Purchasing",
-    description: "Negosiasi supplier dan pembuatan PO",
-    color: "from-fuchsia-600 to-pink-700",
-    privileged: true,
-  },
-  {
-    name: "gudang",
-    display: "Gudang & Logistik",
-    description: "Penerimaan barang masuk dan pengiriman ke dapur",
+    name: "logistik_pembelian",
+    display: "Logistik & Purchasing",
+    description: "Penerimaan barang, pembuatan PO, dan pengiriman ke dapur",
     color: "from-yellow-600 to-orange-700",
     privileged: true,
   },
@@ -171,7 +155,7 @@ export function useRole() {
   }, [role]);
 
   const isSuperAdmin =
-    role === "superadmin" || role === "bendahara";
+    role === "superadmin" || role === "keuangan";
 
   const isDapur = role === "pic_dapur";
 
@@ -232,32 +216,33 @@ export function clearSelectedRole() {
 
 export function isKoperasiAccount(email: string) {
   const check = email.toLowerCase();
-  return check === KOPERASI_EMAIL.toLowerCase() || check === "c4isar@gmail.com";
+  return check === KOPERASI_EMAIL.toLowerCase() || check === "c4isar@gmail.com" || check === "koperasitrisaktibhaktinusantar@gmail.com";
 }
 
 // Pemetaan route → role yang boleh akses
 export const ROLE_ACCESS: Record<string, RoleName[]> = {
-  "/suppliers":              ["superadmin", "admin_pengadaan", "manager"],
-  "/purchase-requests":      ["superadmin", "admin_pengadaan", "manager"],
-  "/purchase-orders":        ["superadmin", "admin_pengadaan", "manager"],
-  "/goods-receipt":          ["superadmin", "admin_pengadaan"],
-  "/surat-jalan":            ["superadmin", "admin_pusat", "manager", "admin_pengadaan"],
+  "/suppliers":              ["superadmin", "admin_pengadaan", "manager", "logistik_pembelian"],
+  "/purchase-requests":      ["superadmin", "admin_pengadaan", "manager", "logistik_pembelian"],
+  "/purchase-orders":        ["superadmin", "admin_pengadaan", "manager", "logistik_pembelian"],
+  "/goods-receipt":          ["superadmin", "admin_pengadaan", "logistik_pembelian"],
+  "/surat-jalan":            ["superadmin", "admin_pusat", "manager", "admin_pengadaan", "driver", "logistik_pembelian"],
   "/talangan/ajukan":        ["superadmin", "pic_dapur", "admin_pusat"],
-  "/talangan/persetujuan":   ["superadmin", "bendahara", "manager"],
+  "/talangan/persetujuan":   ["superadmin", "keuangan", "manager"],
   "/retur/ajukan":           ["superadmin", "pic_dapur", "admin_pusat"],
   "/retur/persetujuan":      ["superadmin", "admin_pengadaan", "manager"],
-  "/transactions":           ["superadmin", "bendahara", "manager"],
-  "/invoices/download":      ["superadmin", "bendahara", "manager"],
-  "/debts":                  ["superadmin", "bendahara", "manager"],
-  "/purchases":              ["superadmin", "admin_pengadaan", "bendahara"],
-  "/purchases/history":      ["superadmin", "admin_pengadaan", "bendahara", "manager"],
+  "/transactions":           ["superadmin", "keuangan", "manager"],
+  "/invoices/download":      ["superadmin", "keuangan", "manager"],
+  "/debts":                  ["superadmin", "keuangan", "manager"],
+  "/purchases":              ["superadmin", "admin_pengadaan", "keuangan", "logistik_pembelian"],
+  "/purchases/history":      ["superadmin", "admin_pengadaan", "keuangan", "manager", "logistik_pembelian"],
+  "/reports":                ["superadmin", "manager", "keuangan"],
   "/reports/trace":          ["superadmin", "manager", "admin_pengadaan"],
-  "/reports/profit":         ["superadmin", "manager", "bendahara"],
-  "/salary-slips":           ["superadmin", "bendahara", "manager"],
-  "/products":               ["superadmin", "admin_pengadaan", "manager"],
+  "/reports/profit":         ["superadmin", "manager", "keuangan"],
+  "/salary-slips":           ["superadmin", "keuangan", "manager"],
+  "/products":               ["superadmin", "admin_pengadaan", "manager", "logistik_pembelian"],
   "/contacts":               ["superadmin", "admin_pusat", "manager"],
   "/internal-pricelist":     ["superadmin", "admin_pusat", "manager"],
   "/pricelist":              ["superadmin", "admin_pusat", "admin_pengadaan"],
-  "/invoices/grouped":       ["superadmin", "bendahara", "manager", "admin_pusat"],
-  "/receipts":               ["superadmin", "bendahara", "admin_pusat"],
+  "/invoices/grouped":       ["superadmin", "keuangan", "manager", "admin_pusat"],
+  "/receipts":               ["superadmin", "keuangan", "admin_pusat"],
 };

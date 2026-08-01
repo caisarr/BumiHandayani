@@ -169,7 +169,7 @@ function TalanganPersetujuanContent() {
 
 export default function TalanganPersetujuanPage() {
   return (
-    <RoleGuard allowedRoles={["superadmin", "bendahara", "manager"]}>
+    <RoleGuard allowedRoles={["superadmin", "keuangan", "manager"]}>
       <div className="min-h-screen bg-transparent p-6 md:p-8 font-sans text-slate-800">
         <TalanganPersetujuanContent />
       </div>

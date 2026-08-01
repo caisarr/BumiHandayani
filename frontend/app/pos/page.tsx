@@ -56,32 +56,29 @@ type CartItem = Omit<Product, "price" | "cost_price"> & {
 };
 
 const CATEGORIES = [
-  { key: "SEMUA", emoji: "🛒" },
-  { key: "KARBOHIDRAT", emoji: "🌾" },
-  { key: "BUMBU", emoji: "🌶️" },
-  { key: "SAYUR", emoji: "🥬" },
-  { key: "PROTEIN", emoji: "🥩" },
-  { key: "KEDELAI", emoji: "🫘" },
-  { key: "BUAH", emoji: "🍊" },
-  { key: "SNACK", emoji: "🍿" },
-  { key: "OPERASIONAL", emoji: "⚙️" },
-  { key: "LAINNYA", emoji: "📦" },
+  { key: "SEMUA" },
+  { key: "KARBOHIDRAT" },
+  { key: "BUMBU" },
+  { key: "SAYUR" },
+  { key: "PROTEIN" },
+  { key: "KEDELAI" },
+  { key: "BUAH" },
+  { key: "SNACK" },
+  { key: "OPERASIONAL" },
+  { key: "LAINNYA" },
 ];
 
 const CATEGORY_COLORS: Record<string, string> = {
-  KARBOHIDRAT: "bg-amber-100 text-amber-700 border-amber-200",
-  BUMBU: "bg-red-100 text-red-700 border-red-200",
-  SAYUR: "bg-green-100 text-green-700 border-green-200",
-  PROTEIN: "bg-rose-100 text-rose-700 border-rose-200",
-  KEDELAI: "bg-yellow-100 text-yellow-700 border-yellow-200",
-  BUAH: "bg-orange-100 text-orange-700 border-orange-200",
-  SNACK: "bg-purple-100 text-purple-700 border-purple-200",
-  OPERASIONAL: "bg-blue-100 text-blue-700 border-blue-200",
-  LAINNYA: "bg-slate-100 text-slate-600 border-slate-200",
+  KARBOHIDRAT: "bg-slate-100 text-slate-700 border-slate-200",
+  BUMBU: "bg-slate-100 text-slate-700 border-slate-200",
+  SAYUR: "bg-slate-100 text-slate-700 border-slate-200",
+  PROTEIN: "bg-slate-100 text-slate-700 border-slate-200",
+  KEDELAI: "bg-slate-100 text-slate-700 border-slate-200",
+  BUAH: "bg-slate-100 text-slate-700 border-slate-200",
+  SNACK: "bg-slate-100 text-slate-700 border-slate-200",
+  OPERASIONAL: "bg-slate-100 text-slate-700 border-slate-200",
+  LAINNYA: "bg-slate-100 text-slate-700 border-slate-200",
 };
-
-const getCategoryEmoji = (cat: string) =>
-  CATEGORIES.find((c) => c.key === cat)?.emoji ?? "📦";
 
 export default function POSPage() {
   const router = useRouter();
@@ -925,7 +922,7 @@ export default function POSPage() {
 
           {/* FILTER KATEGORI dengan emoji & count */}
           <div className="flex space-x-2 overflow-x-auto pb-2 scrollbar-hide">
-            {CATEGORIES.map(({ key, emoji }) => {
+            {CATEGORIES.map(({ key }) => {
               const count =
                 key === "SEMUA"
                   ? products.length
@@ -935,18 +932,17 @@ export default function POSPage() {
                 <button
                   key={key}
                   onClick={() => setSelectedCategory(key)}
-                  className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all border-2 ${
+                  className={`flex items-center gap-2 px-5 py-2.5 rounded-full text-xs font-bold whitespace-nowrap transition-all border ${
                     isActive
-                      ? "bg-indigo-50 text-indigo-700 border-indigo-300 shadow-sm shadow-indigo-100"
-                      : "bg-white text-slate-500 border-slate-100 hover:border-slate-200 hover:bg-slate-50"
+                      ? "bg-slate-800 text-white border-slate-800 shadow-sm"
+                      : "bg-white text-slate-600 border-slate-200 hover:border-slate-300 hover:bg-slate-50"
                   }`}
                 >
-                  <span>{emoji}</span>
                   <span>{key}</span>
                   <span
                     className={`text-[10px] font-black px-1.5 py-0.5 rounded-full ${
                       isActive
-                        ? "bg-indigo-200 text-indigo-800"
+                        ? "bg-slate-600 text-white"
                         : "bg-slate-100 text-slate-400"
                     }`}
                   >
@@ -1000,8 +996,7 @@ export default function POSPage() {
 
                     {/* Category badge */}
                     <div className={`text-[9px] font-black px-1.5 py-0.5 rounded border w-fit ${catColor}`}>
-                      {getCategoryEmoji(p.category || "LAINNYA")}{" "}
-                      {(p.category || "LAINNYA").slice(0, 5)}
+                      {(p.category || "LAINNYA").slice(0, 10)}
                     </div>
 
                     <div>
