@@ -315,35 +315,42 @@ async def parse_order_with_ai(payload: AIParseRequest):
     try:
         from rapidfuzz import process, fuzz
         
-        products = supabase.table("products").select("id, name, price, unit").eq("is_active", True).execute().data
+        products = supabase.table("products").select("id, name, price, unit, category").eq("is_active", True).execute().data
         
-        lain_lain_id = None
+        # Buat katalog produk yang readable untuk AI
+        catalog_lines = []
+        product_lookup = {}  # name -> product data
         for p in products:
-            if "lain" in p['name'].lower() or "custom" in p['name'].lower():
-                lain_lain_id = p['id']
-                break
+            catalog_lines.append(f"- ID:{p['id']} | {p['name']} | satuan: {p['unit']} | kategori: {p.get('category','')}")
+            product_lookup[p['name'].lower().strip()] = p
         
-        if not lain_lain_id and products:
-            lain_lain_id = products[0]['id']
+        catalog_text = "\n".join(catalog_lines)
+        
+        # Buat daftar nama produk untuk fuzzy matching
+        product_names = [p['name'] for p in products]
+        
+        # ── STRATEGI: AI mendapat DAFTAR LENGKAP PRODUK agar bisa mencocokan ──
+        prompt = f"""Kamu adalah asisten parser pesanan untuk Koperasi. Tugasmu HANYA mengekstrak item pesanan dari teks user dan mencocokkannya dengan katalog produk yang tersedia.
 
-        # 1. AI HANYA SEBAGAI ENTITY EXTRACTOR (PROMPT SANGAT PENDEK)
-        prompt = f"""
-        Tugas: Ekstrak daftar pesanan berikut ke format JSON.
-        
-        INPUT:
-        {payload.raw_text}
+KATALOG PRODUK YANG TERSEDIA:
+{catalog_text}
 
-        INSTRUKSI:
-        1. Ekstrak nama barang, jumlah (qty), dan harga (price) jika disebutkan.
-        2. Abaikan teks yang tidak relevan.
-        3. Jika tidak ada harga spesifik, biarkan null.
-        4. Jika tidak ada qty, default 1.
-        
-        OUTPUT JSON:
-        [
-            {{ "custom_name": "Nama barang diinput", "qty": 1, "price": null }}
-        ]
-        """
+TEKS PESANAN USER:
+\"{payload.raw_text}\"
+
+ATURAN KETAT:
+1. Untuk SETIAP item yang disebutkan user, cocokkan dengan produk di katalog yang PALING MIRIP.
+2. Gunakan "matched_name" untuk nama PERSIS dari katalog, dan "input_name" untuk teks asli user.
+3. Jika user menulis singkatan (misal "bwg mrh" = "Bawang Merah", "myk grg" = "Minyak Goreng", "tlr" = "Telur"), cocokkan dengan produk yang paling logis.
+4. Jika item user benar-benar TIDAK ADA padanannya di katalog, set matched_name ke null.
+5. Ekstrak qty (jumlah). Jika tidak disebut, default 1.
+6. Jika user menyebutkan harga spesifik, masukkan ke "price". Jika tidak, set null.
+7. JANGAN mengarang produk yang tidak ada di katalog.
+
+OUTPUT FORMAT (JSON array):
+[
+  {{"input_name": "teks asli user", "matched_name": "Nama Persis Dari Katalog atau null", "qty": 1, "price": null}}
+]"""
         
         response = await asyncio.to_thread(
             ai_client.models.generate_content,
@@ -355,62 +362,86 @@ async def parse_order_with_ai(payload: AIParseRequest):
             )
         )
         
-        # Bug Fix #3: Guard jika response.text kosong dari AI
         if not response.text or not response.text.strip():
             raise ValueError("AI mengembalikan respons kosong. Coba lagi.")
         
         clean_json = response.text.replace("```json", "").replace("```", "").strip()
         start_idx = clean_json.find('[')
-        end_idx = clean_json.rfind(']')  # Bug Fix #1: rfind saja, +1 dilakukan di bawah setelah validasi
+        end_idx = clean_json.rfind(']')
         
-        # Bug Fix #2: Pastikan keduanya ditemukan dan end_idx > start_idx
         if start_idx != -1 and end_idx != -1 and end_idx > start_idx:
             clean_json = clean_json[start_idx:end_idx + 1]
         else:
             raise ValueError(f"AI tidak mengembalikan JSON array yang valid. Raw: {response.text[:200]}")
 
         extracted_items = json.loads(clean_json)
+        logger.info(f"[AI Parse] Input: '{payload.raw_text[:100]}' → AI returned {len(extracted_items)} items")
         
-        # 2. LOCAL FUZZY MATCHING MENGGUNAKAN RAPIDFUZZ (0 TOKEN, SANGAT CEPAT)
+        # ── MATCHING: Kombinasi AI match + Fuzzy fallback ──
         parsed_items = []
-        product_names = [p['name'] for p in products] if products else []
         
         for item in extracted_items:
-            raw_name = str(item.get("custom_name", "")).strip()
+            input_name = str(item.get("input_name", item.get("custom_name", ""))).strip()
+            matched_name = item.get("matched_name", None)
             qty = item.get("qty", 1)
             price = item.get("price", None)
             
-            best_match = process.extractOne(raw_name, product_names, scorer=fuzz.WRatio) if product_names else None
+            matched_product = None
+            confidence = 0.0
             
-            if best_match:
-                match_str, score, idx = best_match
-                if score >= 60: # Threshold kemiripan 60%
-                    matched_product = products[idx]
-                    parsed_items.append({
-                        "product_id": matched_product["id"],
-                        "qty": qty,
-                        "price": price,
-                        "custom_name": raw_name,
-                        "confidence": round(score, 2)
-                    })
-                else:
-                    parsed_items.append({
-                        "product_id": lain_lain_id,
-                        "qty": qty,
-                        "price": price,
-                        "custom_name": raw_name,
-                        "confidence": round(score, 2)
-                    })
-            else:
+            # Strategi 1: Gunakan matched_name dari AI (exact lookup)
+            if matched_name and matched_name.lower().strip() in product_lookup:
+                matched_product = product_lookup[matched_name.lower().strip()]
+                confidence = 100.0
+                logger.info(f"  [MATCH-AI] '{input_name}' → '{matched_product['name']}' (exact)")
+            
+            # Strategi 2: Fuzzy match matched_name terhadap katalog
+            if not matched_product and matched_name and product_names:
+                best = process.extractOne(matched_name, product_names, scorer=fuzz.WRatio)
+                if best and best[1] >= 80:
+                    matched_product = products[best[2]]
+                    confidence = best[1]
+                    logger.info(f"  [MATCH-FUZZY-AI] '{input_name}' → '{matched_product['name']}' (score={best[1]:.0f})")
+            
+            # Strategi 3: Fuzzy match input_name asli terhadap katalog  
+            if not matched_product and input_name and product_names:
+                best = process.extractOne(input_name, product_names, scorer=fuzz.WRatio)
+                if best and best[1] >= 75:
+                    matched_product = products[best[2]]
+                    confidence = best[1]
+                    logger.info(f"  [MATCH-FUZZY-RAW] '{input_name}' → '{matched_product['name']}' (score={best[1]:.0f})")
+            
+            if matched_product:
                 parsed_items.append({
-                    "product_id": lain_lain_id,
+                    "product_id": matched_product["id"],
                     "qty": qty,
                     "price": price,
-                    "custom_name": raw_name,
-                    "confidence": 0.0
+                    "custom_name": input_name,
+                    "matched_name": matched_product["name"],
+                    "confidence": round(confidence, 2)
                 })
-
-        return {"status": "success", "items": parsed_items, "model_used": f"{TARGET_AI_MODEL} + RapidFuzz"}
+            else:
+                # Tidak ditemukan sama sekali → tetap masukkan tapi tandai unmatched
+                logger.warning(f"  [NO MATCH] '{input_name}' tidak cocok dengan produk manapun")
+                # Cari produk "Lain-lain" atau "Custom" sebagai fallback
+                fallback_id = None
+                for p in products:
+                    if "lain" in p['name'].lower() or "custom" in p['name'].lower():
+                        fallback_id = p['id']
+                        break
+                
+                parsed_items.append({
+                    "product_id": fallback_id,
+                    "qty": qty,
+                    "price": price,
+                    "custom_name": input_name,
+                    "matched_name": None,
+                    "confidence": 0.0,
+                    "unmatched": True
+                })
+        
+        logger.info(f"[AI Parse] Result: {len(parsed_items)} items parsed, {sum(1 for x in parsed_items if x.get('confidence',0) >= 75)} high-confidence matches")
+        return {"status": "success", "items": parsed_items, "model_used": f"{TARGET_AI_MODEL} + Catalog-Aware"}
 
     except Exception as e:
         logger.error(f"AI Critical Error: {e}")

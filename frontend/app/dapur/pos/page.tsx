@@ -142,47 +142,60 @@ export default function DapurPOSPage() {
     try {
       const res = await api.post("/ai/parse-order", { raw_text: importText });
       const aiItems = res.data.items;
-      let count = 0;
 
       if (!aiItems || !Array.isArray(aiItems))
         throw new Error("Format respon AI tidak valid");
 
+      let count = 0;
+      let unmatchedCount = 0;
+      const newCart = [...cart];
+
       aiItems.forEach((item: any) => {
+        // Skip item yang tidak ter-match dan tidak punya fallback
+        if (item.unmatched || !item.product_id) {
+          unmatchedCount++;
+          return;
+        }
+
         const product = products.find(
           (p) => String(p.id) === String(item.product_id)
         );
         if (!product) return;
 
         const qtyToAdd = parseFloat(item.qty) || 1;
-        const existingIdx = cart.findIndex(
+        const existingIdx = newCart.findIndex(
           (c) => c.product_id === product.id
         );
 
         if (existingIdx >= 0) {
-          const updated = [...cart];
-          updated[existingIdx].qty += qtyToAdd;
-          setCart(updated);
+          newCart[existingIdx] = {
+            ...newCart[existingIdx],
+            qty: newCart[existingIdx].qty + qtyToAdd,
+          };
         } else {
-          setCart((prev) => [
-            ...prev,
-            {
-              product_id: product.id,
-              name: product.name,
-              unit: product.unit,
-              qty: qtyToAdd,
-              notes: item.custom_name && item.custom_name !== product.name ? item.custom_name : "",
-              category: product.category,
-            },
-          ]);
+          newCart.push({
+            product_id: product.id,
+            name: product.name,
+            unit: product.unit,
+            qty: qtyToAdd,
+            notes: item.custom_name && item.custom_name !== product.name ? item.custom_name : "",
+            category: product.category,
+          });
         }
         count++;
       });
 
       if (count === 0) {
-        toast.error("AI gagal memproses catatan Anda.");
+        toast.error("AI gagal memproses catatan Anda. Coba tulis lebih detail.");
       } else {
+        setCart(newCart);
         setImportText("");
-        toast.success(`Berhasil! ${count} item ditarik oleh AI.`);
+        const msg = `Berhasil! ${count} item ditambahkan ke keranjang.`;
+        if (unmatchedCount > 0) {
+          toast.warning(`${msg} (${unmatchedCount} item tidak dikenali)`);
+        } else {
+          toast.success(msg);
+        }
       }
     } catch (error: any) {
       toast.error(

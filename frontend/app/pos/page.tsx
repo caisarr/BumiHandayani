@@ -271,79 +271,82 @@ export default function POSPage() {
       const res = await api.post("/ai/parse-order", { raw_text: importText });
       const aiItems = res.data.items;
       let count = 0;
+      let unmatchedCount = 0;
       const currentCart = [...cart];
 
       if (!aiItems || !Array.isArray(aiItems))
         throw new Error("Format respon AI tidak valid");
 
       aiItems.forEach((item: any) => {
+        // Skip item yang tidak ter-match dan tidak punya fallback
+        if (item.unmatched || !item.product_id) {
+          unmatchedCount++;
+          return;
+        }
+
         let product = products.find(
           (p) => String(p.id) === String(item.product_id)
         );
 
-        if (!product) {
-          product = products.find(
-            (p) =>
-              p.name.toLowerCase().includes("lain") ||
-              p.name.toLowerCase().includes("custom")
-          );
-          if (!product && products.length > 0) product = products[0];
+        if (!product) return;
+
+        const itemName =
+          item.custom_name && item.custom_name.trim() !== ""
+            ? item.custom_name
+            : product.name;
+        const priceToUse =
+          item.price !== null && item.price > 0 ? item.price : product.price;
+        const qtyToAdd = parseFloat(item.qty) || 1;
+
+        // Fix: normalisasi nama (lowercase+trim) dan harga (round) agar tidak double-add
+        const normalizeStr = (s: string) => s.toLowerCase().trim();
+        const normalizePrice = (p: number) => Math.round(p);
+
+        const existingIdx = currentCart.findIndex(
+          (c) =>
+            c.id === product!.id &&
+            normalizeStr(c.custom_name || c.name) === normalizeStr(itemName) &&
+            normalizePrice(c.price as number) === normalizePrice(priceToUse)
+        );
+
+        if (existingIdx >= 0) {
+          const currentQtyNum =
+            typeof currentCart[existingIdx].qty === "string"
+              ? parseFloat(currentCart[existingIdx].qty as string) || 0
+              : (currentCart[existingIdx].qty as number);
+          currentCart[existingIdx].qty = currentQtyNum + qtyToAdd;
+
+          const finalPrice =
+            typeof currentCart[existingIdx].price === "string"
+              ? parseFloat(currentCart[existingIdx].price as string) || 0
+              : (currentCart[existingIdx].price as number);
+          currentCart[existingIdx].subtotal =
+            (currentCart[existingIdx].qty as number) * finalPrice;
+        } else {
+          currentCart.push({
+            ...product,
+            qty: qtyToAdd,
+            price: priceToUse,
+            custom_cost: product.cost_price || 0,
+            subtotal: qtyToAdd * priceToUse,
+            custom_name: itemName,
+            custom_unit: product.unit,
+          });
         }
-
-        if (product) {
-          const itemName =
-            item.custom_name && item.custom_name.trim() !== ""
-              ? item.custom_name
-              : product.name;
-          const priceToUse =
-            item.price !== null && item.price > 0 ? item.price : product.price;
-          const qtyToAdd = parseFloat(item.qty) || 1;
-
-          // Fix: normalisasi nama (lowercase+trim) dan harga (round) agar tidak double-add
-          const normalizeStr = (s: string) => s.toLowerCase().trim();
-          const normalizePrice = (p: number) => Math.round(p);
-
-          const existingIdx = currentCart.findIndex(
-            (c) =>
-              c.id === product!.id &&
-              normalizeStr(c.custom_name || c.name) === normalizeStr(itemName) &&
-              normalizePrice(c.price as number) === normalizePrice(priceToUse)
-          );
-
-          if (existingIdx >= 0) {
-            const currentQtyNum =
-              typeof currentCart[existingIdx].qty === "string"
-                ? parseFloat(currentCart[existingIdx].qty as string) || 0
-                : (currentCart[existingIdx].qty as number);
-            currentCart[existingIdx].qty = currentQtyNum + qtyToAdd;
-
-            const finalPrice =
-              typeof currentCart[existingIdx].price === "string"
-                ? parseFloat(currentCart[existingIdx].price as string) || 0
-                : (currentCart[existingIdx].price as number);
-            currentCart[existingIdx].subtotal =
-              (currentCart[existingIdx].qty as number) * finalPrice;
-          } else {
-            currentCart.push({
-              ...product,
-              qty: qtyToAdd,
-              price: priceToUse,
-              custom_cost: product.cost_price || 0,
-              subtotal: qtyToAdd * priceToUse,
-              custom_name: itemName,
-              custom_unit: product.unit,
-            });
-          }
-          count++;
-        }
+        count++;
       });
 
       if (count === 0) {
-        toast.error("AI gagal memproses catatan Anda.");
+        toast.error("AI gagal memproses catatan Anda. Coba tulis lebih detail.");
       } else {
         setCart(currentCart);
         setImportText("");
-        toast.success(`Berhasil! ${count} item ditarik oleh AI.`);
+        const msg = `Berhasil! ${count} item ditambahkan ke keranjang.`;
+        if (unmatchedCount > 0) {
+          toast.warning(`${msg} (${unmatchedCount} item tidak dikenali)`);
+        } else {
+          toast.success(msg);
+        }
       }
     } catch (error: any) {
       toast.error(
