@@ -13,6 +13,7 @@ from decimal import Decimal
 import logging
 import os
 import json
+import time
 from dotenv import load_dotenv
 
 from google import genai
@@ -48,6 +49,33 @@ else:
 
 # MENGGUNAKAN GEMINI 2.5 FLASH (Native SDK)
 TARGET_AI_MODEL = "gemini-2.5-flash"
+
+# =========================================================================
+# CACHE KATALOG PRODUK (5 menit TTL)
+# Menghindari query Supabase berulang setiap kali AI Import dipanggil
+# =========================================================================
+_product_cache = {
+    "data": None,
+    "last_fetched": 0,
+    "ttl": 300  # 5 menit dalam detik
+}
+
+def get_cached_products():
+    """Ambil data produk dari cache. Jika cache expired, query ulang dari Supabase."""
+    now = time.time()
+    if _product_cache["data"] is None or (now - _product_cache["last_fetched"]) > _product_cache["ttl"]:
+        logger.info("[Cache] Memperbarui cache katalog produk dari Supabase...")
+        _product_cache["data"] = supabase.table("products").select("id, name, price, unit, category").eq("is_active", True).execute().data
+        _product_cache["last_fetched"] = now
+    else:
+        logger.info(f"[Cache] Menggunakan cache katalog ({len(_product_cache['data'])} produk, umur {int(now - _product_cache['last_fetched'])}s)")
+    return _product_cache["data"]
+
+def invalidate_product_cache():
+    """Reset cache ketika ada perubahan data produk (tambah/edit/hapus)."""
+    _product_cache["data"] = None
+    _product_cache["last_fetched"] = 0
+    logger.info("[Cache] Cache katalog produk di-reset.")
 
 ACC_SALES = "4-1100"       
 ACC_COGS = "5-1100"        
@@ -198,6 +226,8 @@ def create_product(product: ProductCreate):
     except Exception as e:
         logger.error(f"Create Product Error: {e}") 
         raise HTTPException(status_code=500, detail=str(e))
+    finally:
+        invalidate_product_cache()
 
 @app.put("/products/{product_id}")
 def update_product(product_id: int, payload: ProductUpdate):
@@ -211,6 +241,7 @@ def update_product(product_id: int, payload: ProductUpdate):
             "future_price": payload.future_price
         }
         res = supabase.table("products").update(data).eq("id", product_id).execute()
+        invalidate_product_cache()
         return res.data
     except Exception as e:
         logger.error(f"Update Product Error: {e}")
@@ -220,9 +251,11 @@ def update_product(product_id: int, payload: ProductUpdate):
 def delete_product(product_id: int):
     try:
         try:
-            return supabase.table("products").delete().eq("id", product_id).execute()
+            result = supabase.table("products").delete().eq("id", product_id).execute()
         except:
-            return supabase.table("products").update({"is_active": False}).eq("id", product_id).execute()
+            result = supabase.table("products").update({"is_active": False}).eq("id", product_id).execute()
+        invalidate_product_cache()
+        return result
     except Exception as e:
         raise HTTPException(status_code=400, detail=f"Gagal menghapus produk: {str(e)}")
 
@@ -315,7 +348,7 @@ async def parse_order_with_ai(payload: AIParseRequest):
     try:
         from rapidfuzz import process, fuzz
         
-        products = supabase.table("products").select("id, name, price, unit, category").eq("is_active", True).execute().data
+        products = get_cached_products()
         
         # Buat katalog produk yang readable untuk AI
         catalog_lines = []
