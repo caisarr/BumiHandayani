@@ -170,6 +170,7 @@ export function useRole() {
         "/dapur/dashboard",
         "/dapur/pos",
         "/dapur/penerimaan",
+        "/dapur/pengajuan",
         "/dapur/riwayat",
         "/talangan/ajukan",
         "/retur/ajukan",
