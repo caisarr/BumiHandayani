@@ -103,22 +103,22 @@ export default function DapurDashboardPage() {
         {/* METRICS GRID */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5 mb-8">
           {/* Card Permintaan Diproses */}
-          <Link href="/dapur/pos" className="bg-white border border-slate-200 rounded-3xl p-6 shadow-sm hover:shadow-md hover:border-indigo-300 transition-all group block">
+          <Link href="/dapur/pengajuan" className="bg-white border border-slate-200 rounded-3xl p-6 shadow-sm hover:shadow-md hover:border-indigo-300 transition-all group block">
             <div className="flex items-center gap-4 mb-4">
               <div className="w-12 h-12 bg-indigo-50 rounded-2xl flex items-center justify-center group-hover:scale-110 transition-transform">
                 <ClipboardList size={24} className="text-indigo-600" />
               </div>
               <div>
                 <p className="text-xs font-bold text-slate-500 uppercase tracking-widest">
-                  Permintaan (Diproses)
+                  Pengajuan Barang
                 </p>
                 <p className="text-3xl font-black text-slate-900 mt-1">
-                  {summary.prPending} <span className="text-sm font-medium text-slate-500">dokumen</span>
+                  {summary.prPending} <span className="text-sm font-medium text-slate-500">pending</span>
                 </p>
               </div>
             </div>
             <div className="flex items-center text-xs font-bold text-indigo-600 gap-1 group-hover:gap-2 transition-all">
-              Buat Permintaan Baru <ArrowRight size={14} />
+              Kelola Pengajuan Anda <ArrowRight size={14} />
             </div>
           </Link>
 

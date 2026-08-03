@@ -2495,6 +2495,10 @@ class PRCreate(BaseModel):
     contact_id: Optional[int] = None  # ID dapur pengirim (dari POS Dapur)
     items: List[PRItemCreate]
 
+class PRUpdate(BaseModel):
+    notes: Optional[str] = None
+    items: List[PRItemCreate]
+
 @app.get("/purchase-requests")
 def get_purchase_requests(contact_id: Optional[int] = None, status: Optional[str] = None):
     try:
@@ -2579,6 +2583,53 @@ def create_purchase_request(payload: PRCreate):
         return {"status": "success", "pr_id": pr_id, "pr_number": pr_number}
     except Exception as e:
         logger.error(f"PR Create Error: {e}")
+        raise HTTPException(500, str(e))
+
+@app.put("/purchase-requests/{pr_id}")
+def update_purchase_request(pr_id: int, payload: PRUpdate):
+    try:
+        # Cek apakah masih pending
+        res_pr = supabase.table("purchase_requests").select("status").eq("id", pr_id).execute()
+        if not res_pr.data:
+            raise HTTPException(404, "PR tidak ditemukan")
+            
+        # Optional: Admin boleh edit apa saja, tapi ini diserahkan ke frontend
+        # Update notes
+        supabase.table("purchase_requests").update({
+            "notes": payload.notes
+        }).eq("id", pr_id).execute()
+        
+        # Hapus items lama
+        supabase.table("purchase_request_items").delete().eq("pr_id", pr_id).execute()
+        
+        # Insert items baru
+        for item in payload.items:
+            supabase.table("purchase_request_items").insert({
+                "pr_id": pr_id,
+                "product_id": item.product_id,
+                "quantity": item.quantity,
+                "unit": item.unit,
+                "notes": item.notes
+            }).execute()
+            
+        return {"status": "success", "message": "PR berhasil diupdate"}
+    except Exception as e:
+        logger.error(f"PR Update Error: {e}")
+        raise HTTPException(500, str(e))
+
+@app.delete("/purchase-requests/{pr_id}")
+def delete_purchase_request(pr_id: int):
+    try:
+        res_pr = supabase.table("purchase_requests").select("status").eq("id", pr_id).execute()
+        if not res_pr.data:
+            raise HTTPException(404, "PR tidak ditemukan")
+            
+        supabase.table("purchase_request_items").delete().eq("pr_id", pr_id).execute()
+        supabase.table("purchase_requests").delete().eq("id", pr_id).execute()
+        
+        return {"status": "success", "message": "PR berhasil dihapus"}
+    except Exception as e:
+        logger.error(f"PR Delete Error: {e}")
         raise HTTPException(500, str(e))
 
 @app.patch("/purchase-requests/{pr_id}/approve")

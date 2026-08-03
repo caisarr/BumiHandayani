@@ -31,6 +31,12 @@ export default function PurchaseRequestsPage() {
   const [items, setItems] = useState<PRItem[]>([{ product_id: 0, quantity: 1, unit: "", notes: "" }]);
   const [selectedDapur, setSelectedDapur] = useState<string>("ALL");
 
+  // Edit State
+  const [editId, setEditId] = useState<number | null>(null);
+  const [editNotes, setEditNotes] = useState("");
+  const [editItems, setEditItems] = useState<PRItem[]>([]);
+  const [editSaving, setEditSaving] = useState(false);
+
   const fetch = async () => {
     setLoading(true);
     try {
@@ -66,6 +72,52 @@ export default function PurchaseRequestsPage() {
       fetch();
     } catch (e: any) { toast.error(e.response?.data?.detail || "Gagal membuat PR"); }
     finally { setSaving(false); }
+  };
+
+  const startEdit = (pr: PR) => {
+    setEditId(pr.id);
+    setEditNotes(pr.notes || "");
+    const existing = pr.purchase_request_items.map(i => ({
+      product_id: i.product_id,
+      quantity: i.quantity,
+      unit: i.unit || "pcs",
+      notes: i.notes || ""
+    }));
+    setEditItems(existing.length ? existing : [{ product_id: 0, quantity: 1, unit: "", notes: "" }]);
+  };
+
+  const cancelEdit = () => { setEditId(null); setEditItems([]); };
+  const addEditItem = () => setEditItems([...editItems, { product_id: 0, quantity: 1, unit: "", notes: "" }]);
+  const removeEditItem = (i: number) => setEditItems(editItems.filter((_, idx) => idx !== i));
+  const updateEditItem = (i: number, field: keyof PRItem, val: any) => {
+    const updated = [...editItems];
+    (updated[i] as any)[field] = val;
+    if (field === "product_id") {
+      const p = products.find(p => p.id === parseInt(val));
+      if (p) updated[i].unit = p.unit || "pcs";
+    }
+    setEditItems(updated);
+  };
+
+  const handleUpdate = async () => {
+    if (editItems.some(i => !i.product_id || i.quantity <= 0)) return toast.error("Lengkapi semua item pengajuan");
+    setEditSaving(true);
+    try {
+      await api.put(`/purchase-requests/${editId}`, { notes: editNotes, items: editItems });
+      toast.success("Purchase Request berhasil diperbarui");
+      setEditId(null);
+      fetch();
+    } catch (e: any) { toast.error(e.response?.data?.detail || "Gagal memperbarui"); }
+    finally { setEditSaving(false); }
+  };
+
+  const handleDelete = async (id: number) => {
+    if (!confirm("Yakin ingin menghapus Purchase Request ini secara permanen?")) return;
+    try {
+      await api.delete(`/purchase-requests/${id}`);
+      toast.success("Purchase Request berhasil dihapus");
+      fetch();
+    } catch { toast.error("Gagal menghapus PR"); }
   };
 
   const handleAction = async (id: number, action: "approve" | "reject") => {
@@ -188,24 +240,78 @@ export default function PurchaseRequestsPage() {
                       <p className="text-sm text-slate-500">{new Date(pr.request_date).toLocaleDateString("id-ID", { day: "2-digit", month: "long", year: "numeric" })}</p>
                       {pr.notes && <p className="text-sm text-slate-600 mt-1 italic">"{pr.notes}"</p>}
                     </div>
-                    <div className="flex items-center gap-2 shrink-0">
-                      {pr.status === "Pending" && canApprove && (<>
+                    <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 shrink-0">
+                      {pr.status === "Pending" && editId !== pr.id && canApprove && (<>
                         <button onClick={() => handleAction(pr.id, "approve")} className="flex items-center gap-1.5 bg-emerald-500 hover:bg-emerald-600 text-white px-3 py-1.5 rounded-lg text-xs font-bold transition"><CheckCircle size={13} /> Setujui</button>
                         <button onClick={() => handleAction(pr.id, "reject")} className="flex items-center gap-1.5 bg-rose-500 hover:bg-rose-600 text-white px-3 py-1.5 rounded-lg text-xs font-bold transition"><XCircle size={13} /> Tolak</button>
                       </>)}
-                      {pr.status === "Pending" && !canApprove && (
+                      {pr.status === "Pending" && !canApprove && editId !== pr.id && (
                         <span className="text-xs text-amber-600 font-bold bg-amber-50 px-3 py-1.5 rounded-lg">Menunggu Persetujuan Manager</span>
                       )}
-                      {pr.status === "Approved" && (
+                      {pr.status === "Approved" && editId !== pr.id && (
                         <Link href={`/purchase-orders/create?pr_id=${pr.id}`} className="flex items-center gap-1.5 bg-blue-500 hover:bg-blue-600 text-white px-3 py-1.5 rounded-lg text-xs font-bold transition">Buat PO</Link>
                       )}
-                      <button onClick={() => setExpanded(expanded === pr.id ? null : pr.id)} className="p-1.5 text-slate-400 hover:text-slate-700 rounded-lg hover:bg-slate-100 transition">
-                        {expanded === pr.id ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
-                      </button>
+                      
+                      {editId !== pr.id && canApprove && (
+                        <>
+                          <button onClick={() => startEdit(pr)} className="flex items-center gap-1 text-slate-500 hover:text-indigo-600 bg-white border border-slate-200 px-3 py-1.5 rounded-lg text-xs font-bold transition shadow-sm">Edit</button>
+                          <button onClick={() => handleDelete(pr.id)} className="flex items-center gap-1 text-slate-500 hover:text-rose-600 bg-white border border-slate-200 px-3 py-1.5 rounded-lg text-xs font-bold transition shadow-sm">Hapus</button>
+                        </>
+                      )}
+                      
+                      {editId !== pr.id && (
+                        <button onClick={() => setExpanded(expanded === pr.id ? null : pr.id)} className="p-1.5 text-slate-400 hover:text-slate-700 rounded-lg hover:bg-slate-100 transition border border-transparent">
+                          {expanded === pr.id ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+                        </button>
+                      )}
                     </div>
                   </div>
 
-                  {expanded === pr.id && pr.purchase_request_items?.length > 0 && (
+                  {/* Tampilan Edit */}
+                  {editId === pr.id && (
+                    <div className="mt-5 border-t border-slate-200 pt-5">
+                      <div className="mb-4">
+                        <label className="block text-xs font-bold text-slate-500 uppercase mb-1.5">Catatan Pengajuan</label>
+                        <input value={editNotes} onChange={e => setEditNotes(e.target.value)} placeholder="Tambahkan keterangan..." className="w-full border border-slate-300 rounded-xl p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400" />
+                      </div>
+                      <div className="border border-slate-200 rounded-2xl overflow-x-auto mb-4">
+                        <table className="w-full min-w-[500px]">
+                          <thead><tr className="bg-slate-50 text-xs font-bold text-slate-500 uppercase">
+                            <th className="p-3 text-left">Produk</th>
+                            <th className="p-3 w-24 text-center">Qty</th>
+                            <th className="p-3 w-24 text-center">Satuan</th>
+                            <th className="p-3 text-left">Keterangan Tambahan</th>
+                            <th className="p-3 w-10"></th>
+                          </tr></thead>
+                          <tbody className="divide-y divide-slate-100">
+                            {editItems.map((item, i) => (
+                              <tr key={i} className="hover:bg-slate-50">
+                                <td className="p-2">
+                                  <SearchableSelect value={item.product_id} onChange={val => updateEditItem(i, "product_id", Number(val))} options={productOptions} placeholder="-- Pilih Produk --" />
+                                </td>
+                                <td className="p-2"><input type="number" min={1} value={item.quantity} onChange={e => updateEditItem(i, "quantity", parseFloat(e.target.value) || 0)} className="w-full border border-slate-200 rounded-lg p-2 text-center text-sm focus:outline-none focus:ring-1 focus:ring-indigo-400" /></td>
+                                <td className="p-2"><input value={item.unit} onChange={e => updateEditItem(i, "unit", e.target.value)} placeholder="pcs" className="w-full border border-slate-200 rounded-lg p-2 text-center text-sm focus:outline-none focus:ring-1 focus:ring-indigo-400" /></td>
+                                <td className="p-2"><input value={item.notes} onChange={e => updateEditItem(i, "notes", e.target.value)} placeholder="Opsional" className="w-full border border-slate-200 rounded-lg p-2 text-sm focus:outline-none focus:ring-1 focus:ring-indigo-400" /></td>
+                                <td className="p-2 text-center"><button onClick={() => removeEditItem(i)} className="text-slate-300 hover:text-rose-500 p-1 rounded transition"><Trash2 size={15} /></button></td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                        <button onClick={addEditItem} className="text-indigo-600 text-sm font-bold hover:bg-indigo-50 px-3 py-2 rounded-lg border border-dashed border-indigo-300 transition flex items-center gap-1"><Plus size={14} /> Tambah Item</button>
+                        <div className="flex gap-2">
+                          <button onClick={cancelEdit} className="px-4 py-2 rounded-xl border border-slate-200 text-sm text-slate-600 hover:bg-slate-50 transition font-bold">Batal</button>
+                          <button onClick={handleUpdate} disabled={editSaving} className="px-4 py-2 rounded-xl bg-indigo-600 text-white text-sm font-bold hover:bg-indigo-700 disabled:bg-slate-300 transition flex items-center gap-2">
+                            {editSaving ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />} Simpan Perubahan
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Tampilan Readonly Items */}
+                  {expanded === pr.id && editId !== pr.id && pr.purchase_request_items?.length > 0 && (
                     <div className="mt-4 border border-slate-100 rounded-2xl overflow-hidden">
                       <table className="w-full text-sm">
                         <thead><tr className="bg-slate-50 text-xs text-slate-500 font-bold uppercase">
