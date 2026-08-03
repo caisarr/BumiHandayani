@@ -104,6 +104,7 @@ const dapurMenuItems: { category: string; items: MenuItem[] }[] = [
       { name: "Beranda", href: "/dapur/dashboard", icon: LayoutDashboard },
       { name: "Penerimaan Koperasi", href: "/dapur/penerimaan", icon: Package },
       { name: "Buat Permintaan Barang", href: "/dapur/pos", icon: ClipboardList },
+      { name: "Riwayat Pengajuan", href: "/dapur/pengajuan", icon: Book },
       { name: "Riwayat Tagihan Saya", href: "/dapur/riwayat", icon: FileText },
       { name: "Ajukan Retur", href: "/retur/ajukan", icon: PackageX },
       { name: "Ajukan Talangan", href: "/talangan/ajukan", icon: Banknote },
