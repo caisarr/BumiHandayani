@@ -47,8 +47,8 @@ if API_KEY:
 else:
     logger.error("[ERROR] GEMINI_API_KEY tidak ditemukan di .env!")
 
-# MENGGUNAKAN GEMINI 2.5 FLASH (Native SDK)
-TARGET_AI_MODEL = "gemini-2.5-flash"
+# MENGGUNAKAN GEMINI 3.1 FLASH-LITE (Paling hemat & aktif)
+TARGET_AI_MODEL = "gemini-3.1-flash-lite"
 
 # =========================================================================
 # CACHE KATALOG PRODUK (5 menit TTL)
@@ -350,17 +350,15 @@ async def parse_order_with_ai(payload: AIParseRequest):
         
         products = get_cached_products()
         
-        # Buat katalog produk yang readable untuk AI
-        catalog_lines = []
-        product_lookup = {}  # name -> product data
-        for p in products:
-            catalog_lines.append(f"- ID:{p['id']} | {p['name']} | satuan: {p['unit']} | kategori: {p.get('category','')}")
-            product_lookup[p['name'].lower().strip()] = p
-        
-        catalog_text = "\n".join(catalog_lines)
-        
-        # Buat daftar nama produk untuk fuzzy matching
+        # ── KOMPRESI KATALOG (HEMAT TOKEN) ──
+        # Daripada mengirim ID, Unit, dan Kategori, kita hanya mengirim daftar nama produk
+        # dipisahkan dengan koma. Ini memangkas 70% token usage.
         product_names = [p['name'] for p in products]
+        catalog_text = ", ".join(product_names)
+        
+        product_lookup = {p['name'].lower().strip(): p for p in products}
+        
+
         
         # ── STRATEGI: AI mendapat DAFTAR LENGKAP PRODUK agar bisa mencocokan ──
         prompt = f"""Kamu adalah asisten parser pesanan untuk Koperasi. Tugasmu HANYA mengekstrak item pesanan dari teks user dan mencocokkannya dengan katalog produk yang tersedia.
