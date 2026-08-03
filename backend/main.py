@@ -2222,8 +2222,24 @@ def create_purchase(payload: PurchaseCreate):
         logger.error(f"Purchase Create Error: {e}")
         raise HTTPException(500, str(e))
 
+# =========================================================================
+# CACHE DASHBOARD (5 menit TTL)
+# =========================================================================
+_dashboard_cache = {
+    "data": None,
+    "last_fetched": 0,
+    "ttl": 300  # 5 menit
+}
+
 @app.get("/dashboard/summary")
 def get_dashboard_summary():
+    global _dashboard_cache
+    now = time.time()
+    
+    if _dashboard_cache["data"] is not None and (now - _dashboard_cache["last_fetched"]) <= _dashboard_cache["ttl"]:
+        logger.info(f"[Cache] Menggunakan cache dashboard (umur {int(now - _dashboard_cache['last_fetched'])}s)")
+        return _dashboard_cache["data"]
+        
     try:
         from datetime import date
         first_day = date.today().replace(day=1).isoformat()
@@ -2342,48 +2358,52 @@ def get_dashboard_summary():
         
         dapur_no_sj = [d for d in all_dapur if d["id"] not in sj_dapur_ids]
 
-        return {
+        result = {
             "inventory": {
-                "value": inventory_value,
                 "items": total_items,
-                "qty": total_qty,
+                "qty": round(total_qty, 1),
+                "value": round(inventory_value),
                 "low_stock": low_stock_items
-            },
-            "purchases": {
-                "total": total_pembelian,
-                "transactions": pembelian_trx
-            },
-            "debts": {
-                "total": total_hutang
-            },
-            "sales": {
-                "total": total_penjualan_bulan_ini,
-                "profit": profit_bulan_ini,
-                "transactions": len(invoices_month)
-            },
-            "receivables": {
-                "total": total_piutang
-            },
-            "cash_receipts": {
-                "total_this_month": total_penerimaan
-            },
-            "distribution": {
-                "sj_draft": do_draft,
-                "sj_delivered": do_delivered,
-                "sj_confirmed": do_confirmed,
-                "talangan_pending": tal_pending,
-                "retur_pending": retur_pending
             },
             "today_summary": {
                 "pr_masuk": pr_today,
                 "po_dibuat": po_today,
                 "sj_selesai": sj_confirmed_today
             },
+            "purchases": {
+                "total": round(total_pembelian),
+                "transactions": pembelian_trx
+            },
+            "debts": {
+                "total": round(total_hutang)
+            },
+            "sales": {
+                "total": round(total_penjualan_bulan_ini),
+                "profit": round(profit_bulan_ini),
+                "transactions": len(invoices_month)
+            },
+            "receivables": {
+                "total": round(total_piutang)
+            },
+            "receipts": {
+                "total": round(total_penerimaan)
+            },
+            "distribution": {
+                "do_draft": do_draft,
+                "talangan_pending": tal_pending,
+                "retur_pending": retur_pending
+            },
             "dapur_status": {
                 "belum_pr": dapur_no_pr,
                 "belum_terima_barang": dapur_no_sj
             }
         }
+        
+        _dashboard_cache["data"] = result
+        _dashboard_cache["last_fetched"] = now
+        logger.info("[Cache] Memperbarui cache dashboard dari Supabase...")
+        
+        return result
     except Exception as e:
         logger.error(f"Dashboard Summary Error: {e}")
         raise HTTPException(500, str(e))

@@ -284,7 +284,7 @@ export default function POSPage() {
           return;
         }
 
-        let product = products.find(
+        const product = products.find(
           (p) => String(p.id) === String(item.product_id)
         );
 
