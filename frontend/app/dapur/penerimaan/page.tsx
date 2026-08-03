@@ -68,8 +68,8 @@ export default function DapurPenerimaanPage() {
     setSaving(true);
     try {
       await api.patch(`/delivery-orders/${confirmingDO.id}/confirm`, {
-        items: receivedItems.map(i => ({
-          item_id: i.id,
+        item_updates: receivedItems.map(i => ({
+          id: i.id,
           product_id: i.product_id,
           received_quantity: i.received_quantity,
           notes: i.notes

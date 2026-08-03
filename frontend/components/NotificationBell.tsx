@@ -9,17 +9,17 @@ export default function NotificationBell() {
   const [notifications, setNotifications] = useState<any[]>([]);
   const [open, setOpen] = useState(false);
 
-  const fetchNotifs = async () => {
-    if (!role) return;
-    try {
-      const res = await api.get(`/notifications?role=${role}`);
-      setNotifications(res.data);
-    } catch (e) {
-      console.error("Failed to fetch notifications");
-    }
-  };
-
   useEffect(() => {
+    const fetchNotifs = async () => {
+      if (!role) return;
+      try {
+        const res = await api.get(`/notifications?role=${role}`);
+        setNotifications(res.data);
+      } catch (e) {
+        console.error("Failed to fetch notifications");
+      }
+    };
+
     fetchNotifs();
     // Poll every 1 minute
     const interval = setInterval(fetchNotifs, 60000);

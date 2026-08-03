@@ -107,7 +107,7 @@ function TalanganPersetujuanContent() {
                             </span>
                           ))}
                         </div>
-                        {tal.notes && <p className="text-xs text-slate-500 italic mb-2">"{tal.notes}"</p>}
+                        {tal.notes && <p className="text-xs text-slate-500 italic mb-2">&quot;{tal.notes}&quot;</p>}
                         <p className="text-xl font-black text-amber-700">Rp {Number(tal.total_amount).toLocaleString()}</p>
                       </div>
                       <div className="flex flex-col gap-2 shrink-0">

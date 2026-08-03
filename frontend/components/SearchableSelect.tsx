@@ -111,7 +111,7 @@ export default function SearchableSelect({
               ))
             ) : (
               <div className="p-4 text-center text-xs text-slate-400 italic">
-                Tidak ditemukan "{search}"
+                Tidak ditemukan &quot;{search}&quot;
               </div>
             )}
           </div>
