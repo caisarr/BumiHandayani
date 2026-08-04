@@ -652,16 +652,19 @@ def update_invoice(invoice_id: int, payload: InvoiceCreateSchema):
         old_items = supabase.table("invoice_items").select("*").eq("invoice_id", invoice_id).execute().data
         if not old_items: raise HTTPException(404, "Invoice tidak ditemukan")
 
-        supabase.table("invoice_items").delete().eq("invoice_id", invoice_id).execute()
-
         total_sales = 0
         total_profit = 0
         items_payload = []
         
         for item in payload.items:
-            prod = supabase.table("products").select("name, unit, cost_price").eq("id", item.product_id).single().execute()
-            if not prod.data: continue
-            p_data = prod.data
+            if not item.product_id:
+                continue
+            
+            prod_res = supabase.table("products").select("name, unit, cost_price").eq("id", item.product_id).execute()
+            if not prod_res.data: 
+                continue
+                
+            p_data = prod_res.data[0]
             
             if item.cost and item.cost > 0:
                 current_cost = item.cost
@@ -690,7 +693,14 @@ def update_invoice(invoice_id: int, payload: InvoiceCreateSchema):
                 "subtotal": subtotal
             })
 
-        if items_payload: supabase.table("invoice_items").insert(items_payload).execute()
+        if not items_payload:
+            raise HTTPException(400, "Tidak ada item valid untuk disimpan")
+
+        # Hapus item lama HANYA JIKA payload baru sudah tervalidasi dengan sukses
+        supabase.table("invoice_items").delete().eq("invoice_id", invoice_id).execute()
+
+        if items_payload: 
+            supabase.table("invoice_items").insert(items_payload).execute()
 
         supabase.table("invoices").update({
             "contact_id": payload.contact_id,

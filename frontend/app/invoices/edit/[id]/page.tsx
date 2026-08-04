@@ -237,8 +237,8 @@ export default function EditInvoicePage() {
   const handleUpdate = async () => {
     if (!selectedContactId) return toast.error("⚠️ Pilih Pelanggan!");
     if (!selectedIssuer) return toast.error("⚠️ Pilih Penerbit Invoice!");
-    if (rows.length === 0 || !rows[0].product_id)
-      return toast.error("⚠️ Item kosong atau belum dipilih!");
+    if (rows.length === 0 || rows.some(r => !r.product_id))
+      return toast.error("⚠️ Ada baris item yang belum memilih produk!");
 
     setSaving(true);
     const toastId = toast.loading("Menyimpan revisi...");
