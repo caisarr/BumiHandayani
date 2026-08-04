@@ -1046,8 +1046,6 @@ def update_manual_journal(id: int, payload: ManualJournalSchema):
         if not res_je.data: 
             raise HTTPException(404, "Jurnal tidak ditemukan")
         
-        supabase.table("journal_lines").delete().eq("journal_id", id).execute()
-        
         lines_data = []
         for line in payload.lines:
             if line.debit > 0 or line.credit > 0:
@@ -1057,6 +1055,11 @@ def update_manual_journal(id: int, payload: ManualJournalSchema):
                     "debit_amount": line.debit, 
                     "credit_amount": line.credit
                 })
+        
+        if not lines_data:
+            raise HTTPException(400, "Jurnal harus memiliki setidaknya 1 baris")
+
+        supabase.table("journal_lines").delete().eq("journal_id", id).execute()
         supabase.table("journal_lines").insert(lines_data).execute()
         
         return {"status": "success"}
@@ -2609,18 +2612,25 @@ def update_purchase_request(pr_id: int, payload: PRUpdate):
             "notes": payload.notes
         }).eq("id", pr_id).execute()
         
-        # Hapus items lama
-        supabase.table("purchase_request_items").delete().eq("pr_id", pr_id).execute()
-        
-        # Insert items baru
+        # Siapkan items baru
+        items_payload = []
         for item in payload.items:
-            supabase.table("purchase_request_items").insert({
+            items_payload.append({
                 "pr_id": pr_id,
                 "product_id": item.product_id,
                 "quantity": item.quantity,
                 "unit": item.unit,
                 "notes": item.notes
-            }).execute()
+            })
+            
+        if not items_payload:
+            raise HTTPException(400, "Item PR tidak boleh kosong")
+            
+        # Hapus items lama
+        supabase.table("purchase_request_items").delete().eq("pr_id", pr_id).execute()
+        
+        # Insert items baru
+        supabase.table("purchase_request_items").insert(items_payload).execute()
             
         return {"status": "success", "message": "PR berhasil diupdate"}
     except Exception as e:
