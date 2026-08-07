@@ -696,12 +696,28 @@ def update_invoice(invoice_id: int, payload: InvoiceCreateSchema):
         if not items_payload:
             raise HTTPException(400, "Tidak ada item valid untuk disimpan")
 
-        # Hapus item lama HANYA JIKA payload baru sudah tervalidasi dengan sukses
-        supabase.table("invoice_items").delete().eq("invoice_id", invoice_id).execute()
-
-        if items_payload: 
+        # 1. Simpan salinan item lama untuk rollback
+        old_items_backup = supabase.table("invoice_items").select("*").eq("invoice_id", invoice_id).execute().data
+        
+        try:
+            # 2. Hapus item lama
+            supabase.table("invoice_items").delete().eq("invoice_id", invoice_id).execute()
+            
+            # 3. Insert item baru
             supabase.table("invoice_items").insert(items_payload).execute()
+        except Exception as e:
+            # ROLLBACK: Kembalikan item lama jika insert baru gagal!
+            logger.error(f"Insert items failed, rolling back! Error: {e}")
+            if old_items_backup:
+                # hapus apa pun yang mungkin sempat ter-insert (walau kecil kemungkinan)
+                supabase.table("invoice_items").delete().eq("invoice_id", invoice_id).execute()
+                # hilangkan 'id' agar auto-increment jalan lagi
+                for old in old_items_backup:
+                    old.pop('id', None)
+                supabase.table("invoice_items").insert(old_items_backup).execute()
+            raise HTTPException(500, f"Gagal menyimpan item, data dikembalikan ke semula. Error: {e}")
 
+        # Update header
         supabase.table("invoices").update({
             "contact_id": payload.contact_id,
             "transaction_date": payload.transaction_date,
