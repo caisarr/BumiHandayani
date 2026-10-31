@@ -1,178 +1,119 @@
 "use client";
 
 import Link from "next/link";
-import { MapPin, Mail, Phone, Instagram, ArrowUpRight } from "lucide-react";
+import { MapPin, Mail, MessageCircle, ShieldCheck } from "lucide-react";
 import { useAppStore } from "@/lib/useAppStore";
 
 export default function Footer() {
   const { openWhatsApp } = useAppStore();
 
   return (
-    <footer className="bg-[#564C3E] text-[#F6F4EC] border-t-4 border-[#8E9C57]">
-      {/* Makmur Jaya High-Contrast Inline Roastery Banner in Dusty Rose-Taupe (#AC8B82) & Khaki (#B4AD78) */}
-      <div className="bg-[#AC8B82] border-b-2 border-[#B4AD78] py-10 px-4 sm:px-6 lg:px-8">
-        <div className="max-w-7xl mx-auto flex flex-col lg:flex-row items-center justify-between gap-6">
-          <div className="text-center lg:text-left">
-            <span className="inline-block px-3 py-0.5 rounded-full bg-[#564C3E] text-[#B4AD78] text-[10px] font-extrabold uppercase tracking-[0.22em] mb-2">
-              DIRECT TRADE &bull; KELOMPOK PETANI KOPI MERAPI BUMI HANDAYANI
-            </span>
-            <h3 className="font-heading font-black text-xl sm:text-2xl text-white uppercase tracking-wider">
-              Pesan Langsung Roastbean &amp; Green Bean dari Petani Balerante &amp; Gunungkidul
-            </h3>
-          </div>
-          <div className="flex flex-wrap items-center justify-center gap-4 shrink-0">
-            <button onClick={() => openWhatsApp()} className="btn-ssg">
-              Hubungi Kelompok Tani via WA
-              <ArrowUpRight className="w-4 h-4" />
-            </button>
-            <Link
-              href="/products"
-              className="px-6 py-3 rounded-xl border-2 border-[#564C3E] bg-[#564C3E] text-[#F6F4EC] hover:bg-[#B4AD78] hover:text-[#564C3E] font-heading font-extrabold text-xs uppercase tracking-[0.14em] transition-colors"
-            >
-              Lihat Katalog Lengkap
-            </Link>
-          </div>
-        </div>
-      </div>
-
-      {/* Main Footer Grid */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-16 pb-12">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-10 pb-12 border-b border-[#B4AD78]/30">
-          {/* 1. Official Logo & Deskripsi */}
-          <div className="space-y-4">
-            <div className="flex items-center gap-3.5">
+    <footer className="bg-[#463E32] text-[#F6F4EC] border-t-2 border-[#B4AD78]/40">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-8 lg:gap-12 pb-10 border-b border-[#B4AD78]/25">
+          {/* 1. Brand & Info Kelompok Tani (5 Cols) */}
+          <div className="md:col-span-5 space-y-3.5">
+            <div className="flex items-center gap-3">
               <img
                 src="/logo-kbh.jpg"
-                alt="Logo Kelompok Petani Kopi Merapi Bumi Handayani Balerante"
-                className="w-14 h-14 rounded-full object-cover border-2 border-[#B4AD78] shadow-md"
+                alt="Logo Kopi Bumi Handayani"
+                className="w-11 h-11 rounded-full object-cover border border-[#B4AD78]"
               />
               <div>
-                <h3 className="font-heading font-black text-sm uppercase tracking-[0.12em] text-[#F6F4EC] leading-tight">
+                <h3 className="font-heading font-black text-sm uppercase tracking-wider text-[#F6F4EC] leading-tight">
                   KOPI MERAPI BUMI HANDAYANI
                 </h3>
-                <p className="text-[10px] uppercase tracking-[0.2em] text-[#B4AD78] font-extrabold mt-0.5">
-                  Kelompok Petani &bull; Balerante
+                <p className="text-[10px] uppercase tracking-widest text-[#B4AD78] font-bold">
+                  Kelompok Petani &bull; Desa Balerante
                 </p>
               </div>
             </div>
-            <p className="text-xs sm:text-sm text-[#EFECE1]/85 leading-relaxed">
-              Menghadirkan cita rasa kopi lereng vulkanik Gunung Merapi
-              (Balerante) dan perbukitan karst Bumi Handayani (Gunungkidul).
-              Dipetik merah 100% dan diolah langsung oleh kelompok tani.
+            <p className="text-xs text-[#EFECE1]/80 leading-relaxed max-w-sm">
+              Biji kopi sangrai (roastbean) dan bubuk segar hasil petik merah
+              petani lereng vulkanik Gunung Merapi, Desa Balerante, Kec. Kemalang,
+              Kab. Klaten.
             </p>
           </div>
 
-          {/* 2. Navigasi Sitemap */}
-          <div>
-            <h4 className="font-heading font-extrabold text-xs uppercase tracking-[0.2em] text-[#B4AD78] mb-5">
-              Navigasi Utama
+          {/* 2. Menu Halaman (3 Cols) */}
+          <div className="md:col-span-3 space-y-3">
+            <h4 className="font-heading font-bold text-xs uppercase tracking-widest text-[#B4AD78]">
+              Menu Halaman
             </h4>
-            <ul className="space-y-3 text-xs font-bold uppercase tracking-[0.12em] text-[#F6F4EC]">
+            <ul className="space-y-2 text-xs font-semibold uppercase tracking-wider text-[#F6F4EC]/85">
               <li>
-                <Link href="/" className="hover:text-[#8E9C57] transition-colors">
+                <Link href="/" className="hover:text-[#B4AD78] transition-colors">
                   Beranda
                 </Link>
               </li>
               <li>
                 <Link
                   href="/products"
-                  className="hover:text-[#8E9C57] transition-colors"
+                  className="hover:text-[#B4AD78] transition-colors"
                 >
-                  Katalog Produk Kopi
+                  Katalog Produk
                 </Link>
               </li>
               <li>
                 <Link
                   href="/peta"
-                  className="hover:text-[#8E9C57] transition-colors"
+                  className="hover:text-[#B4AD78] transition-colors"
                 >
-                  Peta Sebaran Kebun
+                  Peta Sebaran Lahan
                 </Link>
               </li>
               <li>
                 <Link
                   href="/cerita"
-                  className="hover:text-[#8E9C57] transition-colors"
+                  className="hover:text-[#B4AD78] transition-colors"
                 >
-                  Cerita &amp; Proses Panen
+                  Cerita &amp; Panen
                 </Link>
               </li>
             </ul>
           </div>
 
-          {/* 3. Alamat & Kontak */}
-          <div>
-            <h4 className="font-heading font-extrabold text-xs uppercase tracking-[0.2em] text-[#B4AD78] mb-5">
-              Sentra Kebun &amp; Roastery
+          {/* 3. Kontak & Pesanan (4 Cols) */}
+          <div className="md:col-span-4 space-y-3">
+            <h4 className="font-heading font-bold text-xs uppercase tracking-widest text-[#B4AD78]">
+              Sekretariat &amp; Order
             </h4>
-            <ul className="space-y-3.5 text-xs text-[#EFECE1] leading-relaxed">
-              <li className="flex items-start gap-3">
-                <MapPin className="w-4 h-4 text-[#8E9C57] shrink-0 mt-0.5" />
-                <span>
-                  Sekretariat Kelompok Petani Kopi Merapi Bumi Handayani: Desa
-                  Balerante, Lereng Merapi &amp; Sentra Wonosari, Gunungkidul,
-                  DI Yogyakarta
-                </span>
-              </li>
-              <li className="flex items-center gap-3">
-                <Mail className="w-4 h-4 text-[#B4AD78] shrink-0" />
-                <a
-                  href="mailto:halo@kopibumihandayani.id"
-                  className="hover:text-[#B4AD78] transition-colors"
-                >
-                  halo@kopibumihandayani.id
-                </a>
-              </li>
-              <li className="flex items-center gap-3">
-                <Phone className="w-4 h-4 text-[#AC8B82] shrink-0" />
-                <button
-                  onClick={() => openWhatsApp()}
-                  className="hover:text-[#B4AD78] transition-colors text-left font-semibold cursor-pointer"
-                >
-                  +62 812-2700-9988 (WhatsApp Direct)
-                </button>
-              </li>
-              <li className="flex items-center gap-3">
-                <Instagram className="w-4 h-4 text-[#B4AD78] shrink-0" />
-                <a
-                  href="https://instagram.com"
-                  target="_blank"
-                  rel="noreferrer"
-                  className="hover:text-[#B4AD78] transition-colors"
-                >
-                  @kopibumihandayani.balerante
-                </a>
-              </li>
-            </ul>
-          </div>
+            <div className="space-y-2 text-xs text-[#EFECE1]/85">
+              <p className="flex items-start gap-2">
+                <MapPin className="w-3.5 h-3.5 text-[#8E9C57] shrink-0 mt-0.5" />
+                <span>Desa Balerante, Kec. Kemalang, Kab. Klaten, Jawa Tengah</span>
+              </p>
+              <p className="flex items-center gap-2">
+                <Mail className="w-3.5 h-3.5 text-[#B4AD78] shrink-0" />
+                <span>kopibumihandayani.com</span>
+              </p>
+            </div>
 
-          {/* 4. Jam Operasional & Pemesanan */}
-          <div>
-            <h4 className="font-heading font-extrabold text-xs uppercase tracking-[0.2em] text-[#B4AD78] mb-5">
-              Direct Order Kelompok Tani
-            </h4>
-            <p className="text-xs text-[#EFECE1]/85 mb-5 leading-relaxed">
-              Pemesanan biji sangrai (whole bean), bubuk seduh sesuai gilingan,
-              maupun green bean kolaborasi Kelompok Tani Balerante dilayani
-              langsung via WhatsApp.
-            </p>
-            <button
-              onClick={() => openWhatsApp()}
-              className="w-full py-3.5 px-5 rounded-xl border-2 border-[#8E9C57] bg-[#8E9C57] hover:bg-[#B4AD78] hover:border-[#B4AD78] text-white hover:text-[#564C3E] font-heading font-extrabold text-xs uppercase tracking-[0.15em] transition-colors flex items-center justify-center gap-2 cursor-pointer shadow-md"
-            >
-              <Phone className="w-4 h-4" />
-              Chat Penjual via WhatsApp
-            </button>
+            <div className="pt-1">
+              <button
+                onClick={() => openWhatsApp()}
+                className="px-4 py-2.5 rounded-xl bg-[#8E9C57] hover:bg-[#7b8949] text-white text-xs font-extrabold uppercase tracking-wider flex items-center gap-2 transition cursor-pointer shadow-xs"
+              >
+                <MessageCircle className="w-4 h-4" />
+                Pesan via WhatsApp
+              </button>
+            </div>
           </div>
         </div>
 
-        {/* Copyright */}
-        <div className="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-[11px] uppercase tracking-[0.14em] text-[#B4AD78]">
+        {/* Bottom Copyright & Admin link */}
+        <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-[11px] text-[#B4AD78]/90">
           <p>
-            &copy; {new Date().getFullYear()} KELOMPOK PETANI KOPI MERAPI BUMI
-            HANDAYANI — BALERANTE.
+            &copy; {new Date().getFullYear()} Kopi Merapi Bumi Handayani &bull; Desa
+            Balerante.
           </p>
-          <p>PASTEL EARTH TONE &bull; SPECIALTY ROASTERY PORTAL</p>
+          <Link
+            href="/admin"
+            className="flex items-center gap-1.5 hover:text-[#F6F4EC] transition text-[10px] uppercase font-bold tracking-widest"
+          >
+            <ShieldCheck className="w-3.5 h-3.5" />
+            Panel Admin
+          </Link>
         </div>
       </div>
     </footer>
