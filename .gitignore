@@ -4,3 +4,7 @@ venv/
 __pycache__/
 .next/
 .env
+.env.local
+.env.*.local
+!.env.example
+*.log

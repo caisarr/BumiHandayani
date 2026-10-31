@@ -1,176 +1,254 @@
 "use client";
-import { useState, useEffect } from "react";
-import { supabase } from "@/lib/supabase";
+
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import {
+  LogIn,
+  UserPlus,
+  KeyRound,
+  Mail,
   Lock,
   User,
-  Loader2,
-  ArrowRight,
   ShieldCheck,
-  Eye,
-  EyeOff,
 } from "lucide-react";
+import { useAppStore } from "@/lib/useAppStore";
+import { toast } from "sonner";
 
 export default function LoginPage() {
   const router = useRouter();
-  const [username, setUsername] = useState("");
-  const [password, setPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [isVisible, setIsVisible] = useState(false);
+  const { login } = useAppStore();
 
-  useEffect(() => {
-    setIsVisible(true);
-  }, []);
+  const [mode, setMode] = useState<"login" | "register" | "forgot">("login");
+  const [email, setEmail] = useState("pelanggan@kopibumihandayani.id");
+  const [password, setPassword] = useState("kopihandayani123");
+  const [nama, setNama] = useState("Raka Pratama");
+  const [role, setRole] = useState<"customer" | "admin">("customer");
 
-  const handleLogin = async (e: React.FormEvent) => {
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    setLoading(true);
-    setError(null);
+    if (mode === "forgot") {
+      toast.success(
+        `Tautan pemulihan kata sandi telah dikirim ke email ${email}`
+      );
+      setMode("login");
+      return;
+    }
 
-    // Smart login: jika tidak ada @, tambahkan @koperasi.internal
-    const emailToSend = username.trim().includes("@")
-      ? username.trim()
-      : `${username.trim()}@koperasi.internal`;
-
-    try {
-      const { data, error } = await supabase.auth.signInWithPassword({
-        email: emailToSend,
-        password,
-      });
-
-      if (error) throw error;
-
-      if (data.session) {
-        localStorage.removeItem("sb-access-token");
-        sessionStorage.setItem("sb-access-token", data.session.access_token);
-        router.push("/role-select");
-      }
-    } catch (err: any) {
-      setError("Username/email atau password salah.");
-    } finally {
-      setLoading(false);
+    login(email, role, mode === "register" ? nama : undefined);
+    if (role === "admin" || email.toLowerCase().includes("admin")) {
+      router.push("/admin");
+    } else {
+      router.push("/profil");
     }
   };
 
   return (
-    // Background Utama Gelap (#0d1117) sesuai Sidebar
-    <div className="relative min-h-screen w-full flex items-center justify-center overflow-hidden bg-[#0d1117] font-sans text-slate-300">
-      {/* --- BACKGROUND DECORATION (Dark Glow) --- */}
-      <div className="absolute inset-0 w-full h-full pointer-events-none">
-        {/* Efek cahaya biru samar di pojok */}
-        <div className="absolute top-[-20%] left-[-10%] w-[600px] h-[600px] bg-[#1f6feb]/10 rounded-full blur-[120px]" />
-        <div className="absolute bottom-[-20%] right-[-10%] w-[600px] h-[600px] bg-blue-900/20 rounded-full blur-[120px]" />
-      </div>
-
-      {/* --- MAIN CARD --- */}
-      <div
-        className={`
-          relative z-10 w-full max-w-[400px] mx-4
-          bg-[#161b22]/90 backdrop-blur-md      /* Card surface sedikit lebih terang */
-          border border-slate-800               /* Border gelap */
-          shadow-2xl shadow-black/50
-          rounded-2xl p-8
-          transform transition-all duration-700 ease-out
-          ${isVisible ? "translate-y-0 opacity-100" : "translate-y-8 opacity-0"}
-        `}
-      >
-        {/* Header Logo */}
-        <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center w-14 h-14 rounded-xl bg-[#1f6feb] text-white shadow-lg shadow-blue-900/30 mb-4">
-            <ShieldCheck size={28} strokeWidth={2} />
+    <div className="min-h-screen bg-[#F6F4EC] py-14 px-4 flex items-center justify-center">
+      <div className="coffee-panel border-2 border-[#B4AD78] max-w-md w-full p-8 sm:p-10 space-y-6 shadow-2xl">
+        {/* Header Logo Kelompok Tani */}
+        <div className="text-center space-y-2">
+          <div className="w-20 h-20 rounded-full p-1 bg-gradient-to-tr from-[#8E9C57] via-[#B4AD78] to-[#AC8B82] mx-auto shadow-lg">
+            <img
+              src="/logo-kbh.jpg"
+              alt="Logo Kelompok Petani Kopi Merapi Bumi Handayani Balerante"
+              className="w-full h-full rounded-full object-cover"
+            />
           </div>
-          <h1 className="text-xl font-bold text-white tracking-tight">
-            Koperasi Trisakti Bhakti
+          <h1 className="font-heading font-black text-2xl text-[#F6F4EC] uppercase tracking-wider pt-1">
+            {mode === "login" && "Masuk ke Akun Anda"}
+            {mode === "register" && "Registrasi Akun Baru"}
+            {mode === "forgot" && "Lupa Kata Sandi"}
           </h1>
-          <p className="text-slate-500 text-sm mt-1">
-            Silakan login untuk melanjutkan
+          <p className="text-xs text-[#B4AD78]">
+            Kelompok Petani Kopi Merapi Bumi Handayani &bull; Balerante
           </p>
         </div>
 
-        {/* Error Alert */}
-        {error && (
-          <div className="mb-6 p-3 rounded-lg bg-red-900/20 border border-red-900/50 text-red-400 text-sm flex items-center gap-3 animate-in fade-in">
-            <div className="w-1.5 h-1.5 rounded-full bg-red-500 shrink-0" />
-            <p>{error}</p>
-          </div>
-        )}
-
-        {/* Login Form */}
-        <form onSubmit={handleLogin} className="space-y-5">
-          {/* Username / Email Field */}
-          <div className="space-y-1.5">
-            <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider ml-1">
-              Username / Email
-            </label>
-            <div className="relative group">
-              <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                <User className="h-5 w-5 text-slate-500 group-focus-within:text-[#58a6ff] transition-colors" />
-              </div>
-              <input
-                type="text"
-                required
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
-                // Input gelap dengan border slate-700
-                className="block w-full pl-10 pr-4 py-2.5 bg-[#0d1117] border border-slate-700 rounded-lg text-slate-200 placeholder:text-slate-600 focus:outline-none focus:border-[#1f6feb] focus:ring-1 focus:ring-[#1f6feb] transition-all text-sm"
-                placeholder="Username dapur atau email koperasi"
-              />
-            </div>
-          </div>
-
-          {/* Password Field */}
-          <div className="space-y-1.5">
-            <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider ml-1">
-              Password
-            </label>
-            <div className="relative group">
-              <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                <Lock className="h-5 w-5 text-slate-500 group-focus-within:text-[#58a6ff] transition-colors" />
-              </div>
-              <input
-                type={showPassword ? "text" : "password"}
-                required
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className="block w-full pl-10 pr-10 py-2.5 bg-[#0d1117] border border-slate-700 rounded-lg text-slate-200 placeholder:text-slate-600 focus:outline-none focus:border-[#1f6feb] focus:ring-1 focus:ring-[#1f6feb] transition-all text-sm"
-                placeholder="••••••••"
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword(!showPassword)}
-                className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-500 hover:text-slate-300 transition-colors cursor-pointer"
-              >
-                {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-              </button>
-            </div>
-          </div>
-
-          {/* Submit Button */}
+        {/* Mode Switcher Tabs */}
+        <div className="grid grid-cols-3 gap-1.5 p-1.5 rounded-xl bg-[#463E32] border border-[#B4AD78]/50">
           <button
-            type="submit"
-            disabled={loading}
-            // Tombol menggunakan warna biru aksen sidebar (#1f6feb)
-            className="group w-full flex justify-center items-center gap-2 py-2.5 px-4 mt-2 border border-transparent rounded-lg text-sm font-semibold text-white bg-[#1f6feb] hover:bg-[#1a5ecc] focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#1f6feb] focus:ring-offset-[#0d1117] shadow-lg shadow-blue-900/20 active:scale-[0.98] transition-all disabled:opacity-70 disabled:cursor-not-allowed"
+            type="button"
+            onClick={() => setMode("login")}
+            className={`py-2.5 rounded-lg text-[11px] font-extrabold uppercase tracking-wider transition cursor-pointer ${
+              mode === "login"
+                ? "bg-[#8E9C57] text-white"
+                : "text-[#EFECE1] hover:text-white"
+            }`}
           >
-            {loading ? (
-              <Loader2 className="animate-spin h-5 w-5" />
-            ) : (
+            Login
+          </button>
+          <button
+            type="button"
+            onClick={() => setMode("register")}
+            className={`py-2.5 rounded-lg text-[11px] font-extrabold uppercase tracking-wider transition cursor-pointer ${
+              mode === "register"
+                ? "bg-[#8E9C57] text-white"
+                : "text-[#EFECE1] hover:text-white"
+            }`}
+          >
+            Registrasi
+          </button>
+          <button
+            type="button"
+            onClick={() => setMode("forgot")}
+            className={`py-2.5 rounded-lg text-[11px] font-extrabold uppercase tracking-wider transition cursor-pointer ${
+              mode === "forgot"
+                ? "bg-[#8E9C57] text-white"
+                : "text-[#EFECE1] hover:text-white"
+            }`}
+          >
+            Lupa Sandi
+          </button>
+        </div>
+
+        {/* Form */}
+        <form onSubmit={handleSubmit} className="space-y-4">
+          {mode === "register" && (
+            <div>
+              <label className="text-[11px] font-extrabold uppercase tracking-wider text-[#B4AD78] block mb-1.5">
+                Nama Lengkap
+              </label>
+              <div className="relative">
+                <User className="w-4 h-4 text-[#564C3E] absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  required
+                  value={nama}
+                  onChange={(e) => setNama(e.target.value)}
+                  className="w-full pl-10 pr-4 py-3 bg-[#F6F4EC] border border-[#B4AD78] text-sm text-[#564C3E] focus:outline-none focus:border-[#8E9C57]"
+                  placeholder="Nama Lengkap Anda"
+                />
+              </div>
+            </div>
+          )}
+
+          <div>
+            <label className="text-[11px] font-extrabold uppercase tracking-wider text-[#B4AD78] block mb-1.5">
+              Alamat Email
+            </label>
+            <div className="relative">
+              <Mail className="w-4 h-4 text-[#564C3E] absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <input
+                type="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                className="w-full pl-10 pr-4 py-3 bg-[#F6F4EC] border border-[#B4AD78] text-sm text-[#564C3E] focus:outline-none focus:border-[#8E9C57]"
+                placeholder="nama@email.com"
+              />
+            </div>
+          </div>
+
+          {mode !== "forgot" && (
+            <div>
+              <label className="text-[11px] font-extrabold uppercase tracking-wider text-[#B4AD78] block mb-1.5">
+                Kata Sandi
+              </label>
+              <div className="relative">
+                <Lock className="w-4 h-4 text-[#564C3E] absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <input
+                  type="password"
+                  required
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  className="w-full pl-10 pr-4 py-3 bg-[#F6F4EC] border border-[#B4AD78] text-sm text-[#564C3E] focus:outline-none focus:border-[#8E9C57]"
+                  placeholder="••••••••"
+                />
+              </div>
+            </div>
+          )}
+
+          {mode !== "forgot" && (
+            <div>
+              <label className="text-[11px] font-extrabold uppercase tracking-wider text-[#B4AD78] block mb-1.5">
+                Masuk Sebagai (Role Akses PRD Bagian 2)
+              </label>
+              <div className="grid grid-cols-2 gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setRole("customer")}
+                  className={`p-3 rounded-xl border text-xs font-extrabold uppercase tracking-wider flex items-center justify-center gap-1.5 cursor-pointer ${
+                    role === "customer"
+                      ? "bg-[#8E9C57] text-white border-[#F6F4EC]"
+                      : "bg-[#463E32] text-[#EFECE1] border-[#B4AD78]/50"
+                  }`}
+                >
+                  <User className="w-3.5 h-3.5" />
+                  Customer
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setRole("admin");
+                    setEmail("admin@kopibumihandayani.id");
+                  }}
+                  className={`p-3 rounded-xl border text-xs font-extrabold uppercase tracking-wider flex items-center justify-center gap-1.5 cursor-pointer ${
+                    role === "admin"
+                      ? "bg-[#AC8B82] text-white border-[#F6F4EC]"
+                      : "bg-[#463E32] text-[#EFECE1] border-[#B4AD78]/50"
+                  }`}
+                >
+                  <ShieldCheck className="w-3.5 h-3.5" />
+                  Admin Kopi
+                </button>
+              </div>
+            </div>
+          )}
+
+          <button type="submit" className="btn-ssg w-full py-3.5">
+            {mode === "login" && (
               <>
-                Masuk
-                <ArrowRight className="h-4 w-4 group-hover:translate-x-1 transition-transform" />
+                <LogIn className="w-4 h-4" /> Masuk Sekarang
+              </>
+            )}
+            {mode === "register" && (
+              <>
+                <UserPlus className="w-4 h-4" /> Daftar Akun
+              </>
+            )}
+            {mode === "forgot" && (
+              <>
+                <KeyRound className="w-4 h-4" /> Kirim Link Reset
               </>
             )}
           </button>
         </form>
 
-        {/* Footer */}
-        <div className="mt-8 pt-6 border-t border-slate-800 text-center">
-          <p className="text-xs text-slate-500">
-            &copy; {new Date().getFullYear()} Koperasi System. Secure Access.
+        {/* Demo Quick Login */}
+        <div className="pt-4 border-t border-[#B4AD78]/30 text-center space-y-2.5">
+          <p className="text-[10px] text-[#B4AD78] font-extrabold uppercase tracking-[0.18em]">
+            Akses Cepat Demo Satu Klik:
           </p>
+          <div className="flex gap-2 justify-center">
+            <button
+              type="button"
+              onClick={() => {
+                login(
+                  "pelanggan@kopibumihandayani.id",
+                  "customer",
+                  "Raka Pratama"
+                );
+                router.push("/profil");
+              }}
+              className="px-3.5 py-2 rounded-xl bg-[#463E32] border border-[#B4AD78] hover:bg-[#B4AD78] hover:text-[#564C3E] text-[11px] font-extrabold uppercase tracking-wider text-[#F6F4EC] cursor-pointer"
+            >
+              Demo Customer
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                login(
+                  "admin@kopibumihandayani.id",
+                  "admin",
+                  "Admin Bumi Handayani"
+                );
+                router.push("/admin");
+              }}
+              className="px-3.5 py-2 rounded-xl bg-[#AC8B82] border border-[#F6F4EC] hover:bg-[#8E9C57] text-[11px] font-extrabold uppercase tracking-wider text-white cursor-pointer"
+            >
+              Demo Admin CRUD
+            </button>
+          </div>
         </div>
       </div>
     </div>

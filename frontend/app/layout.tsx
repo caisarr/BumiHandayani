@@ -1,18 +1,42 @@
-import type { Metadata } from "next";
-import { Inter, Geist } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import { Poppins, Inter } from "next/font/google";
 import "./globals.css";
-// Import komponen ClientLayout yang baru dibuat
 import ClientLayout from "@/components/ClientLayout";
 import QueryProvider from "@/components/QueryProvider";
-import { cn } from "@/lib/utils";
+import { AppStoreProvider } from "@/lib/useAppStore";
 
-const geist = Geist({subsets:['latin'],variable:'--font-sans'});
+const poppins = Poppins({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700", "800", "900"],
+  variable: "--font-poppins",
+});
 
-const inter = Inter({ subsets: ["latin"] });
+const inter = Inter({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-inter",
+});
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  maximumScale: 5,
+};
 
 export const metadata: Metadata = {
-  title: "Koperasi Trisakti Bhakti",
-  description: "Sistem Akuntansi",
+  title:
+    "Kelompok Petani Kopi Merapi Bumi Handayani — Balerante | Specialty Roastery",
+  description:
+    "Website resmi Kelompok Petani Kopi Merapi Bumi Handayani Balerante — Katalog Kopi Arabika, Robusta, dan Liberika pilihan, Peta Sebaran Kesesuaian Lahan Balerante, dan Cerita Kopi.",
+  keywords: [
+    "Kelompok Petani Kopi Merapi Bumi Handayani",
+    "Kopi Balerante Merapi",
+    "Kopi Gunungkidul",
+    "Kopi Lereng Merapi",
+    "Arabika Nglanggeran",
+    "Robusta Karst",
+    "Liberika Nangka",
+  ],
 };
 
 export default function RootLayout({
@@ -21,11 +45,12 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="id" className={cn("font-sans", geist.variable)}>
-      <body className={`${inter.className} text-slate-900`}>
-        {/* Panggil ClientLayout di sini */}
+    <html lang="id" className={`${poppins.variable} ${inter.variable}`}>
+      <body className="bg-[#F6F4EC] text-[#564C3E] antialiased">
         <QueryProvider>
-          <ClientLayout>{children}</ClientLayout>
+          <AppStoreProvider>
+            <ClientLayout>{children}</ClientLayout>
+          </AppStoreProvider>
         </QueryProvider>
       </body>
     </html>
