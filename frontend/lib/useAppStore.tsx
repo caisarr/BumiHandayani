@@ -182,11 +182,13 @@ async function compressImageToDataUrl(file: File): Promise<string | null> {
 }
 
 async function persistCmsPayload(payload: Record<string, unknown>) {
+  const updatedAt = Date.now();
+  safeSetLocalStorage("kbh_cms_updated_at", String(updatedAt));
   try {
     await fetch("/api/cms-data", {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
+      body: JSON.stringify({ ...payload, updatedAt }),
     });
   } catch {
     // fallback localStorage tetap tersimpan
@@ -396,49 +398,98 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
         if (cmsRes.ok) {
           const cmsJson = await cmsRes.json();
           if (cmsJson && !cmsJson.empty) {
-            if (Array.isArray(cmsJson.products) && cmsJson.products.length > 0) {
-              setProducts(cmsJson.products);
-              safeSetLocalStorage(
-                "kbh_products",
-                JSON.stringify(cmsJson.products)
-              );
-            }
-            if (Array.isArray(cmsJson.farmers) && cmsJson.farmers.length > 0) {
-              setFarmers(cmsJson.farmers);
-              safeSetLocalStorage(
-                "kbh_farmers",
-                JSON.stringify(cmsJson.farmers)
-              );
-            }
-            if (
-              Array.isArray(cmsJson.locations) &&
-              cmsJson.locations.length > 0
-            ) {
-              setLocations(cmsJson.locations);
-              safeSetLocalStorage(
-                "kbh_locations_balerante",
-                JSON.stringify(cmsJson.locations)
-              );
-            }
-            if (Array.isArray(cmsJson.stories) && cmsJson.stories.length > 0) {
-              setStories(cmsJson.stories);
-              safeSetLocalStorage(
-                "kbh_stories",
-                JSON.stringify(cmsJson.stories)
-              );
-            }
-            if (Array.isArray(cmsJson.sellers) && cmsJson.sellers.length > 0) {
-              setSellers(cmsJson.sellers);
-              safeSetLocalStorage(
-                "kbh_sellers",
-                JSON.stringify(cmsJson.sellers)
-              );
-            }
-            if (cmsJson.adminCreds && typeof cmsJson.adminCreds === "object") {
-              safeSetLocalStorage(
-                "kbh_admin_creds",
-                JSON.stringify(cmsJson.adminCreds)
-              );
+            const serverTs =
+              typeof cmsJson.updatedAt === "number"
+                ? cmsJson.updatedAt
+                : cmsJson.updatedAt
+                ? new Date(cmsJson.updatedAt).getTime()
+                : 0;
+            const localTs = Number(
+              localStorage.getItem("kbh_cms_updated_at") || "0"
+            );
+
+            // Jika data Cloud lebih baru atau sama (termasuk saat dibuka di device lain), terapkan data Cloud
+            if (serverTs >= localTs || localTs === 0) {
+              if (
+                Array.isArray(cmsJson.products) &&
+                cmsJson.products.length > 0
+              ) {
+                setProducts(cmsJson.products);
+                safeSetLocalStorage(
+                  "kbh_products",
+                  JSON.stringify(cmsJson.products)
+                );
+              }
+              if (
+                Array.isArray(cmsJson.farmers) &&
+                cmsJson.farmers.length > 0
+              ) {
+                setFarmers(cmsJson.farmers);
+                safeSetLocalStorage(
+                  "kbh_farmers",
+                  JSON.stringify(cmsJson.farmers)
+                );
+              }
+              if (
+                Array.isArray(cmsJson.locations) &&
+                cmsJson.locations.length > 0
+              ) {
+                setLocations(cmsJson.locations);
+                safeSetLocalStorage(
+                  "kbh_locations_balerante",
+                  JSON.stringify(cmsJson.locations)
+                );
+              }
+              if (
+                Array.isArray(cmsJson.stories) &&
+                cmsJson.stories.length > 0
+              ) {
+                setStories(cmsJson.stories);
+                safeSetLocalStorage(
+                  "kbh_stories",
+                  JSON.stringify(cmsJson.stories)
+                );
+              }
+              if (
+                Array.isArray(cmsJson.sellers) &&
+                cmsJson.sellers.length > 0
+              ) {
+                setSellers(cmsJson.sellers);
+                safeSetLocalStorage(
+                  "kbh_sellers",
+                  JSON.stringify(cmsJson.sellers)
+                );
+              }
+              if (
+                cmsJson.adminCreds &&
+                typeof cmsJson.adminCreds === "object"
+              ) {
+                safeSetLocalStorage(
+                  "kbh_admin_creds",
+                  JSON.stringify(cmsJson.adminCreds)
+                );
+              }
+              if (serverTs > 0) {
+                safeSetLocalStorage("kbh_cms_updated_at", String(serverTs));
+              }
+            } else {
+              // Jika perubahan lokal lebih baru (misal habis edit lalu langsung refresh), dorong ke Cloud
+              const localPayload: Record<string, unknown> = {
+                updatedAt: localTs,
+              };
+              const sp = localStorage.getItem("kbh_products");
+              if (sp) localPayload.products = JSON.parse(sp);
+              const sl = localStorage.getItem("kbh_locations_balerante");
+              if (sl) localPayload.locations = JSON.parse(sl);
+              const ss = localStorage.getItem("kbh_stories");
+              if (ss) localPayload.stories = JSON.parse(ss);
+              const ssel = localStorage.getItem("kbh_sellers");
+              if (ssel) localPayload.sellers = JSON.parse(ssel);
+              fetch("/api/cms-data", {
+                method: "PUT",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(localPayload),
+              }).catch(() => {});
             }
           }
         }
@@ -452,9 +503,43 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
         if (apiRes.ok) {
           const jsonCfg = await apiRes.json();
           if (jsonCfg && typeof jsonCfg === "object" && !jsonCfg.error) {
-            const merged = mergeSiteSettings(jsonCfg);
-            setSiteSettings(merged);
-            safeSetLocalStorage("kbh_site_settings", JSON.stringify(merged));
+            const serverTs =
+              typeof jsonCfg.updatedAt === "number" ? jsonCfg.updatedAt : 0;
+            const localTs = Number(
+              localStorage.getItem("kbh_settings_updated_at") || "0"
+            );
+
+            if (serverTs >= localTs || localTs === 0) {
+              const merged = mergeSiteSettings(jsonCfg);
+              setSiteSettings(merged);
+              safeSetLocalStorage("kbh_site_settings", JSON.stringify(merged));
+              if (serverTs > 0) {
+                safeSetLocalStorage(
+                  "kbh_settings_updated_at",
+                  String(serverTs)
+                );
+              }
+            } else {
+              // Dorong pengaturan lokal yang lebih baru ke Cloud agar tidak hilang
+              const savedLocalCfg = localStorage.getItem("kbh_site_settings");
+              if (savedLocalCfg) {
+                fetch("/api/site-settings", {
+                  method: "PUT",
+                  headers: { "Content-Type": "application/json" },
+                  body: savedLocalCfg,
+                }).catch(() => {});
+              }
+            }
+          }
+        } else if (apiRes.status === 404) {
+          // Jika Cloud belum punya konfigurasi tapi lokal punya perubahan, unggah ke Cloud
+          const savedLocalCfg = localStorage.getItem("kbh_site_settings");
+          if (savedLocalCfg) {
+            fetch("/api/site-settings", {
+              method: "PUT",
+              headers: { "Content-Type": "application/json" },
+              body: savedLocalCfg,
+            }).catch(() => {});
           }
         }
       } catch {
@@ -811,10 +896,15 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
 
   // Simpan Konfigurasi Layout & Tampilan
   const updateSiteSettings = async (nextSettings: SiteLayoutConfig) => {
-    const merged = mergeSiteSettings(nextSettings);
+    const updatedAt = Date.now();
+    const merged: SiteLayoutConfig = {
+      ...mergeSiteSettings(nextSettings),
+      updatedAt,
+    };
     setSiteSettings(merged);
     applyThemeToDOM(merged.themePreset);
     safeSetLocalStorage("kbh_site_settings", JSON.stringify(merged));
+    safeSetLocalStorage("kbh_settings_updated_at", String(updatedAt));
 
     let savedServer = false;
 
@@ -836,7 +926,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
     api.put("/site-settings", merged).catch(() => {});
 
     if (savedServer) {
-      toast.success("Tata letak & tampilan website berhasil disimpan dan diterapkan!");
+      toast.success("Tata letak & gambar berhasil disimpan permanen ke Cloud!");
     } else {
       toast.success("Tata letak berhasil disimpan!");
     }

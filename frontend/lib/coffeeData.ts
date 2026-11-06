@@ -548,6 +548,7 @@ export interface SiteLayoutConfig {
     copyrightText: string;
   };
   whatsappDefaultMessage: string;
+  updatedAt?: number;
 }
 
 export const DEFAULT_SITE_SETTINGS: SiteLayoutConfig = {

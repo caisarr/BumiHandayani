@@ -3,6 +3,8 @@ import { supabaseServer } from "@/lib/supabaseServer";
 import fs from "fs/promises";
 import path from "path";
 
+export const dynamic = "force-dynamic";
+
 export async function POST(req: NextRequest) {
   try {
     const formData = await req.formData();
@@ -31,28 +33,30 @@ export async function POST(req: NextRequest) {
       .substring(2, 8)}.${ext}`;
     const fileName = `${cleanFolder}/${uniqueName}`;
 
-    let localPublicUrl: string | null = null;
-
-    // 1. Simpan ke folder public/uploads lokal agar gambar selalu tampil instan & tidak gagal saat offline
-    try {
-      const uploadDir = path.join(process.cwd(), "public", "uploads", cleanFolder);
-      await fs.mkdir(uploadDir, { recursive: true });
-      const filePath = path.join(uploadDir, uniqueName);
-      await fs.writeFile(filePath, buffer);
-      localPublicUrl = `/uploads/${cleanFolder}/${uniqueName}`;
-    } catch (fsErr) {
-      console.warn("Local filesystem write skipped (serverless environment):", fsErr);
-    }
-
-    // 2. Coba unggah juga ke Supabase Storage ('images')
+    // 1. Unggah ke Supabase Cloud Storage ('images') sebagai prioritas utama
+    // agar gambar dapat diakses secara permanen dari semua perangkat (HP/Laptop lain & Vercel)
     let cloudPublicUrl: string | null = null;
     try {
-      const { error: uploadError } = await supabaseServer.storage
+      let { error: uploadError } = await supabaseServer.storage
         .from("images")
         .upload(fileName, buffer, {
           contentType: file.type || "image/jpeg",
+          cacheControl: "3600",
           upsert: true,
         });
+
+      // Jika bucket 'images' belum ada, buat otomatis lalu unggah ulang
+      if (uploadError && uploadError.message?.toLowerCase().includes("bucket")) {
+        await supabaseServer.storage.createBucket("images", { public: true });
+        const retry = await supabaseServer.storage
+          .from("images")
+          .upload(fileName, buffer, {
+            contentType: file.type || "image/jpeg",
+            cacheControl: "3600",
+            upsert: true,
+          });
+        uploadError = retry.error;
+      }
 
       if (!uploadError) {
         const { data } = supabaseServer.storage
@@ -61,18 +65,31 @@ export async function POST(req: NextRequest) {
         if (data?.publicUrl) {
           cloudPublicUrl = data.publicUrl;
         }
+      } else {
+        console.warn("Supabase storage upload error:", uploadError.message);
       }
     } catch (cloudErr) {
-      console.warn("Supabase storage upload fallback:", cloudErr);
+      console.warn("Supabase storage upload exception:", cloudErr);
     }
 
-    // Prioritaskan URL lokal jika berhasil ditulis ke public/uploads (pasti cepat & bebas kendala jaringan),
-    // atau gunakan URL Cloud Supabase jika di lingkungan serverless read-only.
-    const finalUrl = localPublicUrl || cloudPublicUrl;
+    // 2. Simpan juga salinan lokal di public/uploads jika berjalan di komputer lokal (offline fallback)
+    let localPublicUrl: string | null = null;
+    try {
+      const uploadDir = path.join(process.cwd(), "public", "uploads", cleanFolder);
+      await fs.mkdir(uploadDir, { recursive: true });
+      const filePath = path.join(uploadDir, uniqueName);
+      await fs.writeFile(filePath, buffer);
+      localPublicUrl = `/uploads/${cleanFolder}/${uniqueName}`;
+    } catch {
+      // Abaikan di lingkungan serverless read-only (Vercel)
+    }
+
+    // WAJIB prioritaskan URL Cloud Supabase agar tersinkronisasi lintas device & tidak hilang saat refresh!
+    const finalUrl = cloudPublicUrl || localPublicUrl;
 
     if (!finalUrl) {
       return NextResponse.json(
-        { error: "Gagal menyimpan file gambar ke server maupun cloud." },
+        { error: "Gagal menyimpan file gambar ke Cloud maupun server." },
         { status: 500 }
       );
     }

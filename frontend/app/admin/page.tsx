@@ -2383,6 +2383,44 @@ export default function AdminDashboardPage() {
                     </div>
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
+                    <label
+                      className="px-2.5 py-2 rounded-xl bg-[var(--earth-olive)] hover:opacity-90 border border-[var(--earth-khaki)] text-white text-[10px] font-extrabold uppercase tracking-wider flex items-center gap-1 cursor-pointer"
+                      title="Ganti Foto Utama Produk Ini Secara Langsung"
+                    >
+                      <Upload className="w-3.5 h-3.5" />
+                      <span>
+                        {uploadingField === `card-prod-${p.id}`
+                          ? "Upload..."
+                          : "Ganti Foto"}
+                      </span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={(e) =>
+                          handleFileUpload(
+                            e.target.files?.[0],
+                            "products",
+                            `card-prod-${p.id}`,
+                            async (url) => {
+                              const nextFotos = [
+                                url,
+                                ...(p.foto && p.foto.length > 1
+                                  ? p.foto.slice(1)
+                                  : []),
+                              ];
+                              await updateProduct(p.id, { foto: nextFotos });
+                              if (editingProductId === p.id) {
+                                setProdForm((prev) => ({
+                                  ...prev,
+                                  fotoUrl: url,
+                                }));
+                              }
+                            }
+                          )
+                        }
+                      />
+                    </label>
                     <Link
                       href={`/products/${p.id}`}
                       className="p-2.5 rounded-xl bg-black/30 border border-[var(--earth-khaki)]/50 text-[var(--earth-cream)] hover:bg-black/50"
@@ -2393,7 +2431,7 @@ export default function AdminDashboardPage() {
                     <button
                       onClick={() => startEditProduct(p)}
                       className="p-2.5 rounded-xl bg-[var(--earth-olive)] border border-[var(--earth-khaki)] text-white cursor-pointer"
-                      title="Edit Produk"
+                      title="Edit Detail Produk"
                     >
                       <Edit3 className="w-4 h-4" />
                     </button>
@@ -2710,6 +2748,35 @@ export default function AdminDashboardPage() {
                     </div>
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
+                    <label
+                      className="px-2.5 py-2 rounded-xl bg-[var(--earth-olive)] hover:opacity-90 border border-[var(--earth-khaki)] text-white text-[10px] font-extrabold uppercase tracking-wider flex items-center gap-1 cursor-pointer"
+                      title="Ganti Foto Kebun Ini Secara Langsung"
+                    >
+                      <Upload className="w-3.5 h-3.5" />
+                      <span>
+                        {uploadingField === `card-loc-${l.id}`
+                          ? "Upload..."
+                          : "Ganti Foto"}
+                      </span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={(e) =>
+                          handleFileUpload(
+                            e.target.files?.[0],
+                            "locations",
+                            `card-loc-${l.id}`,
+                            async (url) => {
+                              await updateLocation(l.id, { foto: url });
+                              if (editingLocationId === l.id) {
+                                setLocForm((prev) => ({ ...prev, foto: url }));
+                              }
+                            }
+                          )
+                        }
+                      />
+                    </label>
                     <Link
                       href={`/peta?kebun=${l.id}`}
                       className="p-2.5 rounded-xl bg-black/30 border border-[var(--earth-khaki)]/50 text-[var(--earth-cream)] hover:bg-black/50"
@@ -2955,6 +3022,38 @@ export default function AdminDashboardPage() {
                     </div>
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
+                    <label
+                      className="px-2.5 py-2 rounded-xl bg-[var(--earth-olive)] hover:opacity-90 border border-[var(--earth-khaki)] text-white text-[10px] font-extrabold uppercase tracking-wider flex items-center gap-1 cursor-pointer"
+                      title="Ganti Foto Sampul Cerita Ini Secara Langsung"
+                    >
+                      <Upload className="w-3.5 h-3.5" />
+                      <span>
+                        {uploadingField === `card-story-${s.id}`
+                          ? "Upload..."
+                          : "Ganti Foto"}
+                      </span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={(e) =>
+                          handleFileUpload(
+                            e.target.files?.[0],
+                            "stories",
+                            `card-story-${s.id}`,
+                            async (url) => {
+                              await updateStory(s.id, { thumbnail: url });
+                              if (editingStoryId === s.id) {
+                                setStoryForm((prev) => ({
+                                  ...prev,
+                                  thumbnail: url,
+                                }));
+                              }
+                            }
+                          )
+                        }
+                      />
+                    </label>
                     <button
                       onClick={() => startEditStory(s)}
                       className="p-2.5 rounded-xl bg-[var(--earth-olive)] border border-[var(--earth-khaki)] text-white cursor-pointer"
@@ -3190,6 +3289,38 @@ export default function AdminDashboardPage() {
                       </div>
                     </div>
                     <div className="flex items-center gap-1.5 shrink-0">
+                      <label
+                        className="px-2.5 py-2 rounded-xl bg-[var(--earth-olive)] hover:opacity-90 border border-[var(--earth-khaki)] text-white text-[10px] font-extrabold uppercase tracking-wider flex items-center gap-1 cursor-pointer"
+                        title="Ganti Foto Admin WA Ini Secara Langsung"
+                      >
+                        <Upload className="w-3.5 h-3.5" />
+                        <span>
+                          {uploadingField === `card-seller-${s.id}`
+                            ? "..."
+                            : "Foto"}
+                        </span>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          className="hidden"
+                          onChange={(e) =>
+                            handleFileUpload(
+                              e.target.files?.[0],
+                              "sellers",
+                              `card-seller-${s.id}`,
+                              async (url) => {
+                                await updateSeller(s.id, { foto: url });
+                                if (editingSellerId === s.id) {
+                                  setSellerForm((prev) => ({
+                                    ...prev,
+                                    foto: url,
+                                  }));
+                                }
+                              }
+                            )
+                          }
+                        />
+                      </label>
                       {idx !== 0 && (
                         <button
                           onClick={() => setPrimarySeller(s.id)}
