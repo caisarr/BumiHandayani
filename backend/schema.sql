@@ -105,4 +105,12 @@ CREATE TABLE IF NOT EXISTS favorites (
     UNIQUE(user_id, product_id)
 );
 
+-- 8. Table: site_settings (Konfigurasi Layout, Tema & Konten Beranda)
+CREATE TABLE IF NOT EXISTS site_settings (
+    id VARCHAR(100) PRIMARY KEY DEFAULT 'main',
+    config JSONB NOT NULL DEFAULT '{}'::jsonb,
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+
 

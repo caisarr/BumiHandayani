@@ -1,0 +1,127 @@
+{
+  "themePreset": "merapi_olive",
+  "announcement": {
+    "enabled": false,
+    "text": "Panen Raya Kopi Lereng Merapi 2026 — Roastbean Segar Siap Kirim!",
+    "linkText": "Lihat Katalog",
+    "linkHref": "/products"
+  },
+  "header": {
+    "brandTitle": "KOPI BUMI HANDAYANI",
+    "brandSubtitle": "Desa Balerante • Merapi",
+    "logoUrl": "/logo-kbh.jpg",
+    "showWaButton": true,
+    "waButtonText": "Order WA"
+  },
+  "homeSections": [
+    {
+      "id": "hero",
+      "label": "Hero Banner Utama",
+      "enabled": true
+    },
+    {
+      "id": "intro",
+      "label": "Manifesto & 3 Kartu Pintasan",
+      "enabled": true
+    },
+    {
+      "id": "products",
+      "label": "Etalase Katalog Kopi",
+      "enabled": true
+    },
+    {
+      "id": "split_banner",
+      "label": "Banner Cerita & Peta Kebun",
+      "enabled": true
+    },
+    {
+      "id": "stories",
+      "label": "Cerita & Jurnal Kopi",
+      "enabled": true
+    }
+  ],
+  "hero": {
+    "layoutStyle": "slideshow",
+    "slides": [
+      {
+        "id": "01",
+        "tab": "OUR WHY",
+        "subtitle": "KELOMPOK PETANI KOPI BUMI HANDAYANI",
+        "title": "DARI KAMI, UNTUK INDONESIA.",
+        "image": "/hero.jpg",
+        "ctaLabel": "Belanja Kopi",
+        "ctaHref": "/products"
+      },
+      {
+        "id": "02",
+        "tab": "SINGLE ORIGIN",
+        "subtitle": "100% PETIK CERI MERAH • LERENG MERAPI & HANDAYANI",
+        "title": "FRESH ROASTED DAILY.",
+        "image": "/intro.jpg",
+        "ctaLabel": "Lihat Katalog",
+        "ctaHref": "/products"
+      },
+      {
+        "id": "03",
+        "tab": "OUR STORY",
+        "subtitle": "DESA BALERANTE & LERENG GUNUNG MERAPI",
+        "title": "KISAH KELOMPOK TANI.",
+        "image": "https://images.unsplash.com/photo-1501339847302-ac426a4a7cbb?auto=format&fit=crop&w=1600&q=80",
+        "ctaLabel": "Baca Cerita Kopi",
+        "ctaHref": "/cerita"
+      }
+    ]
+  },
+  "intro": {
+    "badge": "KELOMPOK PETANI KOPI MERAPI BUMI HANDAYANI • BALERANTE",
+    "title": "Kami Berfokus pada Kedua Ujung Spektrum Kopi.",
+    "description": "Dari kebun vulkanik lereng Gunung Merapi & perbukitan Bumi Handayani hingga meja seduh Anda — dipetik merah 100% dan disangrai dengan presisi.",
+    "showCards": true,
+    "cards": [
+      {
+        "title": "SINGLE ORIGIN MERAPI",
+        "subtitle": "Eksplorasi Katalog Kopi",
+        "image": "/hero.jpg",
+        "href": "/products"
+      },
+      {
+        "title": "PROSES & CERITA KOPI",
+        "subtitle": "Kisah Kelompok Tani Balerante",
+        "image": "/intro.jpg",
+        "href": "/cerita"
+      },
+      {
+        "title": "PETA SEBARAN KEBUN",
+        "subtitle": "Lacak Jejak Kebun & Petani",
+        "image": "https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?auto=format&fit=crop&w=1000&q=80",
+        "href": "/peta"
+      }
+    ]
+  },
+  "productShowcase": {
+    "badge": "PRODUK KELOMPOK TANI",
+    "title": "Pilihan Produk Kopi Balerante",
+    "maxItems": 2,
+    "mobileColumns": 1,
+    "desktopColumns": 2
+  },
+  "splitBanner": {
+    "leftBadge": "DARI LERENG MERAPI",
+    "leftTitle": "Cerita & Proses Panen",
+    "leftImage": "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=1200&q=80",
+    "leftCtaText": "Baca Cerita Kopi",
+    "leftCtaHref": "/cerita",
+    "rightBadge": "DESA BALERANTE, KLATEN",
+    "rightTitle": "Peta Sebaran Kebun",
+    "rightImage": "https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=1200&q=80",
+    "rightCtaText": "Buka Peta Kebun",
+    "rightCtaHref": "/peta"
+  },
+  "footer": {
+    "description": "Biji kopi sangrai (roastbean) dan bubuk segar hasil petik merah petani lereng vulkanik Gunung Merapi, Desa Balerante, Kec. Kemalang, Kab. Klaten.",
+    "address": "Desa Balerante, Kec. Kemalang, Kab. Klaten, Jawa Tengah",
+    "email": "kopibumihandayani.com",
+    "copyrightText": "Kopi Merapi Bumi Handayani • Desa Balerante."
+  },
+  "whatsappDefaultMessage": "Halo Kelompok Petani Kopi Merapi Bumi Handayani Balerante, saya tertarik memesan kopi."
+}

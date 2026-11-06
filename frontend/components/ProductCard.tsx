@@ -14,9 +14,9 @@ export default function ProductCard({ product }: { product: Product }) {
 
   return (
     <div className="coffee-card overflow-hidden flex flex-col justify-between group">
-      {/* TIER 1: Makmur Jaya Light Parchment Square Stage (#F6F4EC) */}
+      {/* TIER 1: Light Parchment Square Stage */}
       <div>
-        <div className="relative aspect-square w-full overflow-hidden bg-[#F6F4EC]">
+        <div className="relative aspect-square w-full overflow-hidden bg-[var(--earth-cream)]">
           <Link href={`/products/${product.id}`} className="block w-full h-full">
             <img
               src={coverImage}
@@ -25,13 +25,16 @@ export default function ProductCard({ product }: { product: Product }) {
             />
           </Link>
 
-          {/* Top Left Badges: #8E9C57 Olive Moss & #AC8B82 Dusty Taupe */}
+          {/* Top Left Badges */}
           <div className="absolute top-3 left-3 flex flex-wrap items-center gap-1.5 pointer-events-none">
-            <span className="px-2.5 py-1 rounded-lg bg-[#8E9C57] text-white text-[10px] font-extrabold uppercase tracking-[0.15em] shadow-sm">
+            <span className="px-2.5 py-1 rounded-lg bg-[var(--earth-olive)] text-white text-[10px] font-extrabold uppercase tracking-[0.15em] shadow-sm">
               {product.kategori}
             </span>
-            <span className="px-2.5 py-1 rounded-lg bg-[#AC8B82] text-white text-[10px] font-extrabold uppercase tracking-[0.12em] shadow-sm">
-              {product.roast_level} Roast
+            <span className="px-2.5 py-1 rounded-lg bg-[var(--earth-taupe)] text-white text-[10px] font-extrabold uppercase tracking-[0.12em] shadow-sm">
+              {product.roast_level === "Mentah" ||
+              product.kategori.toLowerCase().includes("green")
+                ? "Grade 1 Mentah"
+                : `${product.roast_level} Roast`}
             </span>
           </div>
 
@@ -44,54 +47,54 @@ export default function ProductCard({ product }: { product: Product }) {
             aria-label="Tambahkan ke Favorit"
             className={`absolute top-3 right-3 w-9 h-9 rounded-full flex items-center justify-center transition-all duration-200 cursor-pointer border shadow-md ${
               fav
-                ? "bg-[#AC8B82] text-white border-white"
-                : "bg-[#564C3E]/90 text-[#F6F4EC] border-[#B4AD78] hover:bg-[#8E9C57] hover:border-[#8E9C57]"
+                ? "bg-[var(--earth-taupe)] text-white border-white"
+                : "bg-[var(--earth-umber)]/90 text-[var(--earth-cream)] border-[var(--earth-khaki)] hover:bg-[var(--earth-olive)] hover:border-[var(--earth-olive)]"
             }`}
           >
             <Heart className={`w-4 h-4 ${fav ? "fill-white" : ""}`} />
           </button>
         </div>
 
-        {/* TIER 2: Makmur Jaya Strip in Warm Khaki (#B4AD78) */}
-        <div className="bg-[#B4AD78] text-[#564C3E] px-4 py-2.5 border-y border-[#564C3E]/20 flex items-center justify-between gap-2">
+        {/* TIER 2: Strip in Warm Khaki */}
+        <div className="bg-[var(--earth-khaki)] text-[var(--earth-umber)] px-4 py-2.5 border-y border-[var(--earth-umber)]/20 flex items-center justify-between gap-2">
           <span className="text-[11px] font-extrabold uppercase tracking-[0.14em] truncate">
             {product.processing} Process &bull; {product.berat}G
           </span>
-          <span className="flex items-center gap-1 text-[11px] font-black text-[#564C3E] shrink-0">
-            <Star className="w-3.5 h-3.5 fill-[#564C3E] text-[#564C3E]" />
-            {product.rating.toFixed(1)}
+          <span className="flex items-center gap-1 text-[11px] font-black text-[var(--earth-umber)] shrink-0">
+            <Star className="w-3.5 h-3.5 fill-[var(--earth-umber)] text-[var(--earth-umber)]" />
+            {(product.rating || 5).toFixed(1)}
           </span>
         </div>
       </div>
 
-      {/* TIER 3: Deep Earth Umber Details Box (#564C3E) */}
-      <div className="bg-[#564C3E] p-5 text-center flex-1 flex flex-col justify-between">
+      {/* TIER 3: Deep Earth Umber Details Box */}
+      <div className="bg-[var(--earth-umber)] p-5 text-center flex-1 flex flex-col justify-between">
         <div>
-          <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#B4AD78] mb-1.5 flex items-center justify-center gap-1 truncate">
-            <MapPin className="w-3 h-3 text-[#8E9C57] shrink-0" />
+          <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-[var(--earth-khaki)] mb-1.5 flex items-center justify-center gap-1 truncate">
+            <MapPin className="w-3 h-3 text-[var(--earth-olive)] shrink-0" />
             <span className="truncate">{product.origin}</span>
           </p>
 
           <Link href={`/products/${product.id}`}>
-            <h3 className="font-heading font-extrabold text-sm sm:text-[15px] text-[#F6F4EC] uppercase tracking-[0.08em] line-clamp-2 group-hover:text-[#B4AD78] transition-colors leading-snug">
+            <h3 className="font-heading font-extrabold text-sm sm:text-[15px] text-[var(--earth-cream)] uppercase tracking-[0.08em] line-clamp-2 group-hover:text-[var(--earth-khaki)] transition-colors leading-snug">
               {product.nama}
             </h3>
           </Link>
         </div>
 
-        <div className="mt-4 pt-3.5 border-t border-[#B4AD78]/30 flex items-center justify-between gap-2">
+        <div className="mt-4 pt-3.5 border-t border-[var(--earth-khaki)]/30 flex items-center justify-between gap-2">
           <div className="text-left">
-            <span className="text-[10px] uppercase tracking-widest text-[#AC8B82] font-bold block">
-              HARGA ROASTBEAN
+            <span className="text-[10px] uppercase tracking-widest text-[var(--earth-taupe)] font-bold block">
+              HARGA {product.kategori.toUpperCase()}
             </span>
-            <span className="font-heading font-extrabold text-base sm:text-lg text-[#B4AD78]">
+            <span className="font-heading font-extrabold text-base sm:text-lg text-[var(--earth-khaki)]">
               {formatRupiah(product.harga)}
             </span>
           </div>
 
           <Link
             href={`/products/${product.id}`}
-            className="px-3.5 py-2 rounded-xl border-2 border-[#8E9C57] bg-[#8E9C57] text-white group-hover:bg-[#B4AD78] group-hover:border-[#B4AD78] group-hover:text-[#564C3E] text-[11px] font-extrabold uppercase tracking-[0.14em] flex items-center gap-1 transition-colors"
+            className="px-3.5 py-2 rounded-xl border-2 border-[var(--earth-olive)] bg-[var(--earth-olive)] text-white group-hover:bg-[var(--earth-khaki)] group-hover:border-[var(--earth-khaki)] group-hover:text-[var(--earth-umber)] text-[11px] font-extrabold uppercase tracking-[0.14em] flex items-center gap-1 transition-colors"
           >
             Detail
             <ArrowUpRight className="w-3.5 h-3.5" />

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useMemo } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { LocationItem } from "@/lib/coffeeData";
@@ -12,7 +12,21 @@ import {
   Sliders,
   Maximize2,
   Info,
+  Flame,
+  Ruler,
+  Square,
+  RotateCcw,
+  X,
+  AlertTriangle,
+  Compass,
 } from "lucide-react";
+
+import {
+  MERAPI_SUMMIT,
+  getDistanceToMerapi,
+  calculatePolylineDistance,
+  calculateSphericalPolygonArea,
+} from "@/lib/geospatialUtils";
 
 interface BaleranteLeafletMapProps {
   locations: LocationItem[];
@@ -21,7 +35,7 @@ interface BaleranteLeafletMapProps {
   onOpenDetailModal: (loc: LocationItem) => void;
 }
 
-// Color Palette based on User's thematic map
+// Warna Zonasi Kesesuaian Lahan
 const ZONE_COLORS: Record<
   string,
   {
@@ -65,6 +79,8 @@ export default function BaleranteLeafletMap({
   const mapInstanceRef = useRef<L.Map | null>(null);
   const geojsonLayerRef = useRef<L.GeoJSON | null>(null);
   const markersLayerRef = useRef<L.LayerGroup | null>(null);
+  const krbLayerRef = useRef<L.LayerGroup | null>(null);
+  const measureLayerRef = useRef<L.LayerGroup | null>(null);
 
   const [geojsonData, setGeojsonData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
@@ -74,16 +90,25 @@ export default function BaleranteLeafletMap({
   const [opacity, setOpacity] = useState<number>(0.65);
   const [filterZone, setFilterZone] = useState<string>("ALL");
   const [showLegend, setShowLegend] = useState<boolean>(true);
-  const [hoveredZone, setHoveredZone] = useState<{
-    keslah: string;
-    soil: string;
-    texture: string;
-    ph: number;
-    ch: string;
-    skor: number;
-  } | null>(null);
 
-  // 1. Fetch GeoJSON
+  // Fitur 1: Layer Buffer Kawasan Rawan Bencana (KRB) Merapi
+  const [showKrb, setShowKrb] = useState<boolean>(false);
+
+  // Fitur 2: Alat Ukur Spasial Digital (Measurement Tool)
+  const [measureMode, setMeasureMode] = useState<"none" | "distance" | "area">(
+    "none"
+  );
+  const [measurePoints, setMeasurePoints] = useState<[number, number][]>([]);
+  const measureModeRef = useRef<"none" | "distance" | "area">("none");
+
+  useEffect(() => {
+    measureModeRef.current = measureMode;
+    if (measureMode !== "none") {
+      mapInstanceRef.current?.closePopup();
+    }
+  }, [measureMode]);
+
+  // 1. Fetch GeoJSON Kesesuaian Lahan Balerante
   useEffect(() => {
     let isMounted = true;
     fetch("/Kesesuaian_lahan_balerante.geojson")
@@ -107,16 +132,16 @@ export default function BaleranteLeafletMap({
     };
   }, []);
 
-  // 2. Initialize Leaflet Map
+  // 2. Inisialisasi Peta Leaflet
   useEffect(() => {
     if (!mapContainerRef.current) return;
     if (mapInstanceRef.current) return;
 
-    // Centered on Desa Balerante, Kemalang, Klaten
+    // Centered di Desa Balerante, Kemalang, Klaten
     const map = L.map(mapContainerRef.current, {
       center: [-7.581, 110.4632],
       zoom: 13,
-      minZoom: 11,
+      minZoom: 10,
       maxZoom: 18,
       zoomControl: false,
     });
@@ -127,6 +152,14 @@ export default function BaleranteLeafletMap({
       })
       .addTo(map);
 
+    // Map Click Listener untuk Fitur Ukur Spasial
+    map.on("click", (e: L.LeafletMouseEvent) => {
+      if (measureModeRef.current !== "none") {
+        const newPoint: [number, number] = [e.latlng.lat, e.latlng.lng];
+        setMeasurePoints((prev) => [...prev, newPoint]);
+      }
+    });
+
     mapInstanceRef.current = map;
 
     return () => {
@@ -135,7 +168,7 @@ export default function BaleranteLeafletMap({
     };
   }, []);
 
-  // 3. Handle Base Map Tiles (Satellite vs OSM)
+  // 3. Tile Peta Dasar (Satelit Esri vs Peta Jalan OSM)
   const baseTileRef = useRef<L.TileLayer | null>(null);
   useEffect(() => {
     const map = mapInstanceRef.current;
@@ -149,8 +182,7 @@ export default function BaleranteLeafletMap({
       baseTileRef.current = L.tileLayer(
         "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
         {
-          attribution:
-            "Tiles &copy; Esri &mdash; Citra Satelit Lereng Merapi",
+          attribution: "Tiles &copy; Esri &mdash; Citra Satelit Lereng Merapi",
           maxZoom: 18,
         }
       ).addTo(map);
@@ -165,7 +197,7 @@ export default function BaleranteLeafletMap({
     }
   }, [baseMapType]);
 
-  // 4. Render GeoJSON Polygons with Thematic Colors (Red, Yellow, Green)
+  // 4. Render Poligon Kesesuaian Lahan (Thematic GeoJSON)
   useEffect(() => {
     const map = mapInstanceRef.current;
     if (!map || !geojsonData) return;
@@ -192,82 +224,243 @@ export default function BaleranteLeafletMap({
         };
       },
       onEachFeature: (feature, layer) => {
-        const props = feature.properties || {};
-        const keslah = props.KESLAH || "S3";
-        const theme = ZONE_COLORS[keslah] || ZONE_COLORS.S3;
-
-        // Interactive hover
         layer.on({
-          mouseover: (e) => {
-            const target = e.target;
-            target.setStyle({
-              fillOpacity: Math.min(opacity + 0.25, 0.95),
-              weight: 3,
-              color: "#FFFFFF",
-            });
-            target.bringToFront();
-            if (markersLayerRef.current) {
-              // keep markers on top
-              markersLayerRef.current.eachLayer((l: any) => {
-                if (typeof l.bringToFront === "function") {
-                  l.bringToFront();
-                }
-              });
+          click: (e: L.LeafletMouseEvent) => {
+            // Jika mode ukur aktif, masukkan titik ke alat ukur
+            if (measureModeRef.current !== "none") {
+              L.DomEvent.stopPropagation(e);
+              setMeasurePoints((prev) => [...prev, [e.latlng.lat, e.latlng.lng]]);
+              return;
             }
-            setHoveredZone({
-              keslah,
-              soil: props.Soil_Name || "Andosol",
-              texture: props.Texture || "Medium",
-              ph: props.PH || 6.5,
-              ch: props.crhhjn || "2500 - 3000 mm",
-              skor: props.Total_Skor || 10,
-            });
+            // Mode biasa: tidak memunculkan popup agar tidak menghalangi pandangan dan penggunaan peta
           },
-          mouseout: (e) => {
-            geoLayer.resetStyle(e.target);
-            setHoveredZone(null);
-          },
-        });
-
-        // Popup when clicking polygon
-        const popupContent = `
-          <div style="font-family: inherit; font-size: 12px; color: #564C3E; min-width: 200px;">
-            <div style="background-color: ${theme.fill}; color: white; padding: 6px 10px; border-radius: 8px 8px 0 0; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em;">
-              Zona ${theme.label}
-            </div>
-            <div style="padding: 10px; background-color: #F6F4EC; border: 1px solid #B4AD78; border-top: none; border-radius: 0 0 8px 8px;">
-              <p style="margin: 0 0 6px 0; font-size: 11px; line-height: 1.4;">${theme.desc}</p>
-              <div style="font-size: 11px; line-height: 1.6; border-top: 1px solid #D8D2C1; padding-top: 6px;">
-                <div><strong>Jenis Tanah:</strong> ${props.Soil_Name || "Andosol"}</div>
-                <div><strong>Tekstur:</strong> ${props.Texture || "Medium"}</div>
-                <div><strong>pH Tanah:</strong> ${props.PH || 6.5}</div>
-                <div><strong>Curah Hujan:</strong> ${props.crhhjn || "2500-3000 mm"}</div>
-                <div><strong>Total Skor:</strong> <span style="color: ${theme.fill}; font-weight: bold;">${props.Total_Skor || "-"}</span></div>
-              </div>
-            </div>
-          </div>
-        `;
-        layer.bindPopup(popupContent, {
-          closeButton: true,
-          className: "custom-leaflet-popup",
         });
       },
     }).addTo(map);
 
     geojsonLayerRef.current = geoLayer;
 
-    // Fit map bounds to Balerante polygon on initial load
-    try {
-      const bounds = geoLayer.getBounds();
-      if (bounds.isValid()) {
-        map.fitBounds(bounds, { padding: [30, 30] });
+    if (!showKrb) {
+      try {
+        const bounds = geoLayer.getBounds();
+        if (bounds.isValid()) {
+          map.fitBounds(bounds, { padding: [30, 30] });
+        }
+      } catch (e) {
+        // ignore bounds fit error
       }
-    } catch (e) {
-      console.warn("Could not fit bounds:", e);
     }
   }, [geojsonData, opacity, filterZone]);
 
-  // 5. Render Coffee Plantation Markers
+  // 5. FITUR 1: Render Layer Buffer Kawasan Rawan Bencana (KRB) Merapi
+  useEffect(() => {
+    const map = mapInstanceRef.current;
+    if (!map) return;
+
+    if (krbLayerRef.current) {
+      map.removeLayer(krbLayerRef.current);
+      krbLayerRef.current = null;
+    }
+
+    if (!showKrb) return;
+
+    const krbGroup = L.layerGroup();
+
+    // KRB I: Radius 10.000 meter (Kuning Waspada)
+    const circleKrb1 = L.circle([MERAPI_SUMMIT.lat, MERAPI_SUMMIT.lng], {
+      radius: 10000,
+      color: "#CA8A04",
+      fillColor: "#FACC15",
+      fillOpacity: 0.1,
+      weight: 2,
+      dashArray: "6, 6",
+      interactive: false,
+    });
+    krbGroup.addLayer(circleKrb1);
+
+    // KRB II: Radius 7.000 meter (Jingga Rawan Sedang)
+    const circleKrb2 = L.circle([MERAPI_SUMMIT.lat, MERAPI_SUMMIT.lng], {
+      radius: 7000,
+      color: "#EA580C",
+      fillColor: "#EA580C",
+      fillOpacity: 0.16,
+      weight: 2.5,
+      dashArray: "6, 6",
+      interactive: false,
+    });
+    krbGroup.addLayer(circleKrb2);
+
+    // KRB III: Radius 5.000 meter (Merah Sangat Rawan)
+    const circleKrb3 = L.circle([MERAPI_SUMMIT.lat, MERAPI_SUMMIT.lng], {
+      radius: 5000,
+      color: "#DC2626",
+      fillColor: "#DC2626",
+      fillOpacity: 0.22,
+      weight: 3,
+      dashArray: "4, 4",
+      interactive: false,
+    });
+    krbGroup.addLayer(circleKrb3);
+
+    // Marker Puncak Kawah Merapi
+    const merapiIcon = L.divIcon({
+      html: `
+        <div style="
+          background-color: #991B1B;
+          color: white;
+          padding: 5px 10px;
+          border-radius: 9999px;
+          border: 2px solid #FFFFFF;
+          box-shadow: 0 4px 16px rgba(0,0,0,0.6);
+          font-weight: 900;
+          font-size: 11px;
+          display: flex;
+          align-items: center;
+          gap: 5px;
+          white-space: nowrap;
+          cursor: pointer;
+          transform: translate(-50%, -50%);
+        ">
+          <span style="font-size: 14px;">🌋</span> Puncak Merapi (2.968 mdpl)
+        </div>
+      `,
+      className: "merapi-summit-marker",
+      iconSize: [160, 30],
+      iconAnchor: [80, 15],
+    });
+
+    const merapiMarker = L.marker([MERAPI_SUMMIT.lat, MERAPI_SUMMIT.lng], {
+      icon: merapiIcon,
+      zIndexOffset: 2000,
+    });
+
+    merapiMarker.on("click", (e: L.LeafletMouseEvent) => {
+      if (measureModeRef.current !== "none") {
+        L.DomEvent.stopPropagation(e);
+        setMeasurePoints((prev) => [
+          ...prev,
+          [MERAPI_SUMMIT.lat, MERAPI_SUMMIT.lng],
+        ]);
+      }
+    });
+
+    krbGroup.addLayer(merapiMarker);
+    krbGroup.addTo(map);
+    krbLayerRef.current = krbGroup;
+
+    // Perluas batas pandang peta agar menampilkan Merapi + Balerante sekaligus
+    map.fitBounds(
+      [
+        [-7.53, 110.43],
+        [-7.6, 110.485],
+      ],
+      { padding: [30, 30] }
+    );
+  }, [showKrb]);
+
+  // 6. FITUR 2: Render Lapisan Alat Ukur Spasial Digital (Measurement Tool)
+  useEffect(() => {
+    const map = mapInstanceRef.current;
+    if (!map) return;
+
+    if (measureLayerRef.current) {
+      map.removeLayer(measureLayerRef.current);
+      measureLayerRef.current = null;
+    }
+
+    // Ubah kursor peta saat mode pengukuran aktif
+    const container = map.getContainer();
+    if (measureMode !== "none") {
+      container.style.cursor = "crosshair";
+    } else {
+      container.style.cursor = "";
+    }
+
+    if (measurePoints.length === 0 || measureMode === "none") return;
+
+    const measureGroup = L.layerGroup();
+
+    // Gambar marker titik simpul pengukuran
+    measurePoints.forEach((pt, idx) => {
+      const vertexIcon = L.divIcon({
+        html: `
+          <div style="
+            width: 22px;
+            height: 22px;
+            background: ${measureMode === "distance" ? "#EAB308" : "#0284C7"};
+            color: white;
+            border: 2px solid white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+            font-weight: 800;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.5);
+            transform: translate(-50%, -50%);
+          ">
+            ${idx + 1}
+          </div>
+        `,
+        className: "measure-vertex-marker",
+        iconSize: [22, 22],
+        iconAnchor: [11, 11],
+      });
+      const marker = L.marker(pt, { icon: vertexIcon, zIndexOffset: 3000 });
+      measureGroup.addLayer(marker);
+    });
+
+    if (measureMode === "distance") {
+      // Garis pengukur jarak (Polyline)
+      const polyline = L.polyline(measurePoints, {
+        color: "#FACC15",
+        weight: 3.5,
+        opacity: 0.95,
+        dashArray: "6, 6",
+      });
+      measureGroup.addLayer(polyline);
+    } else if (measureMode === "area") {
+      if (measurePoints.length >= 2) {
+        // Poligon pengukur luas
+        const polygon = L.polygon(measurePoints, {
+          color: "#0284C7",
+          weight: 2.5,
+          fillColor: "#38BDF8",
+          fillOpacity: 0.35,
+          dashArray: "5, 5",
+        });
+        measureGroup.addLayer(polygon);
+      }
+    }
+
+    measureGroup.addTo(map);
+    measureLayerRef.current = measureGroup;
+  }, [measurePoints, measureMode]);
+
+  // Hitung Nilai Hasil Pengukuran Spasial
+  const measurementResult = useMemo(() => {
+    if (measurePoints.length === 0) return null;
+    if (measureMode === "distance") {
+      const meters = calculatePolylineDistance(measurePoints);
+      if (meters < 1000) {
+        return `${Math.round(meters)} meter`;
+      } else {
+        return `${(meters / 1000).toFixed(2)} km (${Math.round(meters)} m)`;
+      }
+    } else if (measureMode === "area") {
+      if (measurePoints.length < 3) {
+        return "Klik minimal 3 titik di peta untuk menghitung luas area.";
+      }
+      const sqm = calculateSphericalPolygonArea(measurePoints);
+      const hectare = sqm / 10000;
+      return `${hectare.toFixed(2)} Hektar (${Math.round(sqm).toLocaleString(
+        "id-ID"
+      )} m²)`;
+    }
+    return null;
+  }, [measurePoints, measureMode]);
+
+  // 7. Render Marker Titik Kebun Kopi Mitra
   useEffect(() => {
     const map = mapInstanceRef.current;
     if (!map) return;
@@ -280,8 +473,8 @@ export default function BaleranteLeafletMap({
 
     locations.forEach((loc) => {
       const isSelected = activeLoc?.id === loc.id;
+      const krb = getDistanceToMerapi(loc.latitude, loc.longitude);
 
-      // Custom DivIcon with Coffee Theme
       const iconHtml = `
         <div style="
           width: ${isSelected ? "38px" : "32px"};
@@ -316,12 +509,27 @@ export default function BaleranteLeafletMap({
         zIndexOffset: isSelected ? 1000 : 500,
       });
 
-      marker.on("click", () => {
+      marker.on("click", (e: L.LeafletMouseEvent) => {
+        if (measureModeRef.current !== "none") {
+          L.DomEvent.stopPropagation(e);
+          setMeasurePoints((prev) => [...prev, [loc.latitude, loc.longitude]]);
+          return;
+        }
         onSelectLocation(loc);
       });
 
       marker.bindTooltip(
-        `<strong>${loc.nama_kebun}</strong><br/><span style="color:#B4AD78;">${loc.elevasi} mdpl &bull; ${loc.jenis_kopi || "Kopi"}</span>`,
+        `<strong>${loc.nama_kebun}</strong><br/>
+         <span style="color:#B4AD78;">${loc.elevasi} mdpl &bull; ${
+          loc.jenis_kopi || "Kopi"
+        }</span><br/>
+         <span style="color:${
+           krb.color
+         }; font-size: 10px; font-weight: bold;">🌋 ${
+          krb.distanceKm
+        } km ke Kawah (${krb.krbZone.split(" ")[0]} ${
+          krb.krbZone.split(" ")[1]
+        })</span>`,
         {
           direction: "top",
           offset: [0, -16],
@@ -336,19 +544,19 @@ export default function BaleranteLeafletMap({
     markersLayerRef.current = markersGroup;
   }, [locations, activeLoc, onSelectLocation]);
 
-  // 6. Smooth Pan when Active Location changes
+  // 8. Animasi Pan Halus saat Titik Aktif Dipilih
   useEffect(() => {
     const map = mapInstanceRef.current;
-    if (!map || !activeLoc) return;
+    if (!map || !activeLoc || showKrb) return;
 
     map.flyTo([activeLoc.latitude, activeLoc.longitude], 15, {
       duration: 1.2,
       easeLinearity: 0.25,
     });
-  }, [activeLoc]);
+  }, [activeLoc, showKrb]);
 
   return (
-    <div className="relative w-full h-[520px] sm:h-[620px] bg-[#3B342A] rounded-2xl overflow-hidden shadow-2xl border-2 border-[#B4AD78]">
+    <div className="relative w-full h-[520px] sm:h-[640px] bg-[#3B342A] rounded-2xl overflow-hidden shadow-2xl border-2 border-[#B4AD78]">
       {/* Map Container */}
       <div ref={mapContainerRef} className="w-full h-full z-0" />
 
@@ -388,11 +596,69 @@ export default function BaleranteLeafletMap({
           </button>
         </div>
 
+        {/* FITUR 1: Tombol Toggle Buffer KRB Merapi */}
+        <button
+          onClick={() => setShowKrb(!showKrb)}
+          className={`px-3 py-2 rounded-xl text-[11px] font-extrabold uppercase tracking-wider border transition shadow-lg flex items-center gap-1.5 cursor-pointer ${
+            showKrb
+              ? "bg-[#DC2626] text-white border-white animate-pulse"
+              : "bg-[#564C3E]/90 text-[#F6F4EC] border-[#B4AD78] hover:bg-[#564C3E]"
+          }`}
+          title="Tampilkan Buffer Kawasan Rawan Bencana (KRB) Merapi Radius 5 km, 7 km, 10 km"
+        >
+          <Flame className="w-3.5 h-3.5" />
+          {showKrb ? "KRB Merapi Aktif" : "Buffer KRB Merapi"}
+        </button>
+
+        {/* FITUR 2: Tombol Alat Ukur Spasial Digital (Distance & Area) */}
+        <div className="bg-[#564C3E]/90 backdrop-blur-md rounded-xl p-1 border border-[#B4AD78] flex items-center shadow-lg gap-1">
+          <button
+            onClick={() => {
+              if (measureMode === "distance") {
+                setMeasureMode("none");
+                setMeasurePoints([]);
+              } else {
+                setMeasureMode("distance");
+                setMeasurePoints([]);
+              }
+            }}
+            className={`px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold uppercase tracking-wider flex items-center gap-1 transition cursor-pointer ${
+              measureMode === "distance"
+                ? "bg-[#EAB308] text-[#564C3E]"
+                : "text-[#F6F4EC] hover:text-[#B4AD78]"
+            }`}
+            title="Ukur Jarak Antar Titik di Peta"
+          >
+            <Ruler className="w-3.5 h-3.5" />
+            Ukur Jarak
+          </button>
+          <button
+            onClick={() => {
+              if (measureMode === "area") {
+                setMeasureMode("none");
+                setMeasurePoints([]);
+              } else {
+                setMeasureMode("area");
+                setMeasurePoints([]);
+              }
+            }}
+            className={`px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold uppercase tracking-wider flex items-center gap-1 transition cursor-pointer ${
+              measureMode === "area"
+                ? "bg-[#0284C7] text-white"
+                : "text-[#F6F4EC] hover:text-[#B4AD78]"
+            }`}
+            title="Ukur Luas Area Poligon Lahan di Peta"
+          >
+            <Square className="w-3.5 h-3.5" />
+            Ukur Luas
+          </button>
+        </div>
+
         {/* Pengatur Transparansi Warna Peta */}
-        <div className="bg-[#564C3E]/90 backdrop-blur-md rounded-xl px-3.5 py-1.5 border border-[#B4AD78] flex items-center gap-2.5 shadow-lg">
+        <div className="hidden lg:flex bg-[#564C3E]/90 backdrop-blur-md rounded-xl px-3.5 py-1.5 border border-[#B4AD78] items-center gap-2.5 shadow-lg">
           <Sliders className="w-3.5 h-3.5 text-[#B4AD78] shrink-0" />
           <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#F6F4EC] shrink-0">
-            Transparansi Warna:
+            Transparansi:
           </span>
           <input
             type="range"
@@ -401,7 +667,7 @@ export default function BaleranteLeafletMap({
             step={0.05}
             value={opacity}
             onChange={(e) => setOpacity(parseFloat(e.target.value))}
-            className="w-20 sm:w-28 h-1.5 accent-[#8E9C57] cursor-pointer"
+            className="w-20 h-1.5 accent-[#8E9C57] cursor-pointer"
             title={`Transparansi Lapisan Warna: ${Math.round(opacity * 100)}%`}
           />
           <span className="text-[11px] font-black text-[#8E9C57] min-w-[32px] text-right">
@@ -410,11 +676,80 @@ export default function BaleranteLeafletMap({
         </div>
       </div>
 
+      {/* Floating HUD: Hasil Pengukuran Spasial (Ketika Mode Ukur Aktif) */}
+      {measureMode !== "none" && (
+        <div className="absolute top-18 left-4 right-4 sm:right-auto z-20 bg-[#564C3E]/95 backdrop-blur-md border-2 border-[#8E9C57] rounded-2xl p-3.5 shadow-2xl text-[#F6F4EC] max-w-sm animate-in slide-in-from-top-2 duration-200">
+          <div className="flex items-center justify-between pb-2 border-b border-[#B4AD78]/40 mb-2">
+            <span className="inline-flex items-center gap-1.5 text-xs font-black uppercase tracking-wider text-[#8E9C57]">
+              {measureMode === "distance" ? (
+                <>
+                  <Ruler className="w-4 h-4 text-[#EAB308]" />
+                  Mode Ukur Jarak Spasial
+                </>
+              ) : (
+                <>
+                  <Square className="w-4 h-4 text-[#38BDF8]" />
+                  Mode Ukur Luas Area Lahan
+                </>
+              )}
+            </span>
+            <button
+              onClick={() => {
+                setMeasureMode("none");
+                setMeasurePoints([]);
+              }}
+              className="p-1 text-[#B4AD78] hover:text-white cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+
+          <div className="space-y-2 text-xs">
+            <p className="text-[11px] text-[#EFECE1]/80">
+              {measurePoints.length === 0
+                ? "👉 Klik titik pertama di peta untuk mulai mengukur."
+                : `Titik tersimpan: ${measurePoints.length} titik. Klik titik selanjutnya di peta.`}
+            </p>
+
+            {measurementResult && (
+              <div className="p-2.5 rounded-xl bg-black/40 border border-[#B4AD78]/50">
+                <span className="text-[10px] uppercase font-bold text-[#B4AD78] block">
+                  {measureMode === "distance"
+                    ? "Total Jarak Terukur:"
+                    : "Estimasi Luas Area:"}
+                </span>
+                <span className="font-heading font-black text-sm sm:text-base text-white">
+                  {measurementResult}
+                </span>
+              </div>
+            )}
+
+            <div className="flex items-center gap-2 pt-1">
+              <button
+                type="button"
+                disabled={measurePoints.length === 0}
+                onClick={() => setMeasurePoints((prev) => prev.slice(0, -1))}
+                className="flex-1 py-1.5 px-2.5 rounded-lg bg-black/30 border border-[#B4AD78]/40 text-[10px] font-extrabold uppercase disabled:opacity-40 cursor-pointer text-center"
+              >
+                Hapus Titik Terakhir
+              </button>
+              <button
+                type="button"
+                onClick={() => setMeasurePoints([])}
+                className="py-1.5 px-3 rounded-lg bg-red-950/60 border border-red-700/50 text-red-200 text-[10px] font-extrabold uppercase cursor-pointer"
+              >
+                Reset
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Bottom Floating Legend (Compact & Relaxed) */}
-      <div className="absolute bottom-4 left-4 z-20 max-w-[260px] sm:max-w-xs bg-[#564C3E]/90 backdrop-blur-md border border-[#B4AD78] rounded-2xl p-3 shadow-xl text-[#F6F4EC]">
+      <div className="absolute bottom-4 left-4 z-20 max-w-[280px] sm:max-w-xs bg-[#564C3E]/90 backdrop-blur-md border border-[#B4AD78] rounded-2xl p-3 shadow-xl text-[#F6F4EC]">
         <div className="flex items-center justify-between pb-1.5 mb-1.5 border-b border-[#B4AD78]/30">
           <span className="font-heading font-extrabold text-[10px] uppercase tracking-widest text-[#B4AD78]">
-            Zonasi Lahan Balerante
+            {showKrb ? "Zonasi Lahan & KRB Merapi" : "Zonasi Lahan Balerante"}
           </span>
           <button
             onClick={() => setShowLegend(!showLegend)}
@@ -433,17 +768,39 @@ export default function BaleranteLeafletMap({
 
             <div className="flex items-center gap-2">
               <span className="w-3.5 h-3.5 rounded-md bg-[#EAB308] shrink-0" />
-              <span className="text-white font-medium">S3 (Sesuai Marginal)</span>
+              <span className="text-white font-medium">
+                S3 (Sesuai Marginal)
+              </span>
             </div>
 
             <div className="flex items-center gap-2">
               <span className="w-3.5 h-3.5 rounded-md bg-[#DC2626] shrink-0" />
-              <span className="text-white font-medium">N (Sabuk Konservasi)</span>
+              <span className="text-white font-medium">
+                N (Sabuk Konservasi)
+              </span>
             </div>
+
+            {/* Tambahan Legenda saat KRB Merapi aktif */}
+            {showKrb && (
+              <div className="pt-1.5 mt-1 border-t border-[#B4AD78]/30 space-y-1 text-[10px]">
+                <div className="flex items-center gap-2 text-[#F87171]">
+                  <span className="w-3 h-3 rounded-full border border-red-500 bg-red-950/60 shrink-0" />
+                  <span>KRB III (Radius 0 - 5 km)</span>
+                </div>
+                <div className="flex items-center gap-2 text-[#FB923C]">
+                  <span className="w-3 h-3 rounded-full border border-orange-500 bg-orange-950/60 shrink-0" />
+                  <span>KRB II (Radius 5 - 7 km)</span>
+                </div>
+                <div className="flex items-center gap-2 text-[#FDE047]">
+                  <span className="w-3 h-3 rounded-full border border-yellow-500 bg-yellow-950/60 shrink-0" />
+                  <span>KRB I (Radius 7 - 10 km)</span>
+                </div>
+              </div>
+            )}
 
             <div className="flex items-center gap-2 pt-1 border-t border-[#B4AD78]/25 text-[10px] text-[#B4AD78]">
               <span>☕</span>
-              <span>Titik Kebun Kopi Mitra</span>
+              <span>11 Titik Lahan Kopi Petani</span>
             </div>
           </div>
         )}
@@ -480,4 +837,3 @@ export default function BaleranteLeafletMap({
     </div>
   );
 }
-

@@ -1,127 +1,283 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import Link from "next/link";
 import {
   ShieldCheck,
   ShoppingBag,
-  Users,
   MapPin,
   BookOpen,
   Plus,
   Trash2,
   Edit3,
   Check,
+  LayoutTemplate,
+  ArrowUp,
+  ArrowDown,
+  Eye,
+  EyeOff,
+  Upload,
+  RotateCcw,
+  Save,
+  Phone,
+  Lock,
+  LogOut,
+  ExternalLink,
+  Palette,
+  Sparkles,
+  Star,
+  X,
 } from "lucide-react";
 import { useAppStore } from "@/lib/useAppStore";
-import { formatRupiah, Product } from "@/lib/coffeeData";
+import {
+  formatRupiah,
+  Product,
+  LocationItem,
+  StoryItem,
+  Seller,
+  SiteLayoutConfig,
+} from "@/lib/coffeeData";
+
+type AdminTab =
+  | "layout"
+  | "produk"
+  | "lokasi"
+  | "cerita"
+  | "pengaturan";
 
 export default function AdminDashboardPage() {
   const {
+    user,
+    loginAdmin,
+    logout,
+    changeAdminCredentials,
     products,
-    farmers,
     locations,
     stories,
+    sellers,
+    siteSettings,
+    updateSiteSettings,
+    resetSiteSettings,
+    previewThemePreset,
+    uploadImage,
     addProduct,
     updateProduct,
     deleteProduct,
-    addFarmer,
-    deleteFarmer,
     addLocation,
+    updateLocation,
     deleteLocation,
     addStory,
+    updateStory,
     deleteStory,
+    addSeller,
+    updateSeller,
+    deleteSeller,
+    setPrimarySeller,
   } = useAppStore();
 
-  const [activeTab, setActiveTab] = useState<
-    "produk" | "petani" | "lokasi" | "cerita"
-  >("produk");
+  // Auth Guard Login State
+  const [loginEmail, setLoginEmail] = useState("");
+  const [loginPass, setLoginPass] = useState("");
+  const [loginLoading, setLoginLoading] = useState(false);
 
+  // Active Tab
+  const [activeTab, setActiveTab] = useState<AdminTab>("layout");
+
+  // Local editable copy of SiteLayoutConfig
+  const [draftLayout, setDraftLayout] =
+    useState<SiteLayoutConfig>(siteSettings);
+  const [savingLayout, setSavingLayout] = useState(false);
+  const [uploadingField, setUploadingField] = useState<string | null>(null);
+
+  useEffect(() => {
+    setDraftLayout(siteSettings);
+  }, [siteSettings]);
+
+  // Update credentials form when user changes
+  const [credForm, setCredForm] = useState({
+    currentPassword: "",
+    newNama: user?.nama || "Admin Bumi Handayani",
+    newEmail: user?.email || "admin@kopibumihandayani.id",
+    newPassword: "",
+  });
+
+  useEffect(() => {
+    if (user) {
+      setCredForm((prev) => ({
+        ...prev,
+        newNama: user.nama,
+        newEmail: user.email,
+      }));
+    }
+  }, [user]);
+
+  // -----------------------------------------------------------------
+  // Helper: Upload Image File & Callback with Public URL
+  // -----------------------------------------------------------------
+  const handleFileUpload = async (
+    file: File | undefined,
+    folder: string,
+    fieldKey: string,
+    onSuccess: (url: string) => void
+  ) => {
+    if (!file) return;
+    setUploadingField(fieldKey);
+    try {
+      const url = await uploadImage(file, folder);
+      if (url) {
+        onSuccess(url);
+      }
+    } finally {
+      setUploadingField(null);
+    }
+  };
+
+  // -----------------------------------------------------------------
+  // 1. STATE & HANDLERS FOR LAYOUT CMS
+  // -----------------------------------------------------------------
+  const moveSection = async (index: number, direction: "up" | "down") => {
+    const list = [...(draftLayout.homeSections || [])];
+    const targetIdx = direction === "up" ? index - 1 : index + 1;
+    if (targetIdx < 0 || targetIdx >= list.length) return;
+    const temp = list[index];
+    list[index] = list[targetIdx];
+    list[targetIdx] = temp;
+    const nextLayout = { ...draftLayout, homeSections: list };
+    setDraftLayout(nextLayout);
+    await updateSiteSettings(nextLayout);
+  };
+
+  const toggleSection = async (index: number) => {
+    const list = [...(draftLayout.homeSections || [])];
+    list[index] = { ...list[index], enabled: !list[index].enabled };
+    const nextLayout = { ...draftLayout, homeSections: list };
+    setDraftLayout(nextLayout);
+    await updateSiteSettings(nextLayout);
+  };
+
+  const handleSelectTheme = async (
+    preset: SiteLayoutConfig["themePreset"]
+  ) => {
+    previewThemePreset(preset);
+    const nextLayout = { ...draftLayout, themePreset: preset };
+    setDraftLayout(nextLayout);
+    await updateSiteSettings(nextLayout);
+  };
+
+  const handleSaveLayout = async () => {
+    setSavingLayout(true);
+    try {
+      await updateSiteSettings(draftLayout);
+    } finally {
+      setSavingLayout(false);
+    }
+  };
+
+  const addHeroSlide = () => {
+    const currentSlides = draftLayout.hero.slides || [];
+    const nextNum = String(currentSlides.length + 1).padStart(2, "0");
+    const newSlide = {
+      id: nextNum,
+      tab: `SLIDE ${nextNum}`,
+      subtitle: "KELOMPOK PETANI KOPI BUMI HANDAYANI",
+      title: "KOPI LERENG MERAPI BALERANTE.",
+      image: "/hero.jpg",
+      ctaLabel: "Belanja Kopi",
+      ctaHref: "/products",
+    };
+    setDraftLayout({
+      ...draftLayout,
+      hero: {
+        ...draftLayout.hero,
+        slides: [...currentSlides, newSlide],
+      },
+    });
+  };
+
+  const removeHeroSlide = async (idx: number) => {
+    const currentSlides = draftLayout.hero.slides || [];
+    if (currentSlides.length <= 1) return;
+    const nextSlides = currentSlides
+      .filter((_, i) => i !== idx)
+      .map((s, i) => ({
+        ...s,
+        id: String(i + 1).padStart(2, "0"),
+      }));
+    const nextLayout = {
+      ...draftLayout,
+      hero: {
+        ...draftLayout.hero,
+        slides: nextSlides,
+      },
+    };
+    setDraftLayout(nextLayout);
+    await updateSiteSettings(nextLayout);
+  };
+
+  // -----------------------------------------------------------------
+  // 2. STATE & HANDLERS FOR PRODUK KOPI
+  // -----------------------------------------------------------------
   const [editingProductId, setEditingProductId] = useState<string | null>(null);
   const [prodForm, setProdForm] = useState({
     nama: "",
     harga: 85000,
-    kategori: "Arabika",
+    kategori: "Roast Bean",
     berat: 250,
     stok: 50,
-    origin: "Nglanggeran, Patuk, Gunungkidul",
+    origin: "Desa Balerante, Kemalang, Klaten (1.000–1.200 mdpl)",
     roast_level: "Medium",
     processing: "Full Washed",
     deskripsi: "",
     fotoUrl:
       "https://images.unsplash.com/photo-1559056199-641a0ac8b55e?auto=format&fit=crop&w=900&q=80",
-  });
-
-  const [farmerForm, setFarmerForm] = useState({
-    nama: "",
-    umur: 45,
-    luas_lahan: 1.5,
-    jenis_kopi: "Arabika & Robusta",
-    lokasi_kebun: "Balerante, Lereng Merapi",
-    biografi: "",
-    kontak: "6281227009988",
-    foto: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=800&q=80",
-  });
-
-  const [locForm, setLocForm] = useState({
-    nama_kebun: "",
-    latitude: -7.8412,
-    longitude: 110.5426,
-    desa: "Balerante",
-    kecamatan: "Kemalang",
-    kabupaten: "Klaten / Merapi",
-    elevasi: 1150,
-    jenis_kopi: "Arabika",
-    foto: "https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=900&q=80",
-  });
-
-  const [storyForm, setStoryForm] = useState({
-    judul: "",
-    kategori: "Kisah Kelompok",
-    konten: "",
-    daerah_asal: "Balerante & Gunungkidul",
-    varietas: "Arabika & Robusta",
-    karakter_rasa: "Sweet & Clean",
-    thumbnail:
-      "https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=900&q=80",
+    extraFotos: [] as string[],
+    rating: 4.9,
+    terjual: 100,
+    farmer_id: "f1000000-0000-0000-0000-000000000001",
   });
 
   const handleProductSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    const allFotos = [
+      prodForm.fotoUrl,
+      ...prodForm.extraFotos.filter((u) => u && u.trim() !== ""),
+    ].filter(Boolean);
+
+    const payload = {
+      nama: prodForm.nama,
+      harga: Number(prodForm.harga),
+      kategori: prodForm.kategori,
+      berat: Number(prodForm.berat),
+      stok: Number(prodForm.stok),
+      origin: prodForm.origin,
+      roast_level: prodForm.roast_level,
+      processing: prodForm.processing,
+      deskripsi:
+        prodForm.deskripsi ||
+        "Kopi spesialti pilihan dari Kelompok Petani Kopi Merapi Bumi Handayani.",
+      foto:
+        allFotos.length > 0
+          ? allFotos
+          : [
+              "https://images.unsplash.com/photo-1559056199-641a0ac8b55e?auto=format&fit=crop&w=900&q=80",
+            ],
+      rating: Number(prodForm.rating) || 4.9,
+      terjual: Number(prodForm.terjual) || 0,
+      farmer_id: prodForm.farmer_id,
+      featured: true,
+    };
+
     if (editingProductId) {
-      await updateProduct(editingProductId, {
-        nama: prodForm.nama,
-        harga: Number(prodForm.harga),
-        kategori: prodForm.kategori,
-        berat: Number(prodForm.berat),
-        stok: Number(prodForm.stok),
-        origin: prodForm.origin,
-        roast_level: prodForm.roast_level,
-        processing: prodForm.processing,
-        deskripsi: prodForm.deskripsi,
-        foto: [prodForm.fotoUrl],
-      });
+      await updateProduct(editingProductId, payload);
       setEditingProductId(null);
     } else {
-      await addProduct({
-        nama: prodForm.nama,
-        harga: Number(prodForm.harga),
-        kategori: prodForm.kategori,
-        berat: Number(prodForm.berat),
-        stok: Number(prodForm.stok),
-        origin: prodForm.origin,
-        roast_level: prodForm.roast_level,
-        processing: prodForm.processing,
-        deskripsi:
-          prodForm.deskripsi ||
-          "Kopi spesialti pilihan dari Kelompok Petani Kopi Merapi Bumi Handayani.",
-        foto: [prodForm.fotoUrl],
-        rating: 4.9,
-      });
+      await addProduct(payload);
     }
     setProdForm({
       ...prodForm,
       nama: "",
       deskripsi: "",
+      extraFotos: [],
     });
   };
 
@@ -138,105 +294,1756 @@ export default function AdminDashboardPage() {
       processing: p.processing,
       deskripsi: p.deskripsi,
       fotoUrl: p.foto?.[0] || "",
+      extraFotos: p.foto && p.foto.length > 1 ? p.foto.slice(1) : [],
+      rating: p.rating || 4.9,
+      terjual: p.terjual || 0,
+      farmer_id: p.farmer_id || "f1000000-0000-0000-0000-000000000001",
+    });
+    window.scrollTo({ top: 180, behavior: "smooth" });
+  };
+
+  // -----------------------------------------------------------------
+  // 3. STATE & HANDLERS FOR LOKASI KEBUN
+  // -----------------------------------------------------------------
+  const [editingLocationId, setEditingLocationId] = useState<string | null>(
+    null
+  );
+  const [locForm, setLocForm] = useState({
+    nama_kebun: "",
+    petani_nama: "Pak Suwandi",
+    latitude: -7.5855,
+    longitude: 110.464,
+    desa: "Balerante",
+    kecamatan: "Kemalang",
+    kabupaten: "Klaten",
+    elevasi: 1100,
+    luas_kebun: 1.2,
+    jenis_kopi: "Arabika Merapi",
+    deskripsi:
+      "Lahan produktif tanaman kopi di lereng vulkanik Gunung Merapi Desa Balerante, Kecamatan Kemalang, Klaten.",
+    foto: "/intro.jpg",
+  });
+
+  const handleLocationSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const payload = {
+      ...locForm,
+      latitude: Number(locForm.latitude),
+      longitude: Number(locForm.longitude),
+      elevasi: Number(locForm.elevasi),
+      luas_kebun: Number(locForm.luas_kebun) || 1.0,
+    };
+    if (editingLocationId) {
+      await updateLocation(editingLocationId, payload);
+      setEditingLocationId(null);
+    } else {
+      await addLocation(payload);
+    }
+    setLocForm({ ...locForm, nama_kebun: "" });
+  };
+
+  const startEditLocation = (l: LocationItem) => {
+    setEditingLocationId(l.id);
+    setLocForm({
+      nama_kebun: l.nama_kebun,
+      petani_nama: l.petani_nama || "Kelompok Tani Bumi Handayani",
+      latitude: l.latitude,
+      longitude: l.longitude,
+      desa: l.desa,
+      kecamatan: l.kecamatan || "Kemalang",
+      kabupaten: l.kabupaten || "Klaten",
+      elevasi: l.elevasi,
+      luas_kebun: l.luas_kebun || 1.2,
+      jenis_kopi: l.jenis_kopi || "Arabika Merapi",
+      deskripsi:
+        l.deskripsi ||
+        `Lahan kopi milik ${l.petani_nama || "Kelompok Tani"} di Desa ${l.desa}, Kec. ${l.kecamatan}.`,
+      foto: l.foto,
+    });
+    window.scrollTo({ top: 180, behavior: "smooth" });
+  };
+
+  // -----------------------------------------------------------------
+  // 4. STATE & HANDLERS FOR CERITA KOPI
+  // -----------------------------------------------------------------
+  const [editingStoryId, setEditingStoryId] = useState<string | null>(null);
+  const [storyForm, setStoryForm] = useState({
+    judul: "",
+    kategori: "Kisah Kelompok",
+    ringkasan: "",
+    konten: "",
+    daerah_asal: "Desa Balerante, Lereng Gunung Merapi",
+    varietas: "Arabika & Robusta",
+    karakter_rasa: "Sweet Caramel, Floral & Clean",
+    thumbnail:
+      "https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=900&q=80",
+  });
+
+  const handleStorySubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const payload = {
+      ...storyForm,
+      ringkasan:
+        storyForm.ringkasan || storyForm.konten.slice(0, 140) + "...",
+    };
+    if (editingStoryId) {
+      await updateStory(editingStoryId, payload);
+      setEditingStoryId(null);
+    } else {
+      await addStory(payload);
+    }
+    setStoryForm({ ...storyForm, judul: "", ringkasan: "", konten: "" });
+  };
+
+  const startEditStory = (s: StoryItem) => {
+    setEditingStoryId(s.id);
+    setStoryForm({
+      judul: s.judul,
+      kategori: s.kategori,
+      ringkasan: s.ringkasan || "",
+      konten: s.konten,
+      daerah_asal: s.daerah_asal || "Desa Balerante, Lereng Gunung Merapi",
+      varietas: s.varietas || "Arabika & Robusta",
+      karakter_rasa: s.karakter_rasa || "Sweet Caramel, Floral & Clean",
+      thumbnail: s.thumbnail,
+    });
+    window.scrollTo({ top: 180, behavior: "smooth" });
+  };
+
+  // -----------------------------------------------------------------
+  // 6. STATE & HANDLERS FOR KONTAK WA & AKUN ADMIN
+  // -----------------------------------------------------------------
+  const [editingSellerId, setEditingSellerId] = useState<string | null>(null);
+  const [sellerForm, setSellerForm] = useState({
+    nama: "",
+    role: "Admin Penjualan KBH Balerante",
+    whatsapp: "6281227009988",
+    area: "Desa Balerante, Kec. Kemalang, Klaten",
+    jam_operasional: "08.00 - 20.00 WIB",
+    foto: "/logo-kbh.jpg",
+  });
+
+  const handleSellerSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (editingSellerId) {
+      await updateSeller(editingSellerId, sellerForm);
+      setEditingSellerId(null);
+    } else {
+      await addSeller(sellerForm);
+    }
+    setSellerForm({
+      ...sellerForm,
+      nama: "",
     });
   };
 
-  return (
-    <div className="min-h-screen bg-[#F6F4EC] text-[#564C3E] pb-20">
-      {/* Admin Header */}
-      <div className="bg-[#564C3E] border-b-4 border-[#B4AD78] py-12">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
-            <span className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#8E9C57] text-white text-[10px] font-extrabold uppercase tracking-[0.22em] mb-2">
-              <ShieldCheck className="w-3.5 h-3.5" />
-              BAGIAN 11 PRD &bull; PANEL ADMINISTRATOR
+  const startEditSeller = (s: Seller) => {
+    setEditingSellerId(s.id);
+    setSellerForm({
+      nama: s.nama,
+      role: s.role,
+      whatsapp: s.whatsapp,
+      area: s.area,
+      jam_operasional: s.jam_operasional || "08.00 - 20.00 WIB",
+      foto: s.foto || "/logo-kbh.jpg",
+    });
+    window.scrollTo({ top: 180, behavior: "smooth" });
+  };
+
+  const handleCredSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const ok = await changeAdminCredentials(
+      credForm.currentPassword,
+      credForm.newEmail,
+      credForm.newPassword,
+      credForm.newNama
+    );
+    if (ok) {
+      setCredForm({ ...credForm, currentPassword: "", newPassword: "" });
+    }
+  };
+
+  // =================================================================
+  // AUTH GUARD: JIKA BELUM LOGIN ADMIN, TAMPILKAN FORM LOGIN AMAN
+  // =================================================================
+  if (!user || user.role !== "admin") {
+    return (
+      <div className="min-h-screen bg-[var(--earth-cream)] py-14 px-4 flex items-center justify-center">
+        <div className="coffee-panel border-2 border-[var(--earth-khaki)] max-w-md w-full p-8 sm:p-10 space-y-6 shadow-2xl">
+          <div className="text-center space-y-2">
+            <img
+              src={siteSettings.header?.logoUrl || "/logo-kbh.jpg"}
+              alt="Logo Kopi Bumi Handayani"
+              className="w-20 h-20 rounded-full object-cover mx-auto border-2 border-[var(--earth-khaki)] shadow-md"
+            />
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-black/25 text-[10px] font-extrabold uppercase tracking-widest text-[var(--earth-khaki)]">
+              <ShieldCheck className="w-3.5 h-3.5 text-[var(--earth-olive)]" />
+              Akses Terproteksi
             </span>
-            <h1 className="font-heading font-black text-2xl sm:text-4xl text-[#F6F4EC] uppercase tracking-wider">
-              Manajemen Data Kopi Bumi Handayani
+            <h1 className="font-heading font-black text-2xl text-[var(--earth-cream)] uppercase tracking-wider">
+              Login Panel Admin
+            </h1>
+            <p className="text-xs text-[var(--earth-khaki)]">
+              Silakan masuk dengan akun pengurus untuk mengelola tata letak,
+              produk, peta kebun, petani mitra, dan cerita kopi.
+            </p>
+          </div>
+
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              setLoginLoading(true);
+              try {
+                await loginAdmin(loginEmail, loginPass);
+              } finally {
+                setLoginLoading(false);
+              }
+            }}
+            className="space-y-4"
+          >
+            <div>
+              <label className="text-[11px] font-extrabold uppercase tracking-wider text-[var(--earth-khaki)] block mb-1">
+                Email Admin
+              </label>
+              <input
+                type="email"
+                required
+                value={loginEmail}
+                onChange={(e) => setLoginEmail(e.target.value)}
+                placeholder="admin@kopibumihandayani.id"
+                className="w-full px-3.5 py-3 bg-[var(--earth-cream)] border border-[var(--earth-khaki)] text-sm text-[var(--earth-umber)] focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label className="text-[11px] font-extrabold uppercase tracking-wider text-[var(--earth-khaki)] block mb-1">
+                Kata Sandi
+              </label>
+              <input
+                type="password"
+                required
+                value={loginPass}
+                onChange={(e) => setLoginPass(e.target.value)}
+                placeholder="Masukkan kata sandi admin"
+                className="w-full px-3.5 py-3 bg-[var(--earth-cream)] border border-[var(--earth-khaki)] text-sm text-[var(--earth-umber)] focus:outline-none"
+              />
+            </div>
+
+            <button
+              type="submit"
+              disabled={loginLoading}
+              className="btn-ssg w-full py-3.5 disabled:opacity-60"
+            >
+              {loginLoading ? "Memverifikasi..." : "Masuk ke Panel Admin"}
+            </button>
+          </form>
+        </div>
+      </div>
+    );
+  }
+
+  // =================================================================
+  // MAIN ADMIN DASHBOARD (LOGGED IN AS ADMIN)
+  // =================================================================
+  return (
+    <div className="min-h-screen bg-[var(--earth-cream)] text-[var(--earth-umber)] pb-24">
+      {/* Admin Top Header */}
+      <div className="bg-[var(--earth-umber)] border-b-4 border-[var(--earth-khaki)] py-8 sm:py-10">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+          <div className="space-y-1.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--earth-olive)] text-white text-[10px] font-extrabold uppercase tracking-widest">
+                <ShieldCheck className="w-3.5 h-3.5" />
+                CMS &amp; Layout Studio
+              </span>
+              <span className="text-xs text-[var(--earth-khaki)] font-semibold">
+                Halo, <strong>{user.nama}</strong> ({user.email})
+              </span>
+            </div>
+            <h1 className="font-heading font-black text-2xl sm:text-3xl text-[var(--earth-cream)] uppercase tracking-wider">
+              Panel Admin Kopi Bumi Handayani
             </h1>
           </div>
 
-          {/* Summary Counters */}
-          <div className="grid grid-cols-4 gap-2.5 text-center">
-            <div className="px-4 py-2.5 rounded-xl bg-[#463E32] border border-[#B4AD78]">
-              <span className="text-lg font-heading font-black text-[#B4AD78] block">
-                {products.length}
-              </span>
-              <span className="text-[10px] uppercase tracking-wider text-[#F6F4EC]">
-                Produk
-              </span>
+          {/* Right Quick Actions & Counters */}
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="grid grid-cols-4 gap-2 text-center">
+              <div className="px-2.5 py-2 rounded-xl bg-black/25 border border-[var(--earth-khaki)]/50">
+                <span className="text-base font-heading font-black text-[var(--earth-khaki)] block">
+                  {products.length}
+                </span>
+                <span className="text-[9px] uppercase tracking-wider text-[var(--earth-cream)]">
+                  Produk
+                </span>
+              </div>
+              <div className="px-2.5 py-2 rounded-xl bg-black/25 border border-[var(--earth-khaki)]/50">
+                <span className="text-base font-heading font-black text-[var(--earth-khaki)] block">
+                  {locations.length}
+                </span>
+                <span className="text-[9px] uppercase tracking-wider text-[var(--earth-cream)]">
+                  Kebun
+                </span>
+              </div>
+              <div className="px-2.5 py-2 rounded-xl bg-black/25 border border-[var(--earth-khaki)]/50">
+                <span className="text-base font-heading font-black text-[var(--earth-khaki)] block">
+                  {stories.length}
+                </span>
+                <span className="text-[9px] uppercase tracking-wider text-[var(--earth-cream)]">
+                  Cerita
+                </span>
+              </div>
+              <div className="px-2.5 py-2 rounded-xl bg-black/25 border border-[var(--earth-khaki)]/50">
+                <span className="text-base font-heading font-black text-[var(--earth-khaki)] block">
+                  {sellers.length}
+                </span>
+                <span className="text-[9px] uppercase tracking-wider text-[var(--earth-cream)]">
+                  Admin WA
+                </span>
+              </div>
             </div>
-            <div className="px-4 py-2.5 rounded-xl bg-[#463E32] border border-[#B4AD78]">
-              <span className="text-lg font-heading font-black text-[#B4AD78] block">
-                {farmers.length}
-              </span>
-              <span className="text-[10px] uppercase tracking-wider text-[#F6F4EC]">
-                Petani
-              </span>
-            </div>
-            <div className="px-4 py-2.5 rounded-xl bg-[#463E32] border border-[#B4AD78]">
-              <span className="text-lg font-heading font-black text-[#B4AD78] block">
-                {locations.length}
-              </span>
-              <span className="text-[10px] uppercase tracking-wider text-[#F6F4EC]">
-                Kebun
-              </span>
-            </div>
-            <div className="px-4 py-2.5 rounded-xl bg-[#463E32] border border-[#B4AD78]">
-              <span className="text-lg font-heading font-black text-[#B4AD78] block">
-                {stories.length}
-              </span>
-              <span className="text-[10px] uppercase tracking-wider text-[#F6F4EC]">
-                Cerita
-              </span>
+
+            <div className="flex items-center gap-2">
+              <Link
+                href="/"
+                className="px-3.5 py-2.5 rounded-xl bg-black/30 hover:bg-black/50 border border-[var(--earth-khaki)] text-[var(--earth-cream)] text-xs font-extrabold uppercase tracking-wider flex items-center gap-1.5 transition"
+              >
+                <ExternalLink className="w-3.5 h-3.5" />
+                Lihat Web
+              </Link>
+              <button
+                onClick={logout}
+                className="px-3.5 py-2.5 rounded-xl bg-red-900/70 hover:bg-red-800 border border-red-400/40 text-white text-xs font-extrabold uppercase tracking-wider flex items-center gap-1.5 transition cursor-pointer"
+              >
+                <LogOut className="w-3.5 h-3.5" />
+                Keluar
+              </button>
             </div>
           </div>
         </div>
       </div>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 space-y-8">
-        {/* Module Selector Tabs */}
-        <div className="flex flex-wrap gap-2 rounded-2xl bg-[#564C3E] p-2 border-2 border-[#B4AD78]">
+      {/* Main Content Container */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8 space-y-8">
+        {/* 5-Tab Navigation Bar (Scrollable on Mobile) */}
+        <div className="flex overflow-x-auto gap-2 rounded-2xl bg-[var(--earth-umber)] p-2 border-2 border-[var(--earth-khaki)]">
           {[
-            { id: "produk", label: "11.1 Kelola Produk Kopi", icon: ShoppingBag },
-            { id: "petani", label: "11.2 Kelola Data Petani", icon: Users },
-            { id: "lokasi", label: "11.3 Kelola Lokasi Kebun", icon: MapPin },
-            { id: "cerita", label: "11.4 Kelola Cerita Kopi", icon: BookOpen },
+            {
+              id: "layout",
+              label: "1. Layout & Tampilan",
+              icon: LayoutTemplate,
+            },
+            { id: "produk", label: "2. Produk Kopi", icon: ShoppingBag },
+            { id: "lokasi", label: "3. Peta Kebun", icon: MapPin },
+            { id: "cerita", label: "4. Cerita Kopi", icon: BookOpen },
+            {
+              id: "pengaturan",
+              label: "5. Kontak WA & Sandi",
+              icon: Phone,
+            },
           ].map((t) => {
             const Icon = t.icon;
             return (
               <button
                 key={t.id}
-                onClick={() =>
-                  setActiveTab(t.id as "produk" | "petani" | "lokasi" | "cerita")
-                }
-                className={`flex-1 min-w-[180px] py-3 px-4 rounded-xl text-xs font-extrabold uppercase tracking-[0.14em] flex items-center justify-center gap-2 transition cursor-pointer ${
+                onClick={() => setActiveTab(t.id as AdminTab)}
+                className={`shrink-0 flex-1 py-3 px-3.5 rounded-xl text-xs font-extrabold uppercase tracking-wider flex items-center justify-center gap-2 transition cursor-pointer ${
                   activeTab === t.id
-                    ? "bg-[#8E9C57] text-white"
-                    : "text-[#F6F4EC] hover:bg-[#463E32] hover:text-[#B4AD78]"
+                    ? "bg-[var(--earth-olive)] text-white shadow-sm"
+                    : "text-[var(--earth-cream)] hover:bg-black/20 hover:text-[var(--earth-khaki)]"
                 }`}
               >
-                <Icon className="w-4 h-4" />
-                {t.label}
+                <Icon className="w-4 h-4 shrink-0" />
+                <span>{t.label}</span>
               </button>
             );
           })}
         </div>
 
-        {/* 11.1 TAB KELOLA PRODUK KOPI */}
+        {/* =============================================================
+            TAB 1: KELOLA LAYOUT & TAMPILAN WEBSITE (MODULAR CMS)
+            ============================================================= */}
+        {activeTab === "layout" && (
+          <div className="space-y-8">
+            {/* Top Save / Reset Action Bar */}
+            <div className="coffee-panel p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-2 border-[var(--earth-olive)]">
+              <div>
+                <h2 className="font-heading font-black text-base sm:text-lg text-[var(--earth-cream)] uppercase tracking-wider flex items-center gap-2">
+                  <Sparkles className="w-5 h-5 text-[var(--earth-khaki)]" />
+                  Studio Tata Letak &amp; Konten Beranda
+                </h2>
+                <p className="text-xs text-[var(--earth-khaki)]">
+                  Atur urutan blok halaman, tema warna, jumlah kolom produk,
+                  serta foto dan teks. Setiap unggahan gambar langsung otomatis
+                  tersimpan ke website!
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={resetSiteSettings}
+                  className="px-4 py-2.5 rounded-xl bg-black/30 hover:bg-black/50 border border-[var(--earth-khaki)]/50 text-[var(--earth-cream)] text-xs font-extrabold uppercase tracking-wider flex items-center gap-1.5 cursor-pointer"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  Reset Default
+                </button>
+                <button
+                  type="button"
+                  onClick={handleSaveLayout}
+                  disabled={savingLayout}
+                  className="btn-ssg py-2.5 px-5 disabled:opacity-60"
+                >
+                  <Save className="w-4 h-4" />
+                  {savingLayout ? "Menyimpan..." : "Simpan Perubahan Layout"}
+                </button>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+              {/* LEFT COLUMN: Section Reorder, Theme Palette & Announcement */}
+              <div className="lg:col-span-5 space-y-6">
+                {/* 1A. Urutan & Visibilitas Seksi Beranda */}
+                <div className="coffee-panel p-6 space-y-4">
+                  <h3 className="font-heading font-extrabold text-sm text-[var(--earth-cream)] uppercase tracking-wider flex items-center gap-2">
+                    <LayoutTemplate className="w-4 h-4 text-[var(--earth-olive)]" />
+                    Urutan &amp; Tampilan Seksi Beranda
+                  </h3>
+                  <p className="text-xs text-[var(--earth-khaki)]">
+                    Gunakan panah untuk memindah posisi seksi ke atas/bawah,
+                    atau matikan seksi yang sedang tidak diperlukan.
+                  </p>
+
+                  <div className="space-y-2.5">
+                    {(draftLayout.homeSections || []).map((sec, idx) => (
+                      <div
+                        key={sec.id}
+                        className={`p-3.5 rounded-xl border flex items-center justify-between gap-2 transition ${
+                          sec.enabled
+                            ? "bg-black/25 border-[var(--earth-khaki)]"
+                            : "bg-black/10 border-white/10 opacity-60"
+                        }`}
+                      >
+                        <div className="min-w-0">
+                          <span className="text-[10px] font-extrabold uppercase tracking-widest text-[var(--earth-khaki)] block">
+                            Posisi #{idx + 1}
+                          </span>
+                          <span className="font-heading font-bold text-xs text-[var(--earth-cream)] truncate block">
+                            {sec.label}
+                          </span>
+                        </div>
+
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => moveSection(idx, "up")}
+                            disabled={idx === 0}
+                            className="p-2 rounded-lg bg-black/30 hover:bg-black/50 text-[var(--earth-cream)] disabled:opacity-30 cursor-pointer"
+                            title="Geser ke Atas"
+                          >
+                            <ArrowUp className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => moveSection(idx, "down")}
+                            disabled={
+                              idx ===
+                              (draftLayout.homeSections?.length || 1) - 1
+                            }
+                            className="p-2 rounded-lg bg-black/30 hover:bg-black/50 text-[var(--earth-cream)] disabled:opacity-30 cursor-pointer"
+                            title="Geser ke Bawah"
+                          >
+                            <ArrowDown className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => toggleSection(idx)}
+                            className={`px-2.5 py-1.5 rounded-lg text-[10px] font-extrabold uppercase tracking-wider flex items-center gap-1 cursor-pointer ${
+                              sec.enabled
+                                ? "bg-[var(--earth-olive)] text-white"
+                                : "bg-red-900/60 text-red-200"
+                            }`}
+                          >
+                            {sec.enabled ? (
+                              <>
+                                <Eye className="w-3 h-3" /> Tampil
+                              </>
+                            ) : (
+                              <>
+                                <EyeOff className="w-3 h-3" /> Sembunyi
+                              </>
+                            )}
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* 1B. Preset Tema Warna Website */}
+                <div className="coffee-panel p-6 space-y-4">
+                  <h3 className="font-heading font-extrabold text-sm text-[var(--earth-cream)] uppercase tracking-wider flex items-center gap-2">
+                    <Palette className="w-4 h-4 text-[var(--earth-olive)]" />
+                    Tema Warna Website (Live Preview)
+                  </h3>
+
+                  <div className="space-y-2.5">
+                    {[
+                      {
+                        id: "merapi_olive",
+                        name: "Merapi Olive & Khaki (Default)",
+                        desc: "Nuansa hijau kebun kopi & tanah vulkanik Balerante",
+                        colors: ["#564C3E", "#8E9C57", "#B4AD78", "#F6F4EC"],
+                      },
+                      {
+                        id: "espresso_classic",
+                        name: "Espresso Dark Roast & Gold",
+                        desc: "Nuansa sangrai kopi klasik yang tegas & hangat",
+                        colors: ["#2E241D", "#9C7A44", "#C8B28B", "#F7F4EF"],
+                      },
+                      {
+                        id: "terracotta_senja",
+                        name: "Terracotta Senja Merapi",
+                        desc: "Nuansa hangat merah ceri kopi & senja lereng gunung",
+                        colors: ["#47362D", "#B56345", "#C9A97E", "#F8F3ED"],
+                      },
+                    ].map((preset) => {
+                      const active = draftLayout.themePreset === preset.id;
+                      return (
+                        <button
+                          key={preset.id}
+                          type="button"
+                          onClick={() =>
+                            handleSelectTheme(
+                              preset.id as SiteLayoutConfig["themePreset"]
+                            )
+                          }
+                          className={`w-full p-3.5 rounded-xl border text-left flex items-center justify-between gap-3 transition cursor-pointer ${
+                            active
+                              ? "bg-[var(--earth-olive)]/30 border-2 border-[var(--earth-olive)]"
+                              : "bg-black/20 border-[var(--earth-khaki)]/40 hover:bg-black/30"
+                          }`}
+                        >
+                          <div>
+                            <span className="font-heading font-extrabold text-xs text-[var(--earth-cream)] block">
+                              {preset.name}
+                            </span>
+                            <span className="text-[11px] text-[var(--earth-khaki)]">
+                              {preset.desc}
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-1 shrink-0">
+                            {preset.colors.map((hex) => (
+                              <span
+                                key={hex}
+                                className="w-4 h-4 rounded-full border border-white/40"
+                                style={{ backgroundColor: hex }}
+                              />
+                            ))}
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* 1C. Pengaturan Katalog Produk di Beranda */}
+                <div className="coffee-panel p-6 space-y-4">
+                  <h3 className="font-heading font-extrabold text-sm text-[var(--earth-cream)] uppercase tracking-wider">
+                    Tata Letak Katalog Kopi di Beranda
+                  </h3>
+
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="text-[10px] font-extrabold uppercase tracking-wider text-[var(--earth-khaki)] block mb-1">
+                        Sub-Badge
+                      </label>
+                      <input
+                        type="text"
+                        value={draftLayout.productShowcase.badge}
+                        onChange={(e) =>
+                          setDraftLayout({
+                            ...draftLayout,
+                            productShowcase: {
+                              ...draftLayout.productShowcase,
+                              badge: e.target.value,
+                            },
+                          })
+                        }
+                        className="w-full px-3 py-2 bg-[var(--earth-cream)] text-xs text-[var(--earth-umber)] border border-[var(--earth-khaki)]"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[10px] font-extrabold uppercase tracking-wider text-[var(--earth-khaki)] block mb-1">
+                        Judul Seksi
+                      </label>
+                      <input
+                        type="text"
+                        value={draftLayout.productShowcase.title}
+                        onChange={(e) =>
+                          setDraftLayout({
+                            ...draftLayout,
+                            productShowcase: {
+                              ...draftLayout.productShowcase,
+                              title: e.target.value,
+                            },
+                          })
+                        }
+                        className="w-full px-3 py-2 bg-[var(--earth-cream)] text-xs text-[var(--earth-umber)] border border-[var(--earth-khaki)]"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-2.5">
+                    <div>
+                      <label className="text-[10px] font-extrabold uppercase tracking-wider text-[var(--earth-khaki)] block mb-1">
+                        Jumlah Tampil
+                      </label>
+                      <select
+                        value={draftLayout.productShowcase.maxItems}
+                        onChange={(e) =>
+                          setDraftLayout({
+                            ...draftLayout,
+                            productShowcase: {
+                              ...draftLayout.productShowcase,
+                              maxItems: Number(e.target.value),
+                            },
+                          })
+                        }
+                        className="w-full px-2.5 py-2 bg-[var(--earth-cream)] text-xs text-[var(--earth-umber)] border border-[var(--earth-khaki)]"
+                      >
+                        <option value={2}>2 Produk</option>
+                        <option value={3}>3 Produk</option>
+                        <option value={4}>4 Produk</option>
+                        <option value={6}>6 Produk</option>
+                        <option value={8}>8 Produk</option>
+                        <option value={12}>12 Produk</option>
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="text-[10px] font-extrabold uppercase tracking-wider text-[var(--earth-khaki)] block mb-1">
+                        Kolom di HP
+                      </label>
+                      <select
+                        value={draftLayout.productShowcase.mobileColumns}
+                        onChange={(e) =>
+                          setDraftLayout({
+                            ...draftLayout,
+                            productShowcase: {
+                              ...draftLayout.productShowcase,
+                              mobileColumns: Number(e.target.value) as 1 | 2,
+                            },
+                          })
+                        }
+                        className="w-full px-2.5 py-2 bg-[var(--earth-cream)] text-xs text-[var(--earth-umber)] border border-[var(--earth-khaki)]"
+                      >
+                        <option value={1}>1 Kolom Besar</option>
+                        <option value={2}>2 Kolom Kompak</option>
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="text-[10px] font-extrabold uppercase tracking-wider text-[var(--earth-khaki)] block mb-1">
+                        Kolom Laptop
+                      </label>
+                      <select
+                        value={draftLayout.productShowcase.desktopColumns}
+                        onChange={(e) =>
+                          setDraftLayout({
+                            ...draftLayout,
+                            productShowcase: {
+                              ...draftLayout.productShowcase,
+                              desktopColumns: Number(e.target.value) as
+                                | 2
+                                | 3
+                                | 4,
+                            },
+                          })
+                        }
+                        className="w-full px-2.5 py-2 bg-[var(--earth-cream)] text-xs text-[var(--earth-umber)] border border-[var(--earth-khaki)]"
+                      >
+                        <option value={2}>2 Kolom</option>
+                        <option value={3}>3 Kolom</option>
+                        <option value={4}>4 Kolom</option>
+                      </select>
+                    </div>
+                  </div>
+                </div>
+
+                {/* 1D. Announcement Bar */}
+                <div className="coffee-panel p-6 space-y-4">
+                  <div className="flex items-center justify-between">
+                    <h3 className="font-heading font-extrabold text-sm text-[var(--earth-cream)] uppercase tracking-wider">
+                      Pita Pengumuman Atas (Promo / Panen)
+                    </h3>
+                    <label className="flex items-center gap-2 text-xs text-[var(--earth-khaki)] cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={draftLayout.announcement.enabled}
+                        onChange={(e) =>
+                          setDraftLayout({
+                            ...draftLayout,
+                            announcement: {
+                              ...draftLayout.announcement,
+                              enabled: e.target.checked,
+                            },
+                          })
+                        }
+                        className="w-4 h-4 accent-[var(--earth-olive)] cursor-pointer"
+                      />
+                      Aktifkan
+                    </label>
+                  </div>
+                  <div>
+                    <label className="text-[10px] font-bold uppercase text-[var(--earth-khaki)] block mb-1">
+                      Teks Pengumuman
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="Contoh: Panen Raya Arabika Merapi telah tiba!"
+                      value={draftLayout.announcement.text}
+                      onChange={(e) =>
+                        setDraftLayout({
+                          ...draftLayout,
+                          announcement: {
+                            ...draftLayout.announcement,
+                            text: e.target.value,
+                          },
+                        })
+                      }
+                      className="w-full px-3 py-2 bg-[var(--earth-cream)] text-xs text-[var(--earth-umber)] border border-[var(--earth-khaki)]"
+                    />
+                  </div>
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <div>
+                      <label className="text-[10px] font-bold uppercase text-[var(--earth-khaki)] block mb-1">
+                        Label Link
+                      </label>
+                      <input
+                        type="text"
+                        placeholder="Lihat Katalog"
+                        value={draftLayout.announcement.linkText || ""}
+                        onChange={(e) =>
+                          setDraftLayout({
+                            ...draftLayout,
+                            announcement: {
+                              ...draftLayout.announcement,
+                              linkText: e.target.value,
+                            },
+                          })
+                        }
+                        className="w-full px-3 py-2 bg-[var(--earth-cream)] text-xs text-[var(--earth-umber)] border border-[var(--earth-khaki)]"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[10px] font-bold uppercase text-[var(--earth-khaki)] block mb-1">
+                        URL Link
+                      </label>
+                      <input
+                        type="text"
+                        placeholder="/products"
+                        value={draftLayout.announcement.linkHref || ""}
+                        onChange={(e) =>
+                          setDraftLayout({
+                            ...draftLayout,
+                            announcement: {
+                              ...draftLayout.announcement,
+                              linkHref: e.target.value,
+                            },
+                          })
+                        }
+                        className="w-full px-3 py-2 bg-[var(--earth-cream)] text-xs text-[var(--earth-umber)] border border-[var(--earth-khaki)]"
+                      />
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* RIGHT COLUMN: Hero Slides, Intro Section, Split Banner & Footer */}
+              <div className="lg:col-span-7 space-y-6">
+                {/* 1E. Gaya Layout Hero & Slide Banner */}
+                <div className="coffee-panel p-6 space-y-5">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                      <h3 className="font-heading font-extrabold text-sm text-[var(--earth-cream)] uppercase tracking-wider">
+                        Gaya Tampilan &amp; Foto Hero Banner
+                      </h3>
+                      <p className="text-xs text-[var(--earth-khaki)]">
+                        Pilih model tampilan banner utama dan unggah foto
+                        resolusi tinggi.
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <select
+                        value={draftLayout.hero.layoutStyle}
+                        onChange={(e) =>
+                          setDraftLayout({
+                            ...draftLayout,
+                            hero: {
+                              ...draftLayout.hero,
+                              layoutStyle: e.target.value as
+                                | "slideshow"
+                                | "single_center"
+                                | "split",
+                            },
+                          })
+                        }
+                        className="px-3.5 py-2 bg-[var(--earth-cream)] text-xs font-bold text-[var(--earth-umber)] border border-[var(--earth-khaki)]"
+                      >
+                        <option value="slideshow">
+                          Slideshow Tab (Default)
+                        </option>
+                        <option value="single_center">
+                          1 Banner Penuh Minimalis
+                        </option>
+                        <option value="split">
+                          Split 2 Kolom (Teks Kiri, Foto Kanan)
+                        </option>
+                      </select>
+                      <button
+                        type="button"
+                        onClick={addHeroSlide}
+                        className="px-3 py-2 rounded-xl bg-[var(--earth-olive)] text-white text-xs font-extrabold uppercase tracking-wider flex items-center gap-1 cursor-pointer shrink-0"
+                        title="Tambah Slide Baru"
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                        Slide
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="space-y-4">
+                    {(draftLayout.hero.slides || []).map((slide, sIdx) => (
+                      <div
+                        key={slide.id || sIdx}
+                        className="p-4 rounded-xl bg-black/25 border border-[var(--earth-khaki)]/40 space-y-3"
+                      >
+                        <div className="flex items-center justify-between">
+                          <span className="text-xs font-extrabold uppercase tracking-wider text-[var(--earth-khaki)]">
+                            Slide #{slide.id} ({slide.tab})
+                          </span>
+                          {(draftLayout.hero.slides || []).length > 1 && (
+                            <button
+                              type="button"
+                              onClick={() => removeHeroSlide(sIdx)}
+                              className="text-[10px] font-bold uppercase text-red-300 hover:text-red-200 flex items-center gap-1 cursor-pointer"
+                            >
+                              <Trash2 className="w-3 h-3" /> Hapus Slide
+                            </button>
+                          )}
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                          <div>
+                            <label className="text-[10px] font-bold uppercase text-[var(--earth-khaki)] block mb-1">
+                              Judul Besar
+                            </label>
+                            <input
+                              type="text"
+                              value={slide.title}
+                              onChange={(e) => {
+                                const next = [...draftLayout.hero.slides];
+                                next[sIdx] = {
+                                  ...next[sIdx],
+                                  title: e.target.value,
+                                };
+                                setDraftLayout({
+                                  ...draftLayout,
+                                  hero: { ...draftLayout.hero, slides: next },
+                                });
+                              }}
+                              className="w-full px-3 py-2 bg-[var(--earth-cream)] text-xs text-[var(--earth-umber)]"
+                            />
+                          </div>
+                          <div>
+                            <label className="text-[10px] font-bold uppercase text-[var(--earth-khaki)] block mb-1">
+                              Subjudul Atas
+                            </label>
+                            <input
+                              type="text"
+                              value={slide.subtitle}
+                              onChange={(e) => {
+                                const next = [...draftLayout.hero.slides];
+                                next[sIdx] = {
+                                  ...next[sIdx],
+                                  subtitle: e.target.value,
+                                };
+                                setDraftLayout({
+                                  ...draftLayout,
+                                  hero: { ...draftLayout.hero, slides: next },
+                                });
+                              }}
+                              className="w-full px-3 py-2 bg-[var(--earth-cream)] text-xs text-[var(--earth-umber)]"
+                            />
+                          </div>
+                        </div>
+
+                        <div className="grid grid-cols-3 gap-2.5">
+                          <div>
+                            <label className="text-[10px] font-bold uppercase text-[var(--earth-khaki)] block mb-1">
+                              Label Tab
+                            </label>
+                            <input
+                              type="text"
+                              value={slide.tab}
+                              onChange={(e) => {
+                                const next = [...draftLayout.hero.slides];
+                                next[sIdx] = {
+                                  ...next[sIdx],
+                                  tab: e.target.value,
+                                };
+                                setDraftLayout({
+                                  ...draftLayout,
+                                  hero: { ...draftLayout.hero, slides: next },
+                                });
+                              }}
+                              className="w-full px-2.5 py-2 bg-[var(--earth-cream)] text-xs text-[var(--earth-umber)]"
+                            />
+                          </div>
+                          <div>
+                            <label className="text-[10px] font-bold uppercase text-[var(--earth-khaki)] block mb-1">
+                              Teks Tombol
+                            </label>
+                            <input
+                              type="text"
+                              value={slide.ctaLabel}
+                              onChange={(e) => {
+                                const next = [...draftLayout.hero.slides];
+                                next[sIdx] = {
+                                  ...next[sIdx],
+                                  ctaLabel: e.target.value,
+                                };
+                                setDraftLayout({
+                                  ...draftLayout,
+                                  hero: { ...draftLayout.hero, slides: next },
+                                });
+                              }}
+                              className="w-full px-2.5 py-2 bg-[var(--earth-cream)] text-xs text-[var(--earth-umber)]"
+                            />
+                          </div>
+                          <div>
+                            <label className="text-[10px] font-bold uppercase text-[var(--earth-khaki)] block mb-1">
+                              Link Tombol
+                            </label>
+                            <input
+                              type="text"
+                              value={slide.ctaHref}
+                              onChange={(e) => {
+                                const next = [...draftLayout.hero.slides];
+                                next[sIdx] = {
+                                  ...next[sIdx],
+                                  ctaHref: e.target.value,
+                                };
+                                setDraftLayout({
+                                  ...draftLayout,
+                                  hero: { ...draftLayout.hero, slides: next },
+                                });
+                              }}
+                              className="w-full px-2.5 py-2 bg-[var(--earth-cream)] text-xs text-[var(--earth-umber)]"
+                            />
+                          </div>
+                        </div>
+
+                        {/* Image URL + Direct File Upload (Auto-Saves!) */}
+                        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 pt-1">
+                          <img
+                            src={slide.image}
+                            alt={slide.title}
+                            className="w-14 h-10 rounded-lg object-cover border border-[var(--earth-khaki)] shrink-0"
+                          />
+                          <input
+                            type="text"
+                            value={slide.image}
+                            onChange={(e) => {
+                              const next = [...draftLayout.hero.slides];
+                              next[sIdx] = {
+                                ...next[sIdx],
+                                image: e.target.value,
+                              };
+                              setDraftLayout({
+                                ...draftLayout,
+                                hero: { ...draftLayout.hero, slides: next },
+                              });
+                            }}
+                            placeholder="URL Foto Banner"
+                            className="flex-1 px-3 py-2 bg-[var(--earth-cream)] text-xs text-[var(--earth-umber)]"
+                          />
+                          <label className="px-3 py-2 rounded-xl bg-[var(--earth-olive)] hover:opacity-90 text-white text-[11px] font-extrabold uppercase tracking-wider flex items-center justify-center gap-1.5 cursor-pointer shrink-0">
+                            <Upload className="w-3.5 h-3.5" />
+                            {uploadingField === `hero-${sIdx}`
+                              ? "Mengunggah..."
+                              : "Upload Foto"}
+                            <input
+                              type="file"
+                              accept="image/*"
+                              className="hidden"
+                              onChange={(e) =>
+                                handleFileUpload(
+                                  e.target.files?.[0],
+                                  "banners",
+                                  `hero-${sIdx}`,
+                                  async (url) => {
+                                    const next = [...draftLayout.hero.slides];
+                                    next[sIdx] = { ...next[sIdx], image: url };
+                                    const nextLayout = {
+                                      ...draftLayout,
+                                      hero: {
+                                        ...draftLayout.hero,
+                                        slides: next,
+                                      },
+                                    };
+                                    setDraftLayout(nextLayout);
+                                    await updateSiteSettings(nextLayout);
+                                  }
+                                )
+                              }
+                            />
+                          </label>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* 1F. Editor Seksi Intro & 3 Kartu Visual */}
+                <div className="coffee-panel p-6 space-y-4">
+                  <div className="flex items-center justify-between">
+                    <h3 className="font-heading font-extrabold text-sm text-[var(--earth-cream)] uppercase tracking-wider">
+                      Seksi Sambutan &amp; 3 Kartu Pintasan
+                    </h3>
+                    <label className="flex items-center gap-2 text-xs text-[var(--earth-khaki)] cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={draftLayout.intro.showCards}
+                        onChange={(e) =>
+                          setDraftLayout({
+                            ...draftLayout,
+                            intro: {
+                              ...draftLayout.intro,
+                              showCards: e.target.checked,
+                            },
+                          })
+                        }
+                        className="w-4 h-4 accent-[var(--earth-olive)]"
+                      />
+                      Tampilkan 3 Kartu Gambar
+                    </label>
+                  </div>
+
+                  <div className="space-y-3">
+                    <div>
+                      <label className="text-[10px] font-bold uppercase text-[var(--earth-khaki)] block mb-1">
+                        Sub-Badge Sambutan
+                      </label>
+                      <input
+                        type="text"
+                        value={draftLayout.intro.badge}
+                        onChange={(e) =>
+                          setDraftLayout({
+                            ...draftLayout,
+                            intro: {
+                              ...draftLayout.intro,
+                              badge: e.target.value,
+                            },
+                          })
+                        }
+                        className="w-full px-3 py-2 bg-[var(--earth-cream)] text-xs text-[var(--earth-umber)]"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[10px] font-bold uppercase text-[var(--earth-khaki)] block mb-1">
+                        Judul Sambutan
+                      </label>
+                      <input
+                        type="text"
+                        value={draftLayout.intro.title}
+                        onChange={(e) =>
+                          setDraftLayout({
+                            ...draftLayout,
+                            intro: {
+                              ...draftLayout.intro,
+                              title: e.target.value,
+                            },
+                          })
+                        }
+                        className="w-full px-3 py-2 bg-[var(--earth-cream)] text-xs text-[var(--earth-umber)]"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[10px] font-bold uppercase text-[var(--earth-khaki)] block mb-1">
+                        Paragraf Penjelasan
+                      </label>
+                      <textarea
+                        rows={2}
+                        value={draftLayout.intro.description}
+                        onChange={(e) =>
+                          setDraftLayout({
+                            ...draftLayout,
+                            intro: {
+                              ...draftLayout.intro,
+                              description: e.target.value,
+                            },
+                          })
+                        }
+                        className="w-full px-3 py-2 bg-[var(--earth-cream)] text-xs text-[var(--earth-umber)]"
+                      />
+                    </div>
+
+                    {/* 3 Kartu Pintasan di Bawah Intro */}
+                    {draftLayout.intro.showCards && (
+                      <div className="pt-2 space-y-3">
+                        <span className="text-[10px] font-extrabold uppercase tracking-wider text-[var(--earth-khaki)] block">
+                          3 Kartu Visual Pintasan:
+                        </span>
+                        {(draftLayout.intro.cards || []).map((card, cIdx) => (
+                          <div
+                            key={cIdx}
+                            className="p-3 rounded-xl bg-black/20 border border-[var(--earth-khaki)]/30 space-y-2"
+                          >
+                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                              <input
+                                type="text"
+                                value={card.title}
+                                onChange={(e) => {
+                                  const next = [...draftLayout.intro.cards];
+                                  next[cIdx] = {
+                                    ...next[cIdx],
+                                    title: e.target.value,
+                                  };
+                                  setDraftLayout({
+                                    ...draftLayout,
+                                    intro: {
+                                      ...draftLayout.intro,
+                                      cards: next,
+                                    },
+                                  });
+                                }}
+                                placeholder="Judul Kartu"
+                                className="px-2.5 py-1.5 bg-[var(--earth-cream)] text-xs text-[var(--earth-umber)]"
+                              />
+                              <input
+                                type="text"
+                                value={card.subtitle}
+                                onChange={(e) => {
+                                  const next = [...draftLayout.intro.cards];
+                                  next[cIdx] = {
+                                    ...next[cIdx],
+                                    subtitle: e.target.value,
+                                  };
+                                  setDraftLayout({
+                                    ...draftLayout,
+                                    intro: {
+                                      ...draftLayout.intro,
+                                      cards: next,
+                                    },
+                                  });
+                                }}
+                                placeholder="Subjudul"
+                                className="px-2.5 py-1.5 bg-[var(--earth-cream)] text-xs text-[var(--earth-umber)]"
+                              />
+                              <input
+                                type="text"
+                                value={card.href}
+                                onChange={(e) => {
+                                  const next = [...draftLayout.intro.cards];
+                                  next[cIdx] = {
+                                    ...next[cIdx],
+                                    href: e.target.value,
+                                  };
+                                  setDraftLayout({
+                                    ...draftLayout,
+                                    intro: {
+                                      ...draftLayout.intro,
+                                      cards: next,
+                                    },
+                                  });
+                                }}
+                                placeholder="Link (/products)"
+                                className="px-2.5 py-1.5 bg-[var(--earth-cream)] text-xs text-[var(--earth-umber)]"
+                              />
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <img
+                                src={card.image}
+                                alt={card.title}
+                                className="w-12 h-9 rounded object-cover border border-[var(--earth-khaki)] shrink-0"
+                              />
+                              <input
+                                type="text"
+                                value={card.image}
+                                onChange={(e) => {
+                                  const next = [...draftLayout.intro.cards];
+                                  next[cIdx] = {
+                                    ...next[cIdx],
+                                    image: e.target.value,
+                                  };
+                                  setDraftLayout({
+                                    ...draftLayout,
+                                    intro: {
+                                      ...draftLayout.intro,
+                                      cards: next,
+                                    },
+                                  });
+                                }}
+                                className="flex-1 px-2.5 py-1.5 bg-[var(--earth-cream)] text-xs text-[var(--earth-umber)]"
+                              />
+                              <label className="px-2.5 py-1.5 rounded-lg bg-[var(--earth-olive)] text-white text-[10px] font-bold uppercase cursor-pointer shrink-0 flex items-center gap-1">
+                                <Upload className="w-3 h-3" />
+                                {uploadingField === `intro-card-${cIdx}`
+                                  ? "..."
+                                  : "Upload"}
+                                <input
+                                  type="file"
+                                  accept="image/*"
+                                  className="hidden"
+                                  onChange={(e) =>
+                                    handleFileUpload(
+                                      e.target.files?.[0],
+                                      "banners",
+                                      `intro-card-${cIdx}`,
+                                      async (url) => {
+                                        const next = [
+                                          ...draftLayout.intro.cards,
+                                        ];
+                                        next[cIdx] = {
+                                          ...next[cIdx],
+                                          image: url,
+                                        };
+                                        const nextLayout = {
+                                          ...draftLayout,
+                                          intro: {
+                                            ...draftLayout.intro,
+                                            cards: next,
+                                          },
+                                        };
+                                        setDraftLayout(nextLayout);
+                                        await updateSiteSettings(nextLayout);
+                                      }
+                                    )
+                                  }
+                                />
+                              </label>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* 1F-2. Editor Split Banner Cerita & Peta */}
+                <div className="coffee-panel p-6 space-y-4">
+                  <h3 className="font-heading font-extrabold text-sm text-[var(--earth-cream)] uppercase tracking-wider">
+                    Banner 2 Kolom (Cerita &amp; Peta Kebun)
+                  </h3>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    {/* Kiri */}
+                    <div className="p-3.5 rounded-xl bg-black/20 border border-[var(--earth-khaki)]/30 space-y-2.5">
+                      <span className="text-[10px] font-extrabold uppercase text-[var(--earth-khaki)] block">
+                        Banner Kiri
+                      </span>
+                      <input
+                        type="text"
+                        value={draftLayout.splitBanner.leftBadge}
+                        onChange={(e) =>
+                          setDraftLayout({
+                            ...draftLayout,
+                            splitBanner: {
+                              ...draftLayout.splitBanner,
+                              leftBadge: e.target.value,
+                            },
+                          })
+                        }
+                        placeholder="Badge Kiri"
+                        className="w-full px-2.5 py-1.5 bg-[var(--earth-cream)] text-xs text-[var(--earth-umber)]"
+                      />
+                      <input
+                        type="text"
+                        value={draftLayout.splitBanner.leftTitle}
+                        onChange={(e) =>
+                          setDraftLayout({
+                            ...draftLayout,
+                            splitBanner: {
+                              ...draftLayout.splitBanner,
+                              leftTitle: e.target.value,
+                            },
+                          })
+                        }
+                        placeholder="Judul Kiri"
+                        className="w-full px-2.5 py-1.5 bg-[var(--earth-cream)] text-xs text-[var(--earth-umber)]"
+                      />
+                      <div className="grid grid-cols-2 gap-2">
+                        <input
+                          type="text"
+                          value={draftLayout.splitBanner.leftCtaText || ""}
+                          onChange={(e) =>
+                            setDraftLayout({
+                              ...draftLayout,
+                              splitBanner: {
+                                ...draftLayout.splitBanner,
+                                leftCtaText: e.target.value,
+                              },
+                            })
+                          }
+                          placeholder="Teks Tombol"
+                          className="w-full px-2.5 py-1.5 bg-[var(--earth-cream)] text-xs text-[var(--earth-umber)]"
+                        />
+                        <input
+                          type="text"
+                          value={draftLayout.splitBanner.leftCtaHref || ""}
+                          onChange={(e) =>
+                            setDraftLayout({
+                              ...draftLayout,
+                              splitBanner: {
+                                ...draftLayout.splitBanner,
+                                leftCtaHref: e.target.value,
+                              },
+                            })
+                          }
+                          placeholder="Link (/cerita)"
+                          className="w-full px-2.5 py-1.5 bg-[var(--earth-cream)] text-xs text-[var(--earth-umber)]"
+                        />
+                      </div>
+                      <input
+                        type="text"
+                        value={draftLayout.splitBanner.leftImage}
+                        onChange={(e) =>
+                          setDraftLayout({
+                            ...draftLayout,
+                            splitBanner: {
+                              ...draftLayout.splitBanner,
+                              leftImage: e.target.value,
+                            },
+                          })
+                        }
+                        placeholder="URL Foto Kiri"
+                        className="w-full px-2.5 py-1.5 bg-[var(--earth-cream)] text-xs text-[var(--earth-umber)]"
+                      />
+                      <div className="flex items-center gap-2">
+                        <img
+                          src={draftLayout.splitBanner.leftImage}
+                          alt="Kiri"
+                          className="w-12 h-9 rounded object-cover border border-[var(--earth-khaki)] shrink-0"
+                        />
+                        <label className="flex-1 py-1.5 px-2.5 rounded-lg bg-[var(--earth-olive)] text-white text-[10px] font-bold uppercase text-center cursor-pointer flex items-center justify-center gap-1">
+                          <Upload className="w-3 h-3" />
+                          {uploadingField === "split-left"
+                            ? "Mengunggah..."
+                            : "Upload Foto Kiri"}
+                          <input
+                            type="file"
+                            accept="image/*"
+                            className="hidden"
+                            onChange={(e) =>
+                              handleFileUpload(
+                                e.target.files?.[0],
+                                "banners",
+                                "split-left",
+                                async (url) => {
+                                  const nextLayout = {
+                                    ...draftLayout,
+                                    splitBanner: {
+                                      ...draftLayout.splitBanner,
+                                      leftImage: url,
+                                    },
+                                  };
+                                  setDraftLayout(nextLayout);
+                                  await updateSiteSettings(nextLayout);
+                                }
+                              )
+                            }
+                          />
+                        </label>
+                      </div>
+                    </div>
+
+                    {/* Kanan */}
+                    <div className="p-3.5 rounded-xl bg-black/20 border border-[var(--earth-khaki)]/30 space-y-2.5">
+                      <span className="text-[10px] font-extrabold uppercase text-[var(--earth-khaki)] block">
+                        Banner Kanan
+                      </span>
+                      <input
+                        type="text"
+                        value={draftLayout.splitBanner.rightBadge}
+                        onChange={(e) =>
+                          setDraftLayout({
+                            ...draftLayout,
+                            splitBanner: {
+                              ...draftLayout.splitBanner,
+                              rightBadge: e.target.value,
+                            },
+                          })
+                        }
+                        placeholder="Badge Kanan"
+                        className="w-full px-2.5 py-1.5 bg-[var(--earth-cream)] text-xs text-[var(--earth-umber)]"
+                      />
+                      <input
+                        type="text"
+                        value={draftLayout.splitBanner.rightTitle}
+                        onChange={(e) =>
+                          setDraftLayout({
+                            ...draftLayout,
+                            splitBanner: {
+                              ...draftLayout.splitBanner,
+                              rightTitle: e.target.value,
+                            },
+                          })
+                        }
+                        placeholder="Judul Kanan"
+                        className="w-full px-2.5 py-1.5 bg-[var(--earth-cream)] text-xs text-[var(--earth-umber)]"
+                      />
+                      <div className="grid grid-cols-2 gap-2">
+                        <input
+                          type="text"
+                          value={draftLayout.splitBanner.rightCtaText || ""}
+                          onChange={(e) =>
+                            setDraftLayout({
+                              ...draftLayout,
+                              splitBanner: {
+                                ...draftLayout.splitBanner,
+                                rightCtaText: e.target.value,
+                              },
+                            })
+                          }
+                          placeholder="Teks Tombol"
+                          className="w-full px-2.5 py-1.5 bg-[var(--earth-cream)] text-xs text-[var(--earth-umber)]"
+                        />
+                        <input
+                          type="text"
+                          value={draftLayout.splitBanner.rightCtaHref || ""}
+                          onChange={(e) =>
+                            setDraftLayout({
+                              ...draftLayout,
+                              splitBanner: {
+                                ...draftLayout.splitBanner,
+                                rightCtaHref: e.target.value,
+                              },
+                            })
+                          }
+                          placeholder="Link (/peta)"
+                          className="w-full px-2.5 py-1.5 bg-[var(--earth-cream)] text-xs text-[var(--earth-umber)]"
+                        />
+                      </div>
+                      <input
+                        type="text"
+                        value={draftLayout.splitBanner.rightImage}
+                        onChange={(e) =>
+                          setDraftLayout({
+                            ...draftLayout,
+                            splitBanner: {
+                              ...draftLayout.splitBanner,
+                              rightImage: e.target.value,
+                            },
+                          })
+                        }
+                        placeholder="URL Foto Kanan"
+                        className="w-full px-2.5 py-1.5 bg-[var(--earth-cream)] text-xs text-[var(--earth-umber)]"
+                      />
+                      <div className="flex items-center gap-2">
+                        <img
+                          src={draftLayout.splitBanner.rightImage}
+                          alt="Kanan"
+                          className="w-12 h-9 rounded object-cover border border-[var(--earth-khaki)] shrink-0"
+                        />
+                        <label className="flex-1 py-1.5 px-2.5 rounded-lg bg-[var(--earth-olive)] text-white text-[10px] font-bold uppercase text-center cursor-pointer flex items-center justify-center gap-1">
+                          <Upload className="w-3 h-3" />
+                          {uploadingField === "split-right"
+                            ? "Mengunggah..."
+                            : "Upload Foto Kanan"}
+                          <input
+                            type="file"
+                            accept="image/*"
+                            className="hidden"
+                            onChange={(e) =>
+                              handleFileUpload(
+                                e.target.files?.[0],
+                                "banners",
+                                "split-right",
+                                async (url) => {
+                                  const nextLayout = {
+                                    ...draftLayout,
+                                    splitBanner: {
+                                      ...draftLayout.splitBanner,
+                                      rightImage: url,
+                                    },
+                                  };
+                                  setDraftLayout(nextLayout);
+                                  await updateSiteSettings(nextLayout);
+                                }
+                              )
+                            }
+                          />
+                        </label>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* 1G. Editor Header, Footer & Pesan WhatsApp Default */}
+                <div className="coffee-panel p-6 space-y-4">
+                  <h3 className="font-heading font-extrabold text-sm text-[var(--earth-cream)] uppercase tracking-wider">
+                    Identitas Header, Footer &amp; Template WhatsApp
+                  </h3>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="text-[10px] font-bold uppercase text-[var(--earth-khaki)] block mb-1">
+                        Nama Brand di Header
+                      </label>
+                      <input
+                        type="text"
+                        value={draftLayout.header.brandTitle}
+                        onChange={(e) =>
+                          setDraftLayout({
+                            ...draftLayout,
+                            header: {
+                              ...draftLayout.header,
+                              brandTitle: e.target.value,
+                            },
+                          })
+                        }
+                        className="w-full px-3 py-2 bg-[var(--earth-cream)] text-xs text-[var(--earth-umber)]"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[10px] font-bold uppercase text-[var(--earth-khaki)] block mb-1">
+                        Sub-Judul Brand
+                      </label>
+                      <input
+                        type="text"
+                        value={draftLayout.header.brandSubtitle}
+                        onChange={(e) =>
+                          setDraftLayout({
+                            ...draftLayout,
+                            header: {
+                              ...draftLayout.header,
+                              brandSubtitle: e.target.value,
+                            },
+                          })
+                        }
+                        className="w-full px-3 py-2 bg-[var(--earth-cream)] text-xs text-[var(--earth-umber)]"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
+                    <label className="flex items-center gap-2 text-xs text-[var(--earth-khaki)] cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={draftLayout.header.showWaButton !== false}
+                        onChange={(e) =>
+                          setDraftLayout({
+                            ...draftLayout,
+                            header: {
+                              ...draftLayout.header,
+                              showWaButton: e.target.checked,
+                            },
+                          })
+                        }
+                        className="w-4 h-4 accent-[var(--earth-olive)]"
+                      />
+                      Tampilkan Tombol WA di Header
+                    </label>
+                    <div>
+                      <input
+                        type="text"
+                        placeholder="Label Tombol WA (Order WA)"
+                        value={draftLayout.header.waButtonText || ""}
+                        onChange={(e) =>
+                          setDraftLayout({
+                            ...draftLayout,
+                            header: {
+                              ...draftLayout.header,
+                              waButtonText: e.target.value,
+                            },
+                          })
+                        }
+                        className="w-full px-3 py-2 bg-[var(--earth-cream)] text-xs text-[var(--earth-umber)]"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Logo Upload (Auto-Saves!) */}
+                  <div className="flex items-center gap-3">
+                    <img
+                      src={draftLayout.header.logoUrl || "/logo-kbh.jpg"}
+                      alt="Logo"
+                      className="w-11 h-11 rounded-full object-cover border border-[var(--earth-khaki)]"
+                    />
+                    <input
+                      type="text"
+                      value={draftLayout.header.logoUrl}
+                      onChange={(e) =>
+                        setDraftLayout({
+                          ...draftLayout,
+                          header: {
+                            ...draftLayout.header,
+                            logoUrl: e.target.value,
+                          },
+                        })
+                      }
+                      className="flex-1 px-3 py-2 bg-[var(--earth-cream)] text-xs text-[var(--earth-umber)]"
+                      placeholder="URL Logo Website"
+                    />
+                    <label className="px-3 py-2 rounded-xl bg-[var(--earth-olive)] text-white text-[11px] font-extrabold uppercase tracking-wider flex items-center gap-1.5 cursor-pointer shrink-0">
+                      <Upload className="w-3.5 h-3.5" />
+                      {uploadingField === "logo" ? "..." : "Ganti Logo"}
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={(e) =>
+                          handleFileUpload(
+                            e.target.files?.[0],
+                            "brand",
+                            "logo",
+                            async (url) => {
+                              const nextLayout = {
+                                ...draftLayout,
+                                header: {
+                                  ...draftLayout.header,
+                                  logoUrl: url,
+                                },
+                              };
+                              setDraftLayout(nextLayout);
+                              await updateSiteSettings(nextLayout);
+                            }
+                          )
+                        }
+                      />
+                    </label>
+                  </div>
+
+                  <div>
+                    <label className="text-[10px] font-bold uppercase text-[var(--earth-khaki)] block mb-1">
+                      Deskripsi Singkat di Footer
+                    </label>
+                    <textarea
+                      rows={2}
+                      value={draftLayout.footer.description}
+                      onChange={(e) =>
+                        setDraftLayout({
+                          ...draftLayout,
+                          footer: {
+                            ...draftLayout.footer,
+                            description: e.target.value,
+                          },
+                        })
+                      }
+                      className="w-full px-3 py-2 bg-[var(--earth-cream)] text-xs text-[var(--earth-umber)]"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="text-[10px] font-bold uppercase text-[var(--earth-khaki)] block mb-1">
+                        Alamat Sekretariat (Footer)
+                      </label>
+                      <input
+                        type="text"
+                        value={draftLayout.footer.address}
+                        onChange={(e) =>
+                          setDraftLayout({
+                            ...draftLayout,
+                            footer: {
+                              ...draftLayout.footer,
+                              address: e.target.value,
+                            },
+                          })
+                        }
+                        className="w-full px-3 py-2 bg-[var(--earth-cream)] text-xs text-[var(--earth-umber)]"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[10px] font-bold uppercase text-[var(--earth-khaki)] block mb-1">
+                        Email / Website Resmi (Footer)
+                      </label>
+                      <input
+                        type="text"
+                        value={draftLayout.footer.email}
+                        onChange={(e) =>
+                          setDraftLayout({
+                            ...draftLayout,
+                            footer: {
+                              ...draftLayout.footer,
+                              email: e.target.value,
+                            },
+                          })
+                        }
+                        className="w-full px-3 py-2 bg-[var(--earth-cream)] text-xs text-[var(--earth-umber)]"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="text-[10px] font-bold uppercase text-[var(--earth-khaki)] block mb-1">
+                      Teks Hak Cipta (Copyright Footer)
+                    </label>
+                    <input
+                      type="text"
+                      value={draftLayout.footer.copyrightText}
+                      onChange={(e) =>
+                        setDraftLayout({
+                          ...draftLayout,
+                          footer: {
+                            ...draftLayout.footer,
+                            copyrightText: e.target.value,
+                          },
+                        })
+                      }
+                      className="w-full px-3 py-2 bg-[var(--earth-cream)] text-xs text-[var(--earth-umber)]"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="text-[10px] font-bold uppercase text-[var(--earth-khaki)] block mb-1">
+                      Template Pesan Order WhatsApp Default
+                    </label>
+                    <textarea
+                      rows={2}
+                      value={draftLayout.whatsappDefaultMessage}
+                      onChange={(e) =>
+                        setDraftLayout({
+                          ...draftLayout,
+                          whatsappDefaultMessage: e.target.value,
+                        })
+                      }
+                      className="w-full px-3 py-2 bg-[var(--earth-cream)] text-xs text-[var(--earth-umber)]"
+                    />
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={handleSaveLayout}
+                    disabled={savingLayout}
+                    className="btn-ssg w-full py-3"
+                  >
+                    <Save className="w-4 h-4" />
+                    {savingLayout
+                      ? "Menyimpan..."
+                      : "Simpan Semua Perubahan Layout"}
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* =============================================================
+            TAB 2: KELOLA PRODUK KOPI (+ GALERI & PETANI MITRA)
+            ============================================================= */}
         {activeTab === "produk" && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
             <form
               onSubmit={handleProductSubmit}
               className="lg:col-span-5 coffee-panel p-6 space-y-4"
             >
-              <h2 className="font-heading font-extrabold text-base text-[#F6F4EC] uppercase tracking-wider flex items-center gap-2">
-                <Plus className="w-5 h-5 text-[#8E9C57]" />
+              <h2 className="font-heading font-extrabold text-base text-[var(--earth-cream)] uppercase tracking-wider flex items-center gap-2">
+                <Plus className="w-5 h-5 text-[var(--earth-olive)]" />
                 {editingProductId ? "Edit Produk Kopi" : "Tambah Produk Baru"}
               </h2>
 
               <div>
-                <label className="text-[11px] font-extrabold uppercase tracking-wider text-[#B4AD78] block mb-1">
+                <label className="text-[11px] font-extrabold uppercase tracking-wider text-[var(--earth-khaki)] block mb-1">
                   Nama Produk
                 </label>
                 <input
@@ -246,14 +2053,14 @@ export default function AdminDashboardPage() {
                   onChange={(e) =>
                     setProdForm({ ...prodForm, nama: e.target.value })
                   }
-                  placeholder="Contoh: Arabika Merapi Balerante Reserve"
-                  className="w-full px-3.5 py-2.5 bg-[#F6F4EC] border border-[#B4AD78] text-sm text-[#564C3E] focus:outline-none"
+                  placeholder="Contoh: Kopi Arabika Merapi Balerante — Roast Bean"
+                  className="w-full px-3.5 py-2.5 bg-[var(--earth-cream)] border border-[var(--earth-khaki)] text-sm text-[var(--earth-umber)] focus:outline-none"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-[11px] font-extrabold uppercase tracking-wider text-[#B4AD78] block mb-1">
+                  <label className="text-[11px] font-extrabold uppercase tracking-wider text-[var(--earth-khaki)] block mb-1">
                     Harga (Rp)
                   </label>
                   <input
@@ -266,30 +2073,37 @@ export default function AdminDashboardPage() {
                         harga: Number(e.target.value),
                       })
                     }
-                    className="w-full px-3.5 py-2.5 bg-[#F6F4EC] border border-[#B4AD78] text-sm text-[#564C3E] focus:outline-none"
+                    className="w-full px-3.5 py-2.5 bg-[var(--earth-cream)] border border-[var(--earth-khaki)] text-sm text-[var(--earth-umber)] focus:outline-none"
                   />
                 </div>
                 <div>
-                  <label className="text-[11px] font-extrabold uppercase tracking-wider text-[#B4AD78] block mb-1">
-                    Kategori
+                  <label className="text-[11px] font-extrabold uppercase tracking-wider text-[var(--earth-khaki)] block mb-1">
+                    Kategori Produk
                   </label>
                   <select
                     value={prodForm.kategori}
                     onChange={(e) =>
                       setProdForm({ ...prodForm, kategori: e.target.value })
                     }
-                    className="w-full px-3.5 py-2.5 bg-[#F6F4EC] border border-[#B4AD78] text-sm text-[#564C3E] focus:outline-none"
+                    className="w-full px-3.5 py-2.5 bg-[var(--earth-cream)] border border-[var(--earth-khaki)] text-sm text-[var(--earth-umber)] focus:outline-none"
                   >
+                    <option value="Roast Bean">
+                      Roast Bean (Biji Sangrai / Bubuk)
+                    </option>
+                    <option value="Green Bean">
+                      Green Bean (Beras Kopi Mentah)
+                    </option>
                     <option value="Arabika">Arabika</option>
                     <option value="Robusta">Robusta</option>
                     <option value="Liberika">Liberika</option>
+                    <option value="Bubuk Kopi">Bubuk Kopi Siap Seduh</option>
                   </select>
                 </div>
               </div>
 
               <div className="grid grid-cols-3 gap-3">
                 <div>
-                  <label className="text-[11px] font-extrabold uppercase tracking-wider text-[#B4AD78] block mb-1">
+                  <label className="text-[11px] font-extrabold uppercase tracking-wider text-[var(--earth-khaki)] block mb-1">
                     Roast Level
                   </label>
                   <select
@@ -297,15 +2111,17 @@ export default function AdminDashboardPage() {
                     onChange={(e) =>
                       setProdForm({ ...prodForm, roast_level: e.target.value })
                     }
-                    className="w-full px-3 py-2.5 bg-[#F6F4EC] border border-[#B4AD78] text-xs text-[#564C3E]"
+                    className="w-full px-3 py-2.5 bg-[var(--earth-cream)] border border-[var(--earth-khaki)] text-xs text-[var(--earth-umber)]"
                   >
                     <option value="Light">Light</option>
                     <option value="Medium">Medium</option>
+                    <option value="Medium-Dark">Medium-Dark</option>
                     <option value="Dark">Dark</option>
+                    <option value="Mentah">Mentah (Green Bean)</option>
                   </select>
                 </div>
                 <div>
-                  <label className="text-[11px] font-extrabold uppercase tracking-wider text-[#B4AD78] block mb-1">
+                  <label className="text-[11px] font-extrabold uppercase tracking-wider text-[var(--earth-khaki)] block mb-1">
                     Berat (g)
                   </label>
                   <input
@@ -317,12 +2133,12 @@ export default function AdminDashboardPage() {
                         berat: Number(e.target.value),
                       })
                     }
-                    className="w-full px-3 py-2.5 bg-[#F6F4EC] border border-[#B4AD78] text-xs text-[#564C3E]"
+                    className="w-full px-3 py-2.5 bg-[var(--earth-cream)] border border-[var(--earth-khaki)] text-xs text-[var(--earth-umber)]"
                   />
                 </div>
                 <div>
-                  <label className="text-[11px] font-extrabold uppercase tracking-wider text-[#B4AD78] block mb-1">
-                    Stok
+                  <label className="text-[11px] font-extrabold uppercase tracking-wider text-[var(--earth-khaki)] block mb-1">
+                    Stok (Pcs)
                   </label>
                   <input
                     type="number"
@@ -330,14 +2146,14 @@ export default function AdminDashboardPage() {
                     onChange={(e) =>
                       setProdForm({ ...prodForm, stok: Number(e.target.value) })
                     }
-                    className="w-full px-3 py-2.5 bg-[#F6F4EC] border border-[#B4AD78] text-xs text-[#564C3E]"
+                    className="w-full px-3 py-2.5 bg-[var(--earth-cream)] border border-[var(--earth-khaki)] text-xs text-[var(--earth-umber)]"
                   />
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-3 gap-3">
                 <div>
-                  <label className="text-[11px] font-extrabold uppercase tracking-wider text-[#B4AD78] block mb-1">
+                  <label className="text-[11px] font-extrabold uppercase tracking-wider text-[var(--earth-khaki)] block mb-1">
                     Daerah Asal (Origin)
                   </label>
                   <input
@@ -346,11 +2162,11 @@ export default function AdminDashboardPage() {
                     onChange={(e) =>
                       setProdForm({ ...prodForm, origin: e.target.value })
                     }
-                    className="w-full px-3.5 py-2.5 bg-[#F6F4EC] border border-[#B4AD78] text-xs text-[#564C3E]"
+                    className="w-full px-3.5 py-2.5 bg-[var(--earth-cream)] border border-[var(--earth-khaki)] text-xs text-[var(--earth-umber)]"
                   />
                 </div>
                 <div>
-                  <label className="text-[11px] font-extrabold uppercase tracking-wider text-[#B4AD78] block mb-1">
+                  <label className="text-[11px] font-extrabold uppercase tracking-wider text-[var(--earth-khaki)] block mb-1">
                     Metode Proses
                   </label>
                   <input
@@ -359,14 +2175,155 @@ export default function AdminDashboardPage() {
                     onChange={(e) =>
                       setProdForm({ ...prodForm, processing: e.target.value })
                     }
-                    className="w-full px-3.5 py-2.5 bg-[#F6F4EC] border border-[#B4AD78] text-xs text-[#564C3E]"
+                    className="w-full px-3.5 py-2.5 bg-[var(--earth-cream)] border border-[var(--earth-khaki)] text-xs text-[var(--earth-umber)]"
+                  />
+                </div>
+                <div>
+                  <label className="text-[11px] font-extrabold uppercase tracking-wider text-[var(--earth-khaki)] block mb-1">
+                    Rating (1-5)
+                  </label>
+                  <input
+                    type="number"
+                    step="0.1"
+                    min="1"
+                    max="5"
+                    value={prodForm.rating}
+                    onChange={(e) =>
+                      setProdForm({
+                        ...prodForm,
+                        rating: Number(e.target.value),
+                      })
+                    }
+                    className="w-full px-3 py-2.5 bg-[var(--earth-cream)] border border-[var(--earth-khaki)] text-xs text-[var(--earth-umber)]"
                   />
                 </div>
               </div>
 
+              {/* Foto Utama Produk + Upload Langsung */}
+              <div className="space-y-2">
+                <label className="text-[11px] font-extrabold uppercase tracking-wider text-[var(--earth-khaki)] block">
+                  Foto Utama Kemasan / Produk
+                </label>
+                <div className="flex items-center gap-3">
+                  <img
+                    src={prodForm.fotoUrl}
+                    alt="Preview"
+                    className="w-14 h-14 rounded-xl object-cover border border-[var(--earth-khaki)] shrink-0"
+                  />
+                  <label className="flex-1 py-2.5 px-4 rounded-xl bg-[var(--earth-olive)] hover:opacity-90 text-white text-xs font-extrabold uppercase tracking-wider flex items-center justify-center gap-2 cursor-pointer">
+                    <Upload className="w-4 h-4" />
+                    {uploadingField === "prod-foto"
+                      ? "Mengunggah..."
+                      : "Pilih Foto dari HP / Laptop"}
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={(e) =>
+                        handleFileUpload(
+                          e.target.files?.[0],
+                          "products",
+                          "prod-foto",
+                          async (url) => {
+                            setProdForm((prev) => ({ ...prev, fotoUrl: url }));
+                            if (editingProductId) {
+                              const nextFotos = [
+                                url,
+                                ...prodForm.extraFotos.filter(Boolean),
+                              ];
+                              await updateProduct(editingProductId, {
+                                foto: nextFotos,
+                              });
+                            }
+                          }
+                        )
+                      }
+                    />
+                  </label>
+                </div>
+                <input
+                  type="text"
+                  value={prodForm.fotoUrl}
+                  onChange={(e) =>
+                    setProdForm({ ...prodForm, fotoUrl: e.target.value })
+                  }
+                  placeholder="Atau tempel URL foto utama..."
+                  className="w-full px-3 py-2 bg-[var(--earth-cream)] border border-[var(--earth-khaki)] text-xs text-[var(--earth-umber)]"
+                />
+              </div>
+
+              {/* Galeri Foto Tambahan */}
+              <div className="space-y-2 pt-1">
+                <div className="flex items-center justify-between">
+                  <label className="text-[10px] font-extrabold uppercase tracking-wider text-[var(--earth-khaki)]">
+                    Galeri Foto Tambahan ({prodForm.extraFotos.length} foto)
+                  </label>
+                  <label className="px-2.5 py-1 rounded-lg bg-black/30 border border-[var(--earth-khaki)]/50 text-[10px] font-bold uppercase text-[var(--earth-cream)] cursor-pointer flex items-center gap-1 hover:bg-black/50">
+                    <Plus className="w-3 h-3" />
+                    {uploadingField === "prod-extra"
+                      ? "Mengunggah..."
+                      : "Tambah Foto Galeri"}
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={(e) =>
+                        handleFileUpload(
+                          e.target.files?.[0],
+                          "products",
+                          "prod-extra",
+                          async (url) => {
+                            const nextExtra = [...prodForm.extraFotos, url];
+                            setProdForm((prev) => ({
+                              ...prev,
+                              extraFotos: nextExtra,
+                            }));
+                            if (editingProductId) {
+                              await updateProduct(editingProductId, {
+                                foto: [prodForm.fotoUrl, ...nextExtra].filter(
+                                  Boolean
+                                ),
+                              });
+                            }
+                          }
+                        )
+                      }
+                    />
+                  </label>
+                </div>
+                {prodForm.extraFotos.length > 0 && (
+                  <div className="flex flex-wrap gap-2">
+                    {prodForm.extraFotos.map((imgUrl, idx) => (
+                      <div key={idx} className="relative group">
+                        <img
+                          src={imgUrl}
+                          alt={`Galeri ${idx + 2}`}
+                          className="w-12 h-12 rounded-lg object-cover border border-[var(--earth-khaki)]"
+                        />
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setProdForm({
+                              ...prodForm,
+                              extraFotos: prodForm.extraFotos.filter(
+                                (_, i) => i !== idx
+                              ),
+                            })
+                          }
+                          className="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-red-600 text-white flex items-center justify-center text-[10px] cursor-pointer"
+                          title="Hapus foto ini"
+                        >
+                          <X className="w-2.5 h-2.5" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
               <div>
-                <label className="text-[11px] font-extrabold uppercase tracking-wider text-[#B4AD78] block mb-1">
-                  Deskripsi Produk
+                <label className="text-[11px] font-extrabold uppercase tracking-wider text-[var(--earth-khaki)] block mb-1">
+                  Deskripsi &amp; Karakter Rasa
                 </label>
                 <textarea
                   rows={3}
@@ -375,7 +2332,7 @@ export default function AdminDashboardPage() {
                     setProdForm({ ...prodForm, deskripsi: e.target.value })
                   }
                   placeholder="Catatan rasa, ketinggian tanam, dan keunikan kopi..."
-                  className="w-full px-3.5 py-2.5 bg-[#F6F4EC] border border-[#B4AD78] text-xs text-[#564C3E]"
+                  className="w-full px-3.5 py-2.5 bg-[var(--earth-cream)] border border-[var(--earth-khaki)] text-xs text-[var(--earth-umber)]"
                 />
               </div>
 
@@ -388,7 +2345,7 @@ export default function AdminDashboardPage() {
                   <button
                     type="button"
                     onClick={() => setEditingProductId(null)}
-                    className="px-4 py-3 border border-[#B4AD78] text-xs font-extrabold uppercase text-[#F6F4EC] cursor-pointer"
+                    className="px-4 py-3 rounded-xl border border-[var(--earth-khaki)] text-xs font-extrabold uppercase text-[var(--earth-cream)] cursor-pointer"
                   >
                     Batal
                   </button>
@@ -401,38 +2358,48 @@ export default function AdminDashboardPage() {
               {products.map((p) => (
                 <div
                   key={p.id}
-                  className="coffee-panel p-4 flex items-center justify-between gap-4"
+                  className={`coffee-panel p-4 flex items-center justify-between gap-4 border-2 ${
+                    editingProductId === p.id
+                      ? "border-[var(--earth-olive)]"
+                      : "border-[var(--earth-khaki)]/50"
+                  }`}
                 >
                   <div className="flex items-center gap-3.5 min-w-0">
                     <img
                       src={p.foto?.[0]}
                       alt={p.nama}
-                      className="w-16 h-16 rounded-xl object-cover shrink-0 border border-[#B4AD78]"
+                      className="w-16 h-16 rounded-xl object-cover shrink-0 border border-[var(--earth-khaki)]"
                     />
                     <div className="min-w-0">
-                      <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#B4AD78]">
-                        {p.kategori} &bull; {p.roast_level} Roast &bull; Stok{" "}
-                        {p.stok}
+                      <span className="text-[10px] font-extrabold uppercase tracking-wider text-[var(--earth-khaki)]">
+                        {p.kategori} &bull; {p.roast_level} &bull; Stok {p.stok}
                       </span>
-                      <h3 className="font-heading font-extrabold text-sm text-[#F6F4EC] uppercase tracking-wider truncate">
+                      <h3 className="font-heading font-extrabold text-sm text-[var(--earth-cream)] uppercase tracking-wider truncate">
                         {p.nama}
                       </h3>
-                      <p className="text-xs font-extrabold text-[#8E9C57]">
+                      <p className="text-xs font-extrabold text-[var(--earth-olive)]">
                         {formatRupiah(p.harga)} / {p.berat}g
                       </p>
                     </div>
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
+                    <Link
+                      href={`/products/${p.id}`}
+                      className="p-2.5 rounded-xl bg-black/30 border border-[var(--earth-khaki)]/50 text-[var(--earth-cream)] hover:bg-black/50"
+                      title="Lihat Halaman Produk"
+                    >
+                      <ExternalLink className="w-4 h-4" />
+                    </Link>
                     <button
                       onClick={() => startEditProduct(p)}
-                      className="p-2.5 rounded-xl bg-[#8E9C57] border border-[#B4AD78] text-white cursor-pointer"
+                      className="p-2.5 rounded-xl bg-[var(--earth-olive)] border border-[var(--earth-khaki)] text-white cursor-pointer"
                       title="Edit Produk"
                     >
                       <Edit3 className="w-4 h-4" />
                     </button>
                     <button
                       onClick={() => deleteProduct(p.id)}
-                      className="p-2.5 rounded-xl bg-[#AC8B82] border border-[#B4AD78] text-white cursor-pointer"
+                      className="p-2.5 rounded-xl bg-[var(--earth-taupe)] border border-[var(--earth-khaki)] text-white cursor-pointer"
                       title="Hapus Produk"
                     >
                       <Trash2 className="w-4 h-4" />
@@ -444,310 +2411,901 @@ export default function AdminDashboardPage() {
           </div>
         )}
 
-        {/* 11.2 TAB KELOLA PETANI */}
-        {activeTab === "petani" && (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-            <form
-              onSubmit={async (e) => {
-                e.preventDefault();
-                await addFarmer({
-                  ...farmerForm,
-                  umur: Number(farmerForm.umur),
-                  luas_lahan: Number(farmerForm.luas_lahan),
-                });
-                setFarmerForm({ ...farmerForm, nama: "", biografi: "" });
-              }}
-              className="lg:col-span-5 coffee-panel p-6 space-y-4"
-            >
-              <h2 className="font-heading font-extrabold text-base text-[#F6F4EC] uppercase tracking-wider">
-                Tambah Profil Petani Baru
-              </h2>
-              <input
-                type="text"
-                required
-                placeholder="Nama Lengkap Petani"
-                value={farmerForm.nama}
-                onChange={(e) =>
-                  setFarmerForm({ ...farmerForm, nama: e.target.value })
-                }
-                className="w-full px-3.5 py-2.5 bg-[#F6F4EC] border border-[#B4AD78] text-sm text-[#564C3E]"
-              />
-              <div className="grid grid-cols-2 gap-3">
-                <input
-                  type="number"
-                  placeholder="Umur"
-                  value={farmerForm.umur}
-                  onChange={(e) =>
-                    setFarmerForm({
-                      ...farmerForm,
-                      umur: Number(e.target.value),
-                    })
-                  }
-                  className="w-full px-3.5 py-2.5 bg-[#F6F4EC] border border-[#B4AD78] text-sm text-[#564C3E]"
-                />
-                <input
-                  type="number"
-                  step="0.1"
-                  placeholder="Luas Lahan (Ha)"
-                  value={farmerForm.luas_lahan}
-                  onChange={(e) =>
-                    setFarmerForm({
-                      ...farmerForm,
-                      luas_lahan: Number(e.target.value),
-                    })
-                  }
-                  className="w-full px-3.5 py-2.5 bg-[#F6F4EC] border border-[#B4AD78] text-sm text-[#564C3E]"
-                />
-              </div>
-              <input
-                type="text"
-                placeholder="Jenis Kopi Ditanam"
-                value={farmerForm.jenis_kopi}
-                onChange={(e) =>
-                  setFarmerForm({ ...farmerForm, jenis_kopi: e.target.value })
-                }
-                className="w-full px-3.5 py-2.5 bg-[#F6F4EC] border border-[#B4AD78] text-sm text-[#564C3E]"
-              />
-              <textarea
-                rows={3}
-                placeholder="Biografi singkat petani..."
-                value={farmerForm.biografi}
-                onChange={(e) =>
-                  setFarmerForm({ ...farmerForm, biografi: e.target.value })
-                }
-                className="w-full px-3.5 py-2.5 bg-[#F6F4EC] border border-[#B4AD78] text-sm text-[#564C3E]"
-              />
-              <button type="submit" className="btn-ssg w-full">
-                Simpan Data Petani
-              </button>
-            </form>
-
-            <div className="lg:col-span-7 space-y-3">
-              {farmers.map((f) => (
-                <div
-                  key={f.id}
-                  className="coffee-panel p-4 flex items-center justify-between gap-4"
-                >
-                  <div className="flex items-center gap-3.5">
-                    <img
-                      src={f.foto}
-                      alt={f.nama}
-                      className="w-14 h-14 rounded-xl object-cover border border-[#B4AD78]"
-                    />
-                    <div>
-                      <h3 className="font-heading font-extrabold text-sm text-[#F6F4EC] uppercase tracking-wider">
-                        {f.nama} ({f.umur} Thn)
-                      </h3>
-                      <p className="text-xs text-[#B4AD78]">
-                        Lahan {f.luas_lahan} Ha &bull; {f.jenis_kopi}
-                      </p>
-                    </div>
-                  </div>
-                  <button
-                    onClick={() => deleteFarmer(f.id)}
-                    className="p-2.5 rounded-xl bg-[#AC8B82] border border-[#B4AD78] text-white cursor-pointer"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* 11.3 TAB KELOLA LOKASI KEBUN */}
+        {/* =============================================================
+            TAB 3: KELOLA LOKASI KEBUN PETA BALERANTE
+            ============================================================= */}
         {activeTab === "lokasi" && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
             <form
-              onSubmit={async (e) => {
-                e.preventDefault();
-                await addLocation({
-                  ...locForm,
-                  latitude: Number(locForm.latitude),
-                  longitude: Number(locForm.longitude),
-                  elevasi: Number(locForm.elevasi),
-                });
-                setLocForm({ ...locForm, nama_kebun: "" });
-              }}
+              onSubmit={handleLocationSubmit}
               className="lg:col-span-5 coffee-panel p-6 space-y-4"
             >
-              <h2 className="font-heading font-extrabold text-base text-[#F6F4EC] uppercase tracking-wider">
-                Tambah Titik Lokasi Kebun
+              <h2 className="font-heading font-extrabold text-base text-[var(--earth-cream)] uppercase tracking-wider flex items-center gap-2">
+                <MapPin className="w-5 h-5 text-[var(--earth-olive)]" />
+                {editingLocationId
+                  ? "Edit Titik Lokasi Kebun"
+                  : "Tambah Titik Kebun Baru"}
               </h2>
-              <input
-                type="text"
-                required
-                placeholder="Nama Kebun Kopi"
-                value={locForm.nama_kebun}
-                onChange={(e) =>
-                  setLocForm({ ...locForm, nama_kebun: e.target.value })
-                }
-                className="w-full px-3.5 py-2.5 bg-[#F6F4EC] border border-[#B4AD78] text-sm text-[#564C3E]"
-              />
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="text-[11px] font-extrabold uppercase tracking-wider text-[var(--earth-khaki)] block mb-1">
+                    Nama Blok / Kebun Kopi
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="Contoh: Lahan Kopi P1 - Suwandi"
+                    value={locForm.nama_kebun}
+                    onChange={(e) =>
+                      setLocForm({ ...locForm, nama_kebun: e.target.value })
+                    }
+                    className="w-full px-3.5 py-2.5 bg-[var(--earth-cream)] border border-[var(--earth-khaki)] text-xs text-[var(--earth-umber)]"
+                  />
+                </div>
+                <div>
+                  <label className="text-[11px] font-extrabold uppercase tracking-wider text-[var(--earth-khaki)] block mb-1">
+                    Nama Petani Pemilik
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="Contoh: Pak Suwandi"
+                    value={locForm.petani_nama}
+                    onChange={(e) =>
+                      setLocForm({ ...locForm, petani_nama: e.target.value })
+                    }
+                    className="w-full px-3.5 py-2.5 bg-[var(--earth-cream)] border border-[var(--earth-khaki)] text-xs text-[var(--earth-umber)]"
+                  />
+                </div>
+              </div>
+
               <div className="grid grid-cols-2 gap-3">
-                <input
-                  type="number"
-                  step="0.0001"
-                  placeholder="Latitude"
-                  value={locForm.latitude}
-                  onChange={(e) =>
-                    setLocForm({
-                      ...locForm,
-                      latitude: Number(e.target.value),
-                    })
-                  }
-                  className="w-full px-3.5 py-2.5 bg-[#F6F4EC] border border-[#B4AD78] text-sm text-[#564C3E]"
-                />
-                <input
-                  type="number"
-                  step="0.0001"
-                  placeholder="Longitude"
-                  value={locForm.longitude}
-                  onChange={(e) =>
-                    setLocForm({
-                      ...locForm,
-                      longitude: Number(e.target.value),
-                    })
-                  }
-                  className="w-full px-3.5 py-2.5 bg-[#F6F4EC] border border-[#B4AD78] text-sm text-[#564C3E]"
-                />
+                <div>
+                  <label className="text-[11px] font-extrabold uppercase tracking-wider text-[var(--earth-khaki)] block mb-1">
+                    Latitude (Koordinat)
+                  </label>
+                  <input
+                    type="number"
+                    step="any"
+                    required
+                    value={locForm.latitude}
+                    onChange={(e) =>
+                      setLocForm({
+                        ...locForm,
+                        latitude: Number(e.target.value),
+                      })
+                    }
+                    className="w-full px-3.5 py-2.5 bg-[var(--earth-cream)] border border-[var(--earth-khaki)] text-xs text-[var(--earth-umber)]"
+                  />
+                </div>
+                <div>
+                  <label className="text-[11px] font-extrabold uppercase tracking-wider text-[var(--earth-khaki)] block mb-1">
+                    Longitude (Koordinat)
+                  </label>
+                  <input
+                    type="number"
+                    step="any"
+                    required
+                    value={locForm.longitude}
+                    onChange={(e) =>
+                      setLocForm({
+                        ...locForm,
+                        longitude: Number(e.target.value),
+                      })
+                    }
+                    className="w-full px-3.5 py-2.5 bg-[var(--earth-cream)] border border-[var(--earth-khaki)] text-xs text-[var(--earth-umber)]"
+                  />
+                </div>
               </div>
+
               <div className="grid grid-cols-3 gap-2">
+                <div>
+                  <label className="text-[10px] font-bold uppercase text-[var(--earth-khaki)] block mb-1">
+                    Desa
+                  </label>
+                  <input
+                    type="text"
+                    value={locForm.desa}
+                    onChange={(e) =>
+                      setLocForm({ ...locForm, desa: e.target.value })
+                    }
+                    className="w-full px-3 py-2 bg-[var(--earth-cream)] border border-[var(--earth-khaki)] text-xs text-[var(--earth-umber)]"
+                  />
+                </div>
+                <div>
+                  <label className="text-[10px] font-bold uppercase text-[var(--earth-khaki)] block mb-1">
+                    Kecamatan
+                  </label>
+                  <input
+                    type="text"
+                    value={locForm.kecamatan}
+                    onChange={(e) =>
+                      setLocForm({ ...locForm, kecamatan: e.target.value })
+                    }
+                    className="w-full px-3 py-2 bg-[var(--earth-cream)] border border-[var(--earth-khaki)] text-xs text-[var(--earth-umber)]"
+                  />
+                </div>
+                <div>
+                  <label className="text-[10px] font-bold uppercase text-[var(--earth-khaki)] block mb-1">
+                    Kabupaten
+                  </label>
+                  <input
+                    type="text"
+                    value={locForm.kabupaten}
+                    onChange={(e) =>
+                      setLocForm({ ...locForm, kabupaten: e.target.value })
+                    }
+                    className="w-full px-3 py-2 bg-[var(--earth-cream)] border border-[var(--earth-khaki)] text-xs text-[var(--earth-umber)]"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-3 gap-2">
+                <div>
+                  <label className="text-[10px] font-bold uppercase text-[var(--earth-khaki)] block mb-1">
+                    Elevasi (mdpl)
+                  </label>
+                  <input
+                    type="number"
+                    value={locForm.elevasi}
+                    onChange={(e) =>
+                      setLocForm({
+                        ...locForm,
+                        elevasi: Number(e.target.value),
+                      })
+                    }
+                    className="w-full px-3 py-2 bg-[var(--earth-cream)] border border-[var(--earth-khaki)] text-xs text-[var(--earth-umber)]"
+                  />
+                </div>
+                <div>
+                  <label className="text-[10px] font-bold uppercase text-[var(--earth-khaki)] block mb-1">
+                    Luas (Ha)
+                  </label>
+                  <input
+                    type="number"
+                    step="0.1"
+                    value={locForm.luas_kebun}
+                    onChange={(e) =>
+                      setLocForm({
+                        ...locForm,
+                        luas_kebun: Number(e.target.value),
+                      })
+                    }
+                    className="w-full px-3 py-2 bg-[var(--earth-cream)] border border-[var(--earth-khaki)] text-xs text-[var(--earth-umber)]"
+                  />
+                </div>
+                <div>
+                  <label className="text-[10px] font-bold uppercase text-[var(--earth-khaki)] block mb-1">
+                    Varietas
+                  </label>
+                  <select
+                    value={locForm.jenis_kopi}
+                    onChange={(e) =>
+                      setLocForm({ ...locForm, jenis_kopi: e.target.value })
+                    }
+                    className="w-full px-2.5 py-2 bg-[var(--earth-cream)] border border-[var(--earth-khaki)] text-xs text-[var(--earth-umber)]"
+                  >
+                    <option value="Arabika Merapi">Arabika Merapi</option>
+                    <option value="Arabika">Arabika</option>
+                    <option value="Robusta">Robusta</option>
+                    <option value="Arabika & Robusta">Arabika &amp; Robusta</option>
+                    <option value="Liberika">Liberika</option>
+                  </select>
+                </div>
+              </div>
+
+              {/* Upload Foto Kebun */}
+              <div className="space-y-2">
+                <label className="text-[11px] font-extrabold uppercase tracking-wider text-[var(--earth-khaki)] block">
+                  Foto Lahan / Kebun
+                </label>
+                <div className="flex items-center gap-3">
+                  <img
+                    src={locForm.foto}
+                    alt="Preview Kebun"
+                    className="w-14 h-12 rounded-xl object-cover border border-[var(--earth-khaki)] shrink-0"
+                  />
+                  <label className="flex-1 py-2.5 px-3 rounded-xl bg-[var(--earth-olive)] text-white text-xs font-extrabold uppercase tracking-wider flex items-center justify-center gap-1.5 cursor-pointer">
+                    <Upload className="w-4 h-4" />
+                    {uploadingField === "loc-foto"
+                      ? "Mengunggah..."
+                      : "Upload Foto Kebun"}
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={(e) =>
+                        handleFileUpload(
+                          e.target.files?.[0],
+                          "locations",
+                          "loc-foto",
+                          async (url) => {
+                            setLocForm((prev) => ({ ...prev, foto: url }));
+                            if (editingLocationId) {
+                              await updateLocation(editingLocationId, {
+                                foto: url,
+                              });
+                            }
+                          }
+                        )
+                      }
+                    />
+                  </label>
+                </div>
                 <input
                   type="text"
-                  placeholder="Desa"
-                  value={locForm.desa}
+                  value={locForm.foto}
                   onChange={(e) =>
-                    setLocForm({ ...locForm, desa: e.target.value })
+                    setLocForm({ ...locForm, foto: e.target.value })
                   }
-                  className="w-full px-3 py-2.5 bg-[#F6F4EC] border border-[#B4AD78] text-xs text-[#564C3E]"
-                />
-                <input
-                  type="text"
-                  placeholder="Kecamatan"
-                  value={locForm.kecamatan}
-                  onChange={(e) =>
-                    setLocForm({ ...locForm, kecamatan: e.target.value })
-                  }
-                  className="w-full px-3 py-2.5 bg-[#F6F4EC] border border-[#B4AD78] text-xs text-[#564C3E]"
-                />
-                <input
-                  type="number"
-                  placeholder="Elevasi (m)"
-                  value={locForm.elevasi}
-                  onChange={(e) =>
-                    setLocForm({ ...locForm, elevasi: Number(e.target.value) })
-                  }
-                  className="w-full px-3 py-2.5 bg-[#F6F4EC] border border-[#B4AD78] text-xs text-[#564C3E]"
+                  placeholder="Atau tempel URL foto kebun..."
+                  className="w-full px-3 py-2 bg-[var(--earth-cream)] border border-[var(--earth-khaki)] text-xs text-[var(--earth-umber)]"
                 />
               </div>
-              <button type="submit" className="btn-ssg w-full">
-                Simpan Titik Kebun
-              </button>
+
+              <div>
+                <label className="text-[11px] font-extrabold uppercase tracking-wider text-[var(--earth-khaki)] block mb-1">
+                  Deskripsi Lahan Kebun
+                </label>
+                <textarea
+                  rows={2}
+                  value={locForm.deskripsi}
+                  onChange={(e) =>
+                    setLocForm({ ...locForm, deskripsi: e.target.value })
+                  }
+                  placeholder="Keterangan singkat kondisi tanah, naungan, dan karakter kebun..."
+                  className="w-full px-3 py-2 bg-[var(--earth-cream)] border border-[var(--earth-khaki)] text-xs text-[var(--earth-umber)]"
+                />
+              </div>
+
+              <div className="flex gap-2">
+                <button type="submit" className="btn-ssg flex-1">
+                  <Check className="w-4 h-4" />
+                  {editingLocationId ? "Simpan Perubahan" : "Simpan Titik Kebun"}
+                </button>
+                {editingLocationId && (
+                  <button
+                    type="button"
+                    onClick={() => setEditingLocationId(null)}
+                    className="px-4 py-2.5 rounded-xl border border-[var(--earth-khaki)] text-xs font-bold text-[var(--earth-cream)] cursor-pointer"
+                  >
+                    Batal
+                  </button>
+                )}
+              </div>
             </form>
 
             <div className="lg:col-span-7 space-y-3">
               {locations.map((l) => (
                 <div
                   key={l.id}
-                  className="coffee-panel p-4 flex items-center justify-between gap-4"
+                  className={`coffee-panel p-4 flex items-center justify-between gap-4 border-2 ${
+                    editingLocationId === l.id
+                      ? "border-[var(--earth-olive)]"
+                      : "border-[var(--earth-khaki)]/50"
+                  }`}
                 >
-                  <div>
-                    <h3 className="font-heading font-extrabold text-sm text-[#F6F4EC] uppercase tracking-wider">
-                      {l.nama_kebun}
-                    </h3>
-                    <p className="text-xs text-[#B4AD78]">
-                      Desa {l.desa}, Kec. {l.kecamatan}, {l.kabupaten} &bull;{" "}
-                      <span className="text-[#8E9C57] font-bold">
-                        {l.elevasi} mdpl
-                      </span>
-                    </p>
+                  <div className="flex items-center gap-3.5 min-w-0">
+                    <img
+                      src={l.foto}
+                      alt={l.nama_kebun}
+                      className="w-14 h-14 rounded-xl object-cover border border-[var(--earth-khaki)] shrink-0"
+                    />
+                    <div className="min-w-0">
+                      <h3 className="font-heading font-extrabold text-sm text-[var(--earth-cream)] uppercase tracking-wider truncate">
+                        {l.nama_kebun}
+                      </h3>
+                      <p className="text-xs text-[var(--earth-khaki)]">
+                        {l.petani_nama || "Petani Mitra"} &bull; Desa {l.desa}{" "}
+                        &bull;{" "}
+                        <span className="text-[var(--earth-olive)] font-bold">
+                          {l.elevasi} mdpl
+                        </span>{" "}
+                        &bull; {l.jenis_kopi}
+                      </p>
+                      <p className="text-[10px] text-[var(--earth-cream)]/60">
+                        Koordinat: {l.latitude}, {l.longitude}
+                      </p>
+                    </div>
                   </div>
-                  <button
-                    onClick={() => deleteLocation(l.id)}
-                    className="p-2.5 rounded-xl bg-[#AC8B82] border border-[#B4AD78] text-white cursor-pointer"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <Link
+                      href={`/peta?kebun=${l.id}`}
+                      className="p-2.5 rounded-xl bg-black/30 border border-[var(--earth-khaki)]/50 text-[var(--earth-cream)] hover:bg-black/50"
+                      title="Buka Titik di Peta WebGIS"
+                    >
+                      <ExternalLink className="w-4 h-4" />
+                    </Link>
+                    <button
+                      onClick={() => startEditLocation(l)}
+                      className="p-2.5 rounded-xl bg-[var(--earth-olive)] border border-[var(--earth-khaki)] text-white cursor-pointer"
+                      title="Edit Lokasi"
+                    >
+                      <Edit3 className="w-4 h-4" />
+                    </button>
+                    <button
+                      onClick={() => deleteLocation(l.id)}
+                      className="p-2.5 rounded-xl bg-[var(--earth-taupe)] border border-[var(--earth-khaki)] text-white cursor-pointer"
+                      title="Hapus Lokasi"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>
           </div>
         )}
 
-        {/* 11.4 TAB KELOLA CERITA KOPI */}
+        {/* =============================================================
+            TAB 4: KELOLA CERITA KOPI (+ UPLOAD FOTO)
+            ============================================================= */}
         {activeTab === "cerita" && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
             <form
-              onSubmit={async (e) => {
-                e.preventDefault();
-                await addStory(storyForm);
-                setStoryForm({ ...storyForm, judul: "", konten: "" });
-              }}
+              onSubmit={handleStorySubmit}
               className="lg:col-span-5 coffee-panel p-6 space-y-4"
             >
-              <h2 className="font-heading font-extrabold text-base text-[#F6F4EC] uppercase tracking-wider">
-                Tambah Cerita Kopi Baru
+              <h2 className="font-heading font-extrabold text-base text-[var(--earth-cream)] uppercase tracking-wider flex items-center gap-2">
+                <BookOpen className="w-5 h-5 text-[var(--earth-olive)]" />
+                {editingStoryId
+                  ? "Edit Artikel Cerita Kopi"
+                  : "Tulis Cerita Kopi Baru"}
               </h2>
-              <input
-                type="text"
-                required
-                placeholder="Judul Artikel / Cerita"
-                value={storyForm.judul}
-                onChange={(e) =>
-                  setStoryForm({ ...storyForm, judul: e.target.value })
-                }
-                className="w-full px-3.5 py-2.5 bg-[#F6F4EC] border border-[#B4AD78] text-sm text-[#564C3E]"
-              />
-              <select
-                value={storyForm.kategori}
-                onChange={(e) =>
-                  setStoryForm({ ...storyForm, kategori: e.target.value })
-                }
-                className="w-full px-3.5 py-2.5 bg-[#F6F4EC] border border-[#B4AD78] text-sm text-[#564C3E]"
-              >
-                <option value="Kisah Kelompok">Kisah Kelompok</option>
-                <option value="Asal Kopi">Asal Kopi</option>
-                <option value="Proses Panen">Proses Panen</option>
-              </select>
-              <textarea
-                rows={4}
-                required
-                placeholder="Isi cerita lengkap..."
-                value={storyForm.konten}
-                onChange={(e) =>
-                  setStoryForm({ ...storyForm, konten: e.target.value })
-                }
-                className="w-full px-3.5 py-2.5 bg-[#F6F4EC] border border-[#B4AD78] text-sm text-[#564C3E]"
-              />
-              <button type="submit" className="btn-ssg w-full">
-                Publikasikan Cerita
-              </button>
+
+              <div>
+                <label className="text-[11px] font-extrabold uppercase tracking-wider text-[var(--earth-khaki)] block mb-1">
+                  Judul Cerita / Artikel
+                </label>
+                <input
+                  type="text"
+                  required
+                  placeholder="Contoh: Panen Ceri Merah di Lereng Merapi"
+                  value={storyForm.judul}
+                  onChange={(e) =>
+                    setStoryForm({ ...storyForm, judul: e.target.value })
+                  }
+                  className="w-full px-3.5 py-2.5 bg-[var(--earth-cream)] border border-[var(--earth-khaki)] text-sm text-[var(--earth-umber)]"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="text-[11px] font-extrabold uppercase tracking-wider text-[var(--earth-khaki)] block mb-1">
+                    Kategori
+                  </label>
+                  <select
+                    value={storyForm.kategori}
+                    onChange={(e) =>
+                      setStoryForm({ ...storyForm, kategori: e.target.value })
+                    }
+                    className="w-full px-3 py-2.5 bg-[var(--earth-cream)] border border-[var(--earth-khaki)] text-xs text-[var(--earth-umber)]"
+                  >
+                    <option value="Kisah Kelompok">Kisah Kelompok</option>
+                    <option value="Asal Kopi">Asal Kopi</option>
+                    <option value="Proses Panen">Proses Panen</option>
+                    <option value="Edukasi Seduh">Edukasi Seduh</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="text-[11px] font-extrabold uppercase tracking-wider text-[var(--earth-khaki)] block mb-1">
+                    Daerah Asal
+                  </label>
+                  <input
+                    type="text"
+                    value={storyForm.daerah_asal}
+                    onChange={(e) =>
+                      setStoryForm({
+                        ...storyForm,
+                        daerah_asal: e.target.value,
+                      })
+                    }
+                    className="w-full px-3 py-2.5 bg-[var(--earth-cream)] border border-[var(--earth-khaki)] text-xs text-[var(--earth-umber)]"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="text-[11px] font-extrabold uppercase tracking-wider text-[var(--earth-khaki)] block mb-1">
+                    Varietas Terkait
+                  </label>
+                  <input
+                    type="text"
+                    value={storyForm.varietas}
+                    onChange={(e) =>
+                      setStoryForm({
+                        ...storyForm,
+                        varietas: e.target.value,
+                      })
+                    }
+                    className="w-full px-3 py-2.5 bg-[var(--earth-cream)] border border-[var(--earth-khaki)] text-xs text-[var(--earth-umber)]"
+                  />
+                </div>
+                <div>
+                  <label className="text-[11px] font-extrabold uppercase tracking-wider text-[var(--earth-khaki)] block mb-1">
+                    Karakter Rasa
+                  </label>
+                  <input
+                    type="text"
+                    value={storyForm.karakter_rasa}
+                    onChange={(e) =>
+                      setStoryForm({
+                        ...storyForm,
+                        karakter_rasa: e.target.value,
+                      })
+                    }
+                    className="w-full px-3 py-2.5 bg-[var(--earth-cream)] border border-[var(--earth-khaki)] text-xs text-[var(--earth-umber)]"
+                  />
+                </div>
+              </div>
+
+              {/* Upload Thumbnail Cerita */}
+              <div className="space-y-2">
+                <label className="text-[11px] font-extrabold uppercase tracking-wider text-[var(--earth-khaki)] block">
+                  Foto Sampul Cerita
+                </label>
+                <div className="flex items-center gap-3">
+                  <img
+                    src={storyForm.thumbnail}
+                    alt="Sampul"
+                    className="w-16 h-12 rounded-xl object-cover border border-[var(--earth-khaki)] shrink-0"
+                  />
+                  <label className="flex-1 py-2.5 px-3 rounded-xl bg-[var(--earth-olive)] text-white text-xs font-extrabold uppercase tracking-wider flex items-center justify-center gap-1.5 cursor-pointer">
+                    <Upload className="w-4 h-4" />
+                    {uploadingField === "story-foto"
+                      ? "Mengunggah..."
+                      : "Upload Foto Sampul"}
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={(e) =>
+                        handleFileUpload(
+                          e.target.files?.[0],
+                          "stories",
+                          "story-foto",
+                          async (url) => {
+                            setStoryForm((prev) => ({
+                              ...prev,
+                              thumbnail: url,
+                            }));
+                            if (editingStoryId) {
+                              await updateStory(editingStoryId, {
+                                thumbnail: url,
+                              });
+                            }
+                          }
+                        )
+                      }
+                    />
+                  </label>
+                </div>
+                <input
+                  type="text"
+                  value={storyForm.thumbnail}
+                  onChange={(e) =>
+                    setStoryForm({ ...storyForm, thumbnail: e.target.value })
+                  }
+                  placeholder="Atau tempel URL foto sampul cerita..."
+                  className="w-full px-3 py-2 bg-[var(--earth-cream)] border border-[var(--earth-khaki)] text-xs text-[var(--earth-umber)]"
+                />
+              </div>
+
+              <div>
+                <label className="text-[11px] font-extrabold uppercase tracking-wider text-[var(--earth-khaki)] block mb-1">
+                  Isi Cerita Lengkap
+                </label>
+                <textarea
+                  rows={5}
+                  required
+                  placeholder="Tuliskan kisah petani, proses pascapanen, atau berita kegiatan kelompok tani..."
+                  value={storyForm.konten}
+                  onChange={(e) =>
+                    setStoryForm({ ...storyForm, konten: e.target.value })
+                  }
+                  className="w-full px-3.5 py-2.5 bg-[var(--earth-cream)] border border-[var(--earth-khaki)] text-sm text-[var(--earth-umber)]"
+                />
+              </div>
+
+              <div className="flex gap-2">
+                <button type="submit" className="btn-ssg flex-1">
+                  <Check className="w-4 h-4" />
+                  {editingStoryId ? "Simpan Perubahan" : "Publikasikan Cerita"}
+                </button>
+                {editingStoryId && (
+                  <button
+                    type="button"
+                    onClick={() => setEditingStoryId(null)}
+                    className="px-4 py-2.5 rounded-xl border border-[var(--earth-khaki)] text-xs font-bold text-[var(--earth-cream)] cursor-pointer"
+                  >
+                    Batal
+                  </button>
+                )}
+              </div>
             </form>
 
             <div className="lg:col-span-7 space-y-3">
               {stories.map((s) => (
                 <div
                   key={s.id}
-                  className="coffee-panel p-4 flex items-center justify-between gap-4"
+                  className={`coffee-panel p-4 flex items-center justify-between gap-4 border-2 ${
+                    editingStoryId === s.id
+                      ? "border-[var(--earth-olive)]"
+                      : "border-[var(--earth-khaki)]/50"
+                  }`}
                 >
-                  <div>
-                    <span className="text-[10px] font-extrabold text-[#B4AD78] uppercase tracking-wider">
-                      {s.kategori}
-                    </span>
-                    <h3 className="font-heading font-extrabold text-sm text-[#F6F4EC] uppercase tracking-wider">
-                      {s.judul}
-                    </h3>
+                  <div className="flex items-center gap-3.5 min-w-0">
+                    <img
+                      src={s.thumbnail}
+                      alt={s.judul}
+                      className="w-16 h-14 rounded-xl object-cover border border-[var(--earth-khaki)] shrink-0"
+                    />
+                    <div className="min-w-0">
+                      <span className="text-[10px] font-extrabold text-[var(--earth-khaki)] uppercase tracking-wider">
+                        {s.kategori} &bull; {s.daerah_asal}
+                      </span>
+                      <h3 className="font-heading font-extrabold text-sm text-[var(--earth-cream)] uppercase tracking-wider truncate">
+                        {s.judul}
+                      </h3>
+                      <p className="text-xs text-[var(--earth-cream)]/75 line-clamp-1">
+                        {s.konten}
+                      </p>
+                    </div>
                   </div>
-                  <button
-                    onClick={() => deleteStory(s.id)}
-                    className="p-2.5 rounded-xl bg-[#AC8B82] border border-[#B4AD78] text-white cursor-pointer"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <button
+                      onClick={() => startEditStory(s)}
+                      className="p-2.5 rounded-xl bg-[var(--earth-olive)] border border-[var(--earth-khaki)] text-white cursor-pointer"
+                      title="Edit Cerita"
+                    >
+                      <Edit3 className="w-4 h-4" />
+                    </button>
+                    <button
+                      onClick={() => deleteStory(s.id)}
+                      className="p-2.5 rounded-xl bg-[var(--earth-taupe)] border border-[var(--earth-khaki)] text-white cursor-pointer"
+                      title="Hapus Cerita"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>
+          </div>
+        )}
+
+        {/* =============================================================
+            TAB 6: KONTAK WA ADMIN & KEAMANAN SANDI
+            ============================================================= */}
+        {activeTab === "pengaturan" && (
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+            {/* Kolom Kiri: Kelola Nomor WhatsApp Admin Penjualan */}
+            <div className="lg:col-span-7 space-y-6">
+              <form
+                onSubmit={handleSellerSubmit}
+                className="coffee-panel p-6 space-y-4"
+              >
+                <h2 className="font-heading font-extrabold text-base text-[var(--earth-cream)] uppercase tracking-wider flex items-center gap-2">
+                  <Phone className="w-5 h-5 text-[var(--earth-olive)]" />
+                  {editingSellerId
+                    ? "Edit Kontak WhatsApp Admin"
+                    : "Tambah Kontak WhatsApp Admin"}
+                </h2>
+                <p className="text-xs text-[var(--earth-khaki)]">
+                  Kontak urutan pertama otomatis menjadi nomor tujuan utama saat
+                  pembeli menekan tombol Order WhatsApp di seluruh website.
+                </p>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="text-[10px] font-bold uppercase text-[var(--earth-khaki)] block mb-1">
+                      Nama Admin / Pengurus
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      placeholder="Contoh: Mas Budi (Admin Kopi)"
+                      value={sellerForm.nama}
+                      onChange={(e) =>
+                        setSellerForm({ ...sellerForm, nama: e.target.value })
+                      }
+                      className="w-full px-3.5 py-2.5 bg-[var(--earth-cream)] text-xs text-[var(--earth-umber)]"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-[10px] font-bold uppercase text-[var(--earth-khaki)] block mb-1">
+                      Nomor WhatsApp (Awali 628...)
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      placeholder="6281227009988"
+                      value={sellerForm.whatsapp}
+                      onChange={(e) =>
+                        setSellerForm({
+                          ...sellerForm,
+                          whatsapp: e.target.value,
+                        })
+                      }
+                      className="w-full px-3.5 py-2.5 bg-[var(--earth-cream)] text-xs text-[var(--earth-umber)]"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div>
+                    <label className="text-[10px] font-bold uppercase text-[var(--earth-khaki)] block mb-1">
+                      Jabatan / Peran
+                    </label>
+                    <input
+                      type="text"
+                      value={sellerForm.role}
+                      onChange={(e) =>
+                        setSellerForm({
+                          ...sellerForm,
+                          role: e.target.value,
+                        })
+                      }
+                      className="w-full px-3 py-2.5 bg-[var(--earth-cream)] text-xs text-[var(--earth-umber)]"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-[10px] font-bold uppercase text-[var(--earth-khaki)] block mb-1">
+                      Lokasi / Area
+                    </label>
+                    <input
+                      type="text"
+                      value={sellerForm.area}
+                      onChange={(e) =>
+                        setSellerForm({ ...sellerForm, area: e.target.value })
+                      }
+                      className="w-full px-3 py-2.5 bg-[var(--earth-cream)] text-xs text-[var(--earth-umber)]"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-[10px] font-bold uppercase text-[var(--earth-khaki)] block mb-1">
+                      Jam Operasional
+                    </label>
+                    <input
+                      type="text"
+                      value={sellerForm.jam_operasional}
+                      onChange={(e) =>
+                        setSellerForm({
+                          ...sellerForm,
+                          jam_operasional: e.target.value,
+                        })
+                      }
+                      className="w-full px-3 py-2.5 bg-[var(--earth-cream)] text-xs text-[var(--earth-umber)]"
+                    />
+                  </div>
+                </div>
+
+                {/* Upload Foto Profil Kontak WA */}
+                <div className="space-y-2">
+                  <label className="text-[10px] font-bold uppercase text-[var(--earth-khaki)] block">
+                    Foto Profil Admin WhatsApp
+                  </label>
+                  <div className="flex items-center gap-3">
+                    <img
+                      src={sellerForm.foto || "/logo-kbh.jpg"}
+                      alt="Foto Admin WA"
+                      className="w-12 h-12 rounded-full object-cover border border-[var(--earth-khaki)] shrink-0"
+                    />
+                    <input
+                      type="text"
+                      value={sellerForm.foto}
+                      onChange={(e) =>
+                        setSellerForm({ ...sellerForm, foto: e.target.value })
+                      }
+                      placeholder="URL Foto Admin WA"
+                      className="flex-1 px-3 py-2 bg-[var(--earth-cream)] text-xs text-[var(--earth-umber)]"
+                    />
+                    <label className="px-3 py-2 rounded-xl bg-[var(--earth-olive)] text-white text-[11px] font-extrabold uppercase tracking-wider flex items-center gap-1.5 cursor-pointer shrink-0">
+                      <Upload className="w-3.5 h-3.5" />
+                      {uploadingField === "seller-foto"
+                        ? "..."
+                        : "Upload Foto"}
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={(e) =>
+                          handleFileUpload(
+                            e.target.files?.[0],
+                            "sellers",
+                            "seller-foto",
+                            async (url) => {
+                              setSellerForm((prev) => ({
+                                ...prev,
+                                foto: url,
+                              }));
+                              if (editingSellerId) {
+                                await updateSeller(editingSellerId, {
+                                  foto: url,
+                                });
+                              }
+                            }
+                          )
+                        }
+                      />
+                    </label>
+                  </div>
+                </div>
+
+                <div className="flex gap-2">
+                  <button type="submit" className="btn-ssg flex-1">
+                    <Check className="w-4 h-4" />
+                    {editingSellerId
+                      ? "Simpan Kontak WA"
+                      : "Tambah Kontak WA"}
+                  </button>
+                  {editingSellerId && (
+                    <button
+                      type="button"
+                      onClick={() => setEditingSellerId(null)}
+                      className="px-4 py-2.5 rounded-xl border border-[var(--earth-khaki)] text-xs font-bold text-[var(--earth-cream)] cursor-pointer"
+                    >
+                      Batal
+                    </button>
+                  )}
+                </div>
+              </form>
+
+              {/* Daftar Kontak WA */}
+              <div className="space-y-3">
+                {sellers.map((s, idx) => (
+                  <div
+                    key={s.id}
+                    className={`coffee-panel p-4 flex items-center justify-between gap-4 border-2 ${
+                      editingSellerId === s.id
+                        ? "border-[var(--earth-olive)]"
+                        : "border-[var(--earth-khaki)]/50"
+                    }`}
+                  >
+                    <div className="flex items-center gap-3.5 min-w-0">
+                      <img
+                        src={s.foto || "/logo-kbh.jpg"}
+                        alt={s.nama}
+                        className="w-12 h-12 rounded-full object-cover border border-[var(--earth-khaki)] shrink-0"
+                      />
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <h3 className="font-heading font-extrabold text-sm text-[var(--earth-cream)] truncate">
+                            {s.nama}
+                          </h3>
+                          {idx === 0 && (
+                            <span className="px-2 py-0.5 rounded-full bg-[var(--earth-olive)] text-white text-[9px] font-extrabold uppercase">
+                              Kontak Utama
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-xs text-[var(--earth-khaki)] truncate">
+                          +{s.whatsapp} &bull; {s.role}
+                        </p>
+                        <p className="text-[10px] text-[var(--earth-cream)]/70 truncate">
+                          {s.area} &bull; {s.jam_operasional}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      {idx !== 0 && (
+                        <button
+                          onClick={() => setPrimarySeller(s.id)}
+                          className="px-2.5 py-2 rounded-xl bg-black/30 hover:bg-black/50 border border-[var(--earth-khaki)]/50 text-[10px] font-extrabold uppercase text-[var(--earth-khaki)] cursor-pointer flex items-center gap-1"
+                          title="Jadikan Kontak Utama"
+                        >
+                          <Star className="w-3 h-3" /> Utama
+                        </button>
+                      )}
+                      <button
+                        onClick={() => startEditSeller(s)}
+                        className="p-2.5 rounded-xl bg-[var(--earth-olive)] text-white cursor-pointer"
+                        title="Edit Kontak WA"
+                      >
+                        <Edit3 className="w-4 h-4" />
+                      </button>
+                      {sellers.length > 1 && (
+                        <button
+                          onClick={() => deleteSeller(s.id)}
+                          className="p-2.5 rounded-xl bg-[var(--earth-taupe)] text-white cursor-pointer"
+                          title="Hapus Kontak WA"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Kolom Kanan: Ubah Email & Kata Sandi Admin */}
+            <form
+              onSubmit={handleCredSubmit}
+              className="lg:col-span-5 coffee-panel p-6 space-y-4 border-2 border-[var(--earth-khaki)]"
+            >
+              <h2 className="font-heading font-extrabold text-base text-[var(--earth-cream)] uppercase tracking-wider flex items-center gap-2">
+                <Lock className="w-5 h-5 text-[var(--earth-olive)]" />
+                Keamanan Akun Admin
+              </h2>
+              <p className="text-xs text-[var(--earth-khaki)]">
+                Perbarui email dan kata sandi login pengurus agar akses panel
+                admin tetap aman.
+              </p>
+
+              <div>
+                <label className="text-[10px] font-bold uppercase text-[var(--earth-khaki)] block mb-1">
+                  Nama Pengurus
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={credForm.newNama}
+                  onChange={(e) =>
+                    setCredForm({ ...credForm, newNama: e.target.value })
+                  }
+                  className="w-full px-3.5 py-2.5 bg-[var(--earth-cream)] text-xs text-[var(--earth-umber)]"
+                />
+              </div>
+
+              <div>
+                <label className="text-[10px] font-bold uppercase text-[var(--earth-khaki)] block mb-1">
+                  Email Login Admin Baru
+                </label>
+                <input
+                  type="email"
+                  required
+                  value={credForm.newEmail}
+                  onChange={(e) =>
+                    setCredForm({ ...credForm, newEmail: e.target.value })
+                  }
+                  className="w-full px-3.5 py-2.5 bg-[var(--earth-cream)] text-xs text-[var(--earth-umber)]"
+                />
+              </div>
+
+              <div>
+                <label className="text-[10px] font-bold uppercase text-[var(--earth-khaki)] block mb-1">
+                  Kata Sandi Saat Ini (Wajib untuk Konfirmasi)
+                </label>
+                <input
+                  type="password"
+                  required
+                  value={credForm.currentPassword}
+                  onChange={(e) =>
+                    setCredForm({
+                      ...credForm,
+                      currentPassword: e.target.value,
+                    })
+                  }
+                  placeholder="Masukkan sandi saat ini"
+                  className="w-full px-3.5 py-2.5 bg-[var(--earth-cream)] text-xs text-[var(--earth-umber)]"
+                />
+              </div>
+
+              <div>
+                <label className="text-[10px] font-bold uppercase text-[var(--earth-khaki)] block mb-1">
+                  Kata Sandi Baru
+                </label>
+                <input
+                  type="password"
+                  required
+                  minLength={6}
+                  value={credForm.newPassword}
+                  onChange={(e) =>
+                    setCredForm({ ...credForm, newPassword: e.target.value })
+                  }
+                  placeholder="Minimal 6 karakter"
+                  className="w-full px-3.5 py-2.5 bg-[var(--earth-cream)] text-xs text-[var(--earth-umber)]"
+                />
+              </div>
+
+              <button type="submit" className="btn-ssg w-full py-3">
+                <Save className="w-4 h-4" />
+                Simpan Email &amp; Sandi Baru
+              </button>
+            </form>
           </div>
         )}
       </div>

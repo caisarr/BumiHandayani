@@ -1,10 +1,11 @@
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
-from typing import List, Optional
+from typing import List, Optional, Dict, Any
 from datetime import datetime
 import uuid
 import copy
+import json
 import logging
 from dotenv import load_dotenv
 
@@ -16,6 +17,7 @@ from seed_data import (
     INITIAL_STORIES,
     INITIAL_SELLERS,
     INITIAL_USERS,
+    INITIAL_SITE_SETTINGS,
 )
 
 load_dotenv()
@@ -24,8 +26,8 @@ logger = logging.getLogger(__name__)
 
 app = FastAPI(
     title="Kopi Bumi Handayani API",
-    description="Backend API untuk Company Profile, Katalog Produk, Peta Kebun, Cerita Kopi & Profil Petani Kopi Bumi Handayani",
-    version="1.0.0",
+    description="Backend API untuk Company Profile, Katalog Produk, Peta Kebun, Cerita Kopi & Layout CMS Kopi Bumi Handayani",
+    version="1.1.0",
 )
 
 app.add_middleware(
@@ -47,21 +49,22 @@ _store = {
     "sellers": copy.deepcopy(INITIAL_SELLERS),
     "users": copy.deepcopy(INITIAL_USERS),
     "favorites": [],
+    "site_settings": copy.deepcopy(INITIAL_SITE_SETTINGS),
 }
 
 
 # =========================================================================
-# PYDANTIC SCHEMAS (Sesuai Bagian 16 & 17 PRD)
+# PYDANTIC SCHEMAS
 # =========================================================================
 class ProductSchema(BaseModel):
     nama: str
     harga: float
-    kategori: str  # Arabika, Robusta, Liberika
+    kategori: str
     berat: int = 250
     stok: int = 25
     origin: str
-    roast_level: str  # Light, Medium, Dark
-    processing: str  # Natural, Full Washed, Honey, Wine Process
+    roast_level: str
+    processing: str
     deskripsi: str
     foto: List[str] = []
     rating: float = 4.8
@@ -78,7 +81,7 @@ class FarmerSchema(BaseModel):
     jenis_kopi: str
     biografi: str
     kontak: str
-    lokasi_kebun: Optional[str] = "Gunungkidul, Bumi Handayani"
+    lokasi_kebun: Optional[str] = "Balerante, Lereng Merapi"
 
 
 class LocationSchema(BaseModel):
@@ -98,7 +101,7 @@ class LocationSchema(BaseModel):
 
 class StorySchema(BaseModel):
     judul: str
-    kategori: str  # Kisah Kelompok, Asal Kopi, Proses Panen
+    kategori: str
     konten: str
     thumbnail: str
     ringkasan: Optional[str] = ""
@@ -108,9 +111,26 @@ class StorySchema(BaseModel):
     urutan: Optional[int] = 1
 
 
+class SellerSchema(BaseModel):
+    nama: str
+    role: str
+    whatsapp: str
+    area: Optional[str] = "Balerante & Yogyakarta"
+    jam_operasional: Optional[str] = "07.00 - 20.00 WIB"
+    foto: Optional[str] = "/logo-kbh.jpg"
+
+
 class UserLoginSchema(BaseModel):
     email: str
     password: str
+
+
+class AdminPasswordChangeSchema(BaseModel):
+    current_email: str
+    current_password: str
+    new_email: Optional[str] = None
+    new_password: str
+    new_nama: Optional[str] = None
 
 
 class UserRegisterSchema(BaseModel):
@@ -142,7 +162,7 @@ class FavoriteCreateSchema(BaseModel):
 def root():
     return {
         "name": "Kopi Bumi Handayani API",
-        "version": "1.0.0",
+        "version": "1.1.0",
         "status": "online",
         "database": "supabase" if supabase else "local_seed_store",
     }
@@ -159,7 +179,7 @@ def get_products(
     max_price: Optional[float] = Query(None),
     min_rating: Optional[float] = Query(None),
     search: Optional[str] = Query(None),
-    sort: Optional[str] = Query(None),  # terbaru, terlaris, harga_rendah, harga_tinggi
+    sort: Optional[str] = Query(None),
     featured: Optional[bool] = Query(None),
 ):
     items = _store["products"]
@@ -210,7 +230,7 @@ def get_products(
         filtered.sort(key=lambda x: float(x.get("harga", 0)), reverse=True)
     elif sort == "terlaris":
         filtered.sort(key=lambda x: int(x.get("terjual", 0)), reverse=True)
-    else:  # terbaru
+    else:
         filtered.sort(key=lambda x: x.get("created_at", ""), reverse=True)
 
     return filtered
@@ -242,9 +262,6 @@ def create_product(payload: ProductSchema):
     if not new_item["foto"]:
         new_item["foto"] = [
             "https://images.unsplash.com/photo-1559056199-641a0ac8b55e?auto=format&fit=crop&w=900&q=80",
-            "https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?auto=format&fit=crop&w=900&q=80",
-            "https://images.unsplash.com/photo-1497935586351-b67a49e012bf?auto=format&fit=crop&w=900&q=80",
-            "https://images.unsplash.com/photo-1447933601403-0c6688de566e?auto=format&fit=crop&w=900&q=80",
         ]
 
     if supabase:
@@ -291,15 +308,12 @@ def delete_product(product_id: str):
         except Exception:
             pass
 
-    before_len = len(_store["products"])
     _store["products"] = [p for p in _store["products"] if p["id"] != product_id]
-    if len(_store["products"]) == before_len:
-        raise HTTPException(status_code=404, detail="Produk tidak ditemukan")
     return {"message": "Produk berhasil dihapus", "id": product_id}
 
 
 # =========================================================================
-# 2. FARMER API (GET /farmers, GET /farmers/{id}, POST, PUT, DELETE)
+# 2. FARMER API
 # =========================================================================
 @app.get("/farmers")
 def get_farmers():
@@ -311,33 +325,6 @@ def get_farmers():
         except Exception:
             pass
     return _store["farmers"]
-
-
-@app.get("/farmers/{farmer_id}")
-def get_farmer_detail(farmer_id: str):
-    farmer = None
-    if supabase:
-        try:
-            res = supabase.table("farmers").select("*").eq("id", farmer_id).execute()
-            if res.data:
-                farmer = res.data[0]
-        except Exception:
-            pass
-
-    if not farmer:
-        for f in _store["farmers"]:
-            if f["id"] == farmer_id:
-                farmer = f
-                break
-
-    if not farmer:
-        raise HTTPException(status_code=404, detail="Profil petani tidak ditemukan")
-
-    # Sertakan produk dari petani ini
-    farmer_products = [
-        p for p in _store["products"] if p.get("farmer_id") == farmer_id
-    ]
-    return {**farmer, "products": farmer_products}
 
 
 @app.post("/farmers")
@@ -361,21 +348,38 @@ def create_farmer(payload: FarmerSchema):
 @app.put("/farmers/{farmer_id}")
 def update_farmer(farmer_id: str, payload: FarmerSchema):
     data = payload.model_dump()
+    if supabase:
+        try:
+            res = (
+                supabase.table("farmers")
+                .update(data)
+                .eq("id", farmer_id)
+                .execute()
+            )
+            if res.data:
+                return res.data[0]
+        except Exception:
+            pass
     for idx, f in enumerate(_store["farmers"]):
         if f["id"] == farmer_id:
             _store["farmers"][idx] = {**f, **data}
             return _store["farmers"][idx]
-    raise HTTPException(status_code=404, detail="Petani tidak ditemukan")
+    raise HTTPException(status_code=404, detail="Data petani tidak ditemukan")
 
 
 @app.delete("/farmers/{farmer_id}")
 def delete_farmer(farmer_id: str):
+    if supabase:
+        try:
+            supabase.table("farmers").delete().eq("id", farmer_id).execute()
+        except Exception:
+            pass
     _store["farmers"] = [f for f in _store["farmers"] if f["id"] != farmer_id]
     return {"message": "Data petani berhasil dihapus", "id": farmer_id}
 
 
 # =========================================================================
-# 3. LOCATION API (GET /locations, GET /locations/{id}, POST, PUT, DELETE)
+# 3. LOCATION API (GET, POST, PUT, DELETE)
 # =========================================================================
 @app.get("/locations")
 def get_locations(
@@ -413,20 +417,19 @@ def get_locations(
     return filtered
 
 
-@app.get("/locations/{location_id}")
-def get_location_detail(location_id: str):
-    for loc in _store["locations"]:
-        if loc["id"] == location_id:
-            return loc
-    raise HTTPException(status_code=404, detail="Lokasi kebun tidak ditemukan")
-
-
 @app.post("/locations")
 def create_location(payload: LocationSchema):
     new_loc = {
         "id": str(uuid.uuid4()),
         **payload.model_dump(),
     }
+    if supabase:
+        try:
+            res = supabase.table("locations").insert(new_loc).execute()
+            if res.data:
+                return res.data[0]
+        except Exception:
+            pass
     _store["locations"].append(new_loc)
     return new_loc
 
@@ -434,6 +437,18 @@ def create_location(payload: LocationSchema):
 @app.put("/locations/{location_id}")
 def update_location(location_id: str, payload: LocationSchema):
     data = payload.model_dump()
+    if supabase:
+        try:
+            res = (
+                supabase.table("locations")
+                .update(data)
+                .eq("id", location_id)
+                .execute()
+            )
+            if res.data:
+                return res.data[0]
+        except Exception:
+            pass
     for idx, loc in enumerate(_store["locations"]):
         if loc["id"] == location_id:
             _store["locations"][idx] = {**loc, **data}
@@ -443,6 +458,11 @@ def update_location(location_id: str, payload: LocationSchema):
 
 @app.delete("/locations/{location_id}")
 def delete_location(location_id: str):
+    if supabase:
+        try:
+            supabase.table("locations").delete().eq("id", location_id).execute()
+        except Exception:
+            pass
     _store["locations"] = [
         loc for loc in _store["locations"] if loc["id"] != location_id
     ]
@@ -450,14 +470,14 @@ def delete_location(location_id: str):
 
 
 # =========================================================================
-# 4. STORY API (GET /stories, GET /stories/{id}, POST, PUT, DELETE)
+# 4. STORY API (GET, POST, PUT, DELETE)
 # =========================================================================
 @app.get("/stories")
 def get_stories(kategori: Optional[str] = Query(None)):
     items = _store["stories"]
     if supabase:
         try:
-            res = supabase.table("stories").select("*").execute()
+            res = supabase.table("stories").select("*").order("urutan").execute()
             if res.data:
                 items = res.data
         except Exception:
@@ -470,20 +490,19 @@ def get_stories(kategori: Optional[str] = Query(None)):
     return items
 
 
-@app.get("/stories/{story_id}")
-def get_story_detail(story_id: str):
-    for s in _store["stories"]:
-        if s["id"] == story_id:
-            return s
-    raise HTTPException(status_code=404, detail="Cerita kopi tidak ditemukan")
-
-
 @app.post("/stories")
 def create_story(payload: StorySchema):
     new_story = {
         "id": str(uuid.uuid4()),
         **payload.model_dump(),
     }
+    if supabase:
+        try:
+            res = supabase.table("stories").insert(new_story).execute()
+            if res.data:
+                return res.data[0]
+        except Exception:
+            pass
     _store["stories"].append(new_story)
     return new_story
 
@@ -491,6 +510,18 @@ def create_story(payload: StorySchema):
 @app.put("/stories/{story_id}")
 def update_story(story_id: str, payload: StorySchema):
     data = payload.model_dump()
+    if supabase:
+        try:
+            res = (
+                supabase.table("stories")
+                .update(data)
+                .eq("id", story_id)
+                .execute()
+            )
+            if res.data:
+                return res.data[0]
+        except Exception:
+            pass
     for idx, s in enumerate(_store["stories"]):
         if s["id"] == story_id:
             _store["stories"][idx] = {**s, **data}
@@ -500,126 +531,207 @@ def update_story(story_id: str, payload: StorySchema):
 
 @app.delete("/stories/{story_id}")
 def delete_story(story_id: str):
+    if supabase:
+        try:
+            supabase.table("stories").delete().eq("id", story_id).execute()
+        except Exception:
+            pass
     _store["stories"] = [s for s in _store["stories"] if s["id"] != story_id]
     return {"message": "Cerita berhasil dihapus", "id": story_id}
 
 
 # =========================================================================
-# 5. USER, AUTH & FAVORITE API
+# 5. SELLERS / WHATSAPP API (GET, POST, PUT, DELETE)
+# =========================================================================
+@app.get("/sellers")
+def get_sellers():
+    if supabase:
+        try:
+            res = supabase.table("sellers").select("*").execute()
+            if res.data:
+                return res.data
+        except Exception:
+            pass
+    return _store["sellers"]
+
+
+@app.post("/sellers")
+def create_seller(payload: SellerSchema):
+    new_seller = {
+        "id": f"seller-{uuid.uuid4().hex[:8]}",
+        **payload.model_dump(),
+    }
+    if supabase:
+        try:
+            res = supabase.table("sellers").insert(new_seller).execute()
+            if res.data:
+                return res.data[0]
+        except Exception:
+            pass
+    _store["sellers"].append(new_seller)
+    return new_seller
+
+
+@app.put("/sellers/{seller_id}")
+def update_seller(seller_id: str, payload: SellerSchema):
+    data = payload.model_dump()
+    if supabase:
+        try:
+            res = (
+                supabase.table("sellers")
+                .update(data)
+                .eq("id", seller_id)
+                .execute()
+            )
+            if res.data:
+                return res.data[0]
+        except Exception:
+            pass
+    for idx, s in enumerate(_store["sellers"]):
+        if s["id"] == seller_id:
+            _store["sellers"][idx] = {**s, **data}
+            return _store["sellers"][idx]
+    raise HTTPException(status_code=404, detail="Kontak penjual tidak ditemukan")
+
+
+@app.delete("/sellers/{seller_id}")
+def delete_seller(seller_id: str):
+    if supabase:
+        try:
+            supabase.table("sellers").delete().eq("id", seller_id).execute()
+        except Exception:
+            pass
+    _store["sellers"] = [s for s in _store["sellers"] if s["id"] != seller_id]
+    return {"message": "Kontak penjual berhasil dihapus", "id": seller_id}
+
+
+# =========================================================================
+# 6. SITE SETTINGS & LAYOUT CMS API (GET & PUT /site-settings)
+# =========================================================================
+@app.get("/site-settings")
+def get_site_settings():
+    if supabase:
+        # 1. Try reading from site_settings table if it exists
+        try:
+            res = supabase.table("site_settings").select("*").eq("id", "main").execute()
+            if res.data and res.data[0].get("config"):
+                _store["site_settings"] = res.data[0]["config"]
+                return _store["site_settings"]
+        except Exception:
+            pass
+
+        # 2. Try reading from Supabase Storage 'images/site_layout_config.json'
+        try:
+            raw_bytes = supabase.storage.from_("images").download("site_layout_config.json")
+            if raw_bytes:
+                parsed = json.loads(raw_bytes.decode("utf-8"))
+                _store["site_settings"] = parsed
+                return _store["site_settings"]
+        except Exception:
+            pass
+
+    return _store["site_settings"]
+
+
+@app.put("/site-settings")
+def update_site_settings(payload: Dict[str, Any]):
+    _store["site_settings"] = payload
+    if supabase:
+        # 1. Try upserting into site_settings table
+        try:
+            supabase.table("site_settings").upsert({
+                "id": "main",
+                "config": payload,
+                "updated_at": datetime.utcnow().isoformat() + "Z",
+            }).execute()
+        except Exception:
+            pass
+
+        # 2. Also persist into Supabase Storage 'images/site_layout_config.json'
+        try:
+            json_bytes = json.dumps(payload, ensure_ascii=False, indent=2).encode("utf-8")
+            supabase.storage.from_("images").upload(
+                "site_layout_config.json",
+                json_bytes,
+                file_options={"content-type": "application/json", "upsert": "true"},
+            )
+        except Exception as e:
+            logger.warning(f"Storage config save fallback: {e}")
+
+    return _store["site_settings"]
+
+
+# =========================================================================
+# 7. AUTHENTICATION & ADMIN ACCOUNT API
 # =========================================================================
 @app.post("/auth/login")
 def login_user(payload: UserLoginSchema):
-    for u in _store["users"]:
+    email_clean = payload.email.strip().lower()
+    users_list = _store["users"]
+
+    if supabase:
+        try:
+            res = supabase.table("users").select("*").execute()
+            if res.data:
+                users_list = res.data
+        except Exception:
+            pass
+
+    for u in users_list:
         if (
-            u["email"].lower() == payload.email.lower()
-            and u["password"] == payload.password
+            u.get("email", "").lower() == email_clean
+            and u.get("password") == payload.password
         ):
             user_safe = {k: v for k, v in u.items() if k != "password"}
             return {
                 "token": f"kbh-token-{u['id']}",
                 "user": user_safe,
             }
-    raise HTTPException(status_code=401, detail="Email atau password salah")
+
+    raise HTTPException(status_code=401, detail="Email atau kata sandi salah")
 
 
-@app.post("/auth/register")
-def register_user(payload: UserRegisterSchema):
-    for u in _store["users"]:
-        if u["email"].lower() == payload.email.lower():
-            raise HTTPException(status_code=400, detail="Email sudah terdaftar")
+@app.put("/auth/change-password")
+def change_admin_password(payload: AdminPasswordChangeSchema):
+    email_clean = payload.current_email.strip().lower()
+    users_list = _store["users"]
 
-    new_user = {
-        "id": str(uuid.uuid4()),
-        "nama": payload.nama,
-        "email": payload.email,
-        "password": payload.password,
-        "foto": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=400&q=80",
-        "no_hp": payload.no_hp or "",
-        "alamat": payload.alamat or "",
-        "role": "customer",
-    }
-    _store["users"].append(new_user)
-    user_safe = {k: v for k, v in new_user.items() if k != "password"}
-    return {
-        "token": f"kbh-token-{new_user['id']}",
-        "user": user_safe,
-    }
+    if supabase:
+        try:
+            res = supabase.table("users").select("*").execute()
+            if res.data:
+                users_list = res.data
+        except Exception:
+            pass
 
+    target_user = None
+    for u in users_list:
+        if (
+            u.get("email", "").lower() == email_clean
+            and u.get("password") == payload.current_password
+        ):
+            target_user = u
+            break
 
-@app.get("/users")
-def get_users():
-    return [{k: v for k, v in u.items() if k != "password"} for u in _store["users"]]
+    if not target_user:
+        raise HTTPException(status_code=401, detail="Kata sandi saat ini tidak sesuai")
 
+    updates: Dict[str, Any] = {"password": payload.new_password}
+    if payload.new_email:
+        updates["email"] = payload.new_email.strip().lower()
+    if payload.new_nama:
+        updates["nama"] = payload.new_nama.strip()
 
-@app.put("/users/{user_id}")
-def update_user_profile(user_id: str, payload: UserUpdateSchema):
+    if supabase:
+        try:
+            supabase.table("users").update(updates).eq("id", target_user["id"]).execute()
+        except Exception as e:
+            logger.warning(f"Failed to update password in supabase: {e}")
+
     for idx, u in enumerate(_store["users"]):
-        if u["id"] == user_id:
-            updates = {
-                k: v for k, v in payload.model_dump().items() if v is not None and v != ""
-            }
+        if u["id"] == target_user["id"]:
             _store["users"][idx] = {**u, **updates}
-            return {
-                k: v for k, v in _store["users"][idx].items() if k != "password"
-            }
-    raise HTTPException(status_code=404, detail="Pengguna tidak ditemukan")
 
-
-@app.delete("/users/{user_id}")
-def delete_user(user_id: str):
-    _store["users"] = [u for u in _store["users"] if u["id"] != user_id]
-    return {"message": "User berhasil dihapus", "id": user_id}
-
-
-@app.get("/favorites/{user_id}")
-def get_user_favorites(user_id: str):
-    favs = [f for f in _store["favorites"] if f["user_id"] == user_id]
-    enriched = []
-    for f in favs:
-        prod = next(
-            (p for p in _store["products"] if p["id"] == f["product_id"]), None
-        )
-        if prod:
-            enriched.append({**f, "product": prod})
-    return enriched
-
-
-@app.post("/favorites")
-def add_favorite(payload: FavoriteCreateSchema):
-    existing = next(
-        (
-            f
-            for f in _store["favorites"]
-            if f["user_id"] == payload.user_id
-            and f["product_id"] == payload.product_id
-        ),
-        None,
-    )
-    if existing:
-        return existing
-
-    new_fav = {
-        "id": str(uuid.uuid4()),
-        "user_id": payload.user_id,
-        "product_id": payload.product_id,
-    }
-    _store["favorites"].append(new_fav)
-    return new_fav
-
-
-@app.delete("/favorites/{favorite_id}")
-def remove_favorite(favorite_id: str):
-    _store["favorites"] = [
-        f
-        for f in _store["favorites"]
-        if f["id"] != favorite_id and f["product_id"] != favorite_id
-    ]
-    return {"message": "Dihapus dari favorit", "id": favorite_id}
-
-
-# =========================================================================
-# 6. SELLERS / WHATSAPP API
-# =========================================================================
-@app.get("/sellers")
-def get_sellers():
-    return _store["sellers"]
+    updated_user = {**target_user, **updates}
+    user_safe = {k: v for k, v in updated_user.items() if k != "password"}
+    return {"message": "Kredensial admin berhasil diperbarui", "user": user_safe}

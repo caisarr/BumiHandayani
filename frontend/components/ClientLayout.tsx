@@ -12,7 +12,7 @@ export default function ClientLayout({ children }: { children: ReactNode }) {
   const pathname = usePathname();
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F6F4EC] text-[#564C3E] selection:bg-[#8E9C57] selection:text-white">
+    <div className="min-h-screen flex flex-col bg-[var(--earth-cream)] text-[var(--earth-umber)] selection:bg-[var(--earth-olive)] selection:text-white">
       <Toaster position="top-center" />
       <Navbar />
 

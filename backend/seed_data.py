@@ -6,49 +6,49 @@ Digunakan sebagai data awal dan fallback apabila Supabase belum dikonfigurasi.
 INITIAL_FARMERS = [
     {
         "id": "f1000000-0000-0000-0000-000000000001",
-        "nama": "Pak Suryo Handoko",
+        "nama": "Pak Suwandi",
         "foto": "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=800&q=80",
         "umur": 52,
-        "luas_lahan": 3.5,
-        "jenis_kopi": "Arabika & Robusta",
-        "lokasi_kebun": "Lereng Purba Nglanggeran, Patuk, Gunungkidul",
-        "biografi": "Pak Suryo telah membudidayakan kopi di kawasan perbukitan Gunung Api Purba Nglanggeran selama lebih dari 25 tahun. Beliau adalah pelopor pertanian kopi organik berbasis konservasi tanah kapur dan agroforestri di Bumi Handayani. Melalui tangan dinginnya, biji kopi petik merah diproses secara teliti menghasilkan cita rasa coklat karamel dan rempah khas pegunungan selatan.",
+        "luas_lahan": 1.2,
+        "jenis_kopi": "Arabika Merapi",
+        "lokasi_kebun": "Blok P1 Desa Balerante, Kemalang, Klaten (1.071 mdpl)",
+        "biografi": "Pak Suwandi adalah koordinator lapangan Kelompok Tani Kopi Merapi Bumi Handayani di Desa Balerante, Kemalang, Klaten. Selama lebih dari 20 tahun beliau merawat pohon kopi Arabika di tanah vulkanik Mollic Andosols lereng Gunung Merapi dengan sistem agroforestri ramah lingkungan dan standar petik ceri merah 100%.",
         "kontak": "6281234567801",
         "created_at": "2026-01-10T08:00:00Z"
     },
     {
         "id": "f1000000-0000-0000-0000-000000000002",
-        "nama": "Ibu Siti Rahayu",
-        "foto": "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=800&q=80",
-        "umur": 45,
-        "luas_lahan": 2.2,
-        "jenis_kopi": "Arabika",
-        "lokasi_kebun": "Bukit Bintang Hargodumilah, Patuk, Gunungkidul",
-        "biografi": "Ibu Siti memimpin kelompok wanita tani (KWT) Sari Kopi Handayani yang berfokus pada sortasi manual biji kopi kualitas specialty dan proses pasca-panen Honey Process. Ketelitian beliau memastikan tingkat cacat biji (defect) kurang dari 2% sehingga kopi hasil olahannya selalu mendapat skor cupping di atas 84.",
+        "nama": "Pak Pairan",
+        "foto": "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=800&q=80",
+        "umur": 49,
+        "luas_lahan": 1.4,
+        "jenis_kopi": "Arabika & Robusta",
+        "lokasi_kebun": "Blok P2 Desa Balerante, Kemalang, Klaten (1.059 mdpl)",
+        "biografi": "Pak Pairan memimpin proses sortasi rambang air dan pengolahan pasca-panen Full Washed serta Honey Process di rumah jemur kolektif Desa Balerante. Ketelitian beliau menjaga kadar air green bean tetap stabil di angka 11–12% dengan tingkat cacat biji kurang dari 2%.",
         "kontak": "6281234567802",
         "created_at": "2026-01-15T08:00:00Z"
     },
     {
         "id": "f1000000-0000-0000-0000-000000000003",
-        "nama": "Pak Bambang Wijaya",
-        "foto": "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=800&q=80",
-        "umur": 58,
-        "luas_lahan": 4.0,
-        "jenis_kopi": "Robusta",
-        "lokasi_kebun": "Lembah Karst Ponjong, Ponjong, Gunungkidul",
-        "biografi": "Dikenal sebagai maestro Robusta Fine di kawasan karst Ponjong, Pak Bambang mengembangkan metode fermentasi terukur pada biji Robusta petik merah. Hasilnya adalah kopi Robusta dengan body tebal, crema melimpah, namun tetap lembut di lambung dengan aroma kacang panggang dan gula aren.",
+        "nama": "Pak Triyono",
+        "foto": "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?auto=format&fit=crop&w=800&q=80",
+        "umur": 55,
+        "luas_lahan": 1.6,
+        "jenis_kopi": "Arabika Merapi",
+        "lokasi_kebun": "Blok P3 Desa Balerante, Kemalang, Klaten (1.165 mdpl)",
+        "biografi": "Mengelola salah satu blok kebun tertinggi di lereng selatan-tenggara Gunung Merapi (1.165 mdpl), Pak Triyono membudidayakan varietas Arabika Lini S-795 dan Kartika di bawah naungan pohon sengon dan dadap yang menghasilkan biji kopi padat dengan karakter floral dan manis gula aren.",
         "kontak": "6281234567803",
         "created_at": "2026-01-20T08:00:00Z"
     },
     {
         "id": "f1000000-0000-0000-0000-000000000004",
-        "nama": "Mas Bagus Prasetyo",
+        "nama": "Pak Wardoyo",
         "foto": "https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?auto=format&fit=crop&w=800&q=80",
-        "umur": 33,
-        "luas_lahan": 2.8,
-        "jenis_kopi": "Liberika",
-        "lokasi_kebun": "Dataran Tinggi Gedangsari, Gedangsari, Gunungkidul",
-        "biografi": "Petani milenial lulusan pertanian yang kembali ke desa untuk melestarikan varietas langka Kopi Liberika Nangka di perbukitan utara Gunungkidul. Mas Bagus menggabungkan teknik fermentasi anaerobik modern dengan kearifan lokal untuk menonjolkan aroma nangka tropis yang eksotis.",
+        "umur": 44,
+        "luas_lahan": 1.8,
+        "jenis_kopi": "Arabika & Liberika",
+        "lokasi_kebun": "Blok P4 Desa Balerante, Kemalang, Klaten (1.164 mdpl)",
+        "biografi": "Penggerak konservasi teras bangku penahan erosi di lereng atas Desa Balerante sekaligus perawat kebun kopi Arabika dan Liberika Nangka. Beliau aktif mendampingi petani muda dalam menerapkan fermentasi terukur dan pemupukan kompos organik.",
         "kontak": "6281234567804",
         "created_at": "2026-02-01T08:00:00Z"
     }
@@ -57,265 +57,215 @@ INITIAL_FARMERS = [
 INITIAL_PRODUCTS = [
     {
         "id": "b1000000-0000-0000-0000-000000000001",
-        "nama": "Arabika Nglanggeran Gold Reserve",
-        "harga": 95000,
-        "kategori": "Arabika",
-        "berat": 250,
-        "stok": 45,
-        "origin": "Nglanggeran, Patuk, Gunungkidul",
-        "roast_level": "Medium",
-        "processing": "Full Washed",
-        "deskripsi": "Arabika pilihan dari lereng Gunung Api Purba Nglanggeran yang ditanam pada ketinggian 850-1.050 mdpl. Dipetik merah 100% dan diolah dengan metode Full Washed menggunakan mata air pegunungan alami. Menghadirkan keasaman buah sitrus yang segar, dipadukan manisnya gula merah dan aftertaste coklat hitam yang bersih.",
-        "foto": [
-            "https://images.unsplash.com/photo-1559056199-641a0ac8b55e?auto=format&fit=crop&w=900&q=80",
-            "https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?auto=format&fit=crop&w=900&q=80",
-            "https://images.unsplash.com/photo-1497935586351-b67a49e012bf?auto=format&fit=crop&w=900&q=80",
-            "https://images.unsplash.com/photo-1447933601403-0c6688de566e?auto=format&fit=crop&w=900&q=80"
-        ],
-        "rating": 4.9,
-        "terjual": 312,
-        "featured": True,
-        "farmer_id": "f1000000-0000-0000-0000-000000000001",
-        "created_at": "2026-02-15T10:00:00Z"
-    },
-    {
-        "id": "b1000000-0000-0000-0000-000000000002",
-        "nama": "Robusta Karst Handayani Fine",
-        "harga": 68000,
-        "kategori": "Robusta",
-        "berat": 250,
-        "stok": 80,
-        "origin": "Ponjong, Gunungkidul",
-        "roast_level": "Medium",
-        "processing": "Natural",
-        "deskripsi": "Biji kopi Fine Robusta yang tumbuh di tanah mineral karst Gunungkidul. Dikeringkan secara alami di atas para-para (raised bed) selama 21 hari untuk menghasilkan karakter rasa bold, body penuh, aroma dark chocolate, roasted hazelnut, serta manis karamel yang panjang.",
-        "foto": [
-            "https://images.unsplash.com/photo-1587734195503-904fca47e0e9?auto=format&fit=crop&w=900&q=80",
-            "https://images.unsplash.com/photo-1559056199-641a0ac8b55e?auto=format&fit=crop&w=900&q=80",
-            "https://images.unsplash.com/photo-1511920170033-f8396924c348?auto=format&fit=crop&w=900&q=80",
-            "https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=900&q=80"
-        ],
-        "rating": 4.8,
-        "terjual": 420,
-        "featured": True,
-        "farmer_id": "f1000000-0000-0000-0000-000000000003",
-        "created_at": "2026-02-18T10:00:00Z"
-    },
-    {
-        "id": "b1000000-0000-0000-0000-000000000003",
-        "nama": "Liberika Nangka Gedangsari Exotic",
-        "harga": 110000,
-        "kategori": "Liberika",
-        "berat": 250,
-        "stok": 28,
-        "origin": "Gedangsari, Gunungkidul",
-        "roast_level": "Light",
-        "processing": "Honey",
-        "deskripsi": "Varian kopi langka Liberika dengan karakter aroma buah nangka matang (jackfruit) yang memikat sejak seduhan pertama. Diproses menggunakan metode Yellow Honey oleh petani muda Gedangsari, memberikan sensasi rasa manis tropis, rempah cengkeh halus, dan keasaman rendah.",
-        "foto": [
-            "https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?auto=format&fit=crop&w=900&q=80",
-            "https://images.unsplash.com/photo-1447933601403-0c6688de566e?auto=format&fit=crop&w=900&q=80",
-            "https://images.unsplash.com/photo-1559056199-641a0ac8b55e?auto=format&fit=crop&w=900&q=80",
-            "https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=900&q=80"
-        ],
-        "rating": 4.9,
-        "terjual": 195,
-        "featured": True,
-        "farmer_id": "f1000000-0000-0000-0000-000000000004",
-        "created_at": "2026-02-20T10:00:00Z"
-    },
-    {
-        "id": "b1000000-0000-0000-0000-000000000004",
-        "nama": "Arabika Hargodumilah Sweet Honey",
-        "harga": 98000,
-        "kategori": "Arabika",
-        "berat": 250,
-        "stok": 36,
-        "origin": "Hargodumilah, Patuk, Gunungkidul",
-        "roast_level": "Light",
-        "processing": "Honey",
-        "deskripsi": "Hasil olahan Kelompok Wanita Tani (KWT) Sari Kopi Handayani dengan metode Red Honey. Lapisan mucilage buah kopi dipertahankan saat penjemuran sehingga menghasilkan rasa manis madu hutan, floral melati, dan tekstur yang sangat silky.",
-        "foto": [
-            "https://images.unsplash.com/photo-1497935586351-b67a49e012bf?auto=format&fit=crop&w=900&q=80",
-            "https://images.unsplash.com/photo-1559056199-641a0ac8b55e?auto=format&fit=crop&w=900&q=80",
-            "https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?auto=format&fit=crop&w=900&q=80",
-            "https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=900&q=80"
-        ],
-        "rating": 4.8,
-        "terjual": 254,
-        "featured": True,
-        "farmer_id": "f1000000-0000-0000-0000-000000000002",
-        "created_at": "2026-02-22T10:00:00Z"
-    },
-    {
-        "id": "b1000000-0000-0000-0000-000000000005",
-        "nama": "Robusta Gunung Gambar Dark Roast",
-        "harga": 62000,
-        "kategori": "Robusta",
-        "berat": 250,
-        "stok": 64,
-        "origin": "Ngawen, Gunungkidul",
-        "roast_level": "Dark",
-        "processing": "Full Washed",
-        "deskripsi": "Robusta dari kawasan hutan bersejarah Gunung Gambar Ngawen yang disangrai pada level Dark Roast presisi. Sangat cocok untuk pecinta Kopi Tubruk tradisional maupun bahan dasar Es Kopi Susu Gula Aren dengan tendangan kafein yang mantap.",
-        "foto": [
-            "https://images.unsplash.com/photo-1447933601403-0c6688de566e?auto=format&fit=crop&w=900&q=80",
-            "https://images.unsplash.com/photo-1587734195503-904fca47e0e9?auto=format&fit=crop&w=900&q=80",
-            "https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=900&q=80",
-            "https://images.unsplash.com/photo-1559056199-641a0ac8b55e?auto=format&fit=crop&w=900&q=80"
-        ],
-        "rating": 4.7,
-        "terjual": 380,
-        "featured": True,
-        "farmer_id": "f1000000-0000-0000-0000-000000000003",
-        "created_at": "2026-02-25T10:00:00Z"
-    },
-    {
-        "id": "b1000000-0000-0000-0000-000000000006",
-        "nama": "House Blend Bumi Handayani Signature",
+        "nama": "Kopi Arabika Merapi Balerante — Roast Bean",
         "harga": 85000,
-        "kategori": "Arabika",
+        "kategori": "Roast Bean",
         "berat": 250,
-        "stok": 50,
-        "origin": "Patuk & Ponjong, Gunungkidul",
+        "stok": 120,
+        "origin": "Desa Balerante, Kemalang, Klaten (1.000–1.200 mdpl)",
         "roast_level": "Medium",
-        "processing": "Natural & Washed",
-        "deskripsi": "Perpaduan harmonis 70% Arabika Nglanggeran dan 30% Fine Robusta Ponjong. Dirancang khusus untuk mesin Espresso maupun Moka Pot, menghasilkan crema tebal keemasan dengan aroma butterscotch, milk chocolate, dan kacang almond.",
+        "processing": "Full Washed",
+        "deskripsi": "Biji kopi sangrai (roast bean) dan bubuk segar hasil petik merah 100% petani lereng vulkanik Gunung Merapi, Desa Balerante, Klaten. Memiliki aroma floral semerbak, acidity segar seimbang, sentuhan manis karamel dan gula aren alami dengan clean aftertaste yang lembut.",
         "foto": [
-            "https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=900&q=80",
             "https://images.unsplash.com/photo-1559056199-641a0ac8b55e?auto=format&fit=crop&w=900&q=80",
             "https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?auto=format&fit=crop&w=900&q=80",
-            "https://images.unsplash.com/photo-1447933601403-0c6688de566e?auto=format&fit=crop&w=900&q=80"
+            "/hero.jpg"
         ],
         "rating": 4.9,
-        "terjual": 510,
+        "terjual": 380,
         "featured": True,
         "farmer_id": "f1000000-0000-0000-0000-000000000001",
         "created_at": "2026-03-01T10:00:00Z"
     },
     {
-        "id": "b1000000-0000-0000-0000-000000000007",
-        "nama": "Liberika Playen Wine Fermented",
+        "id": "b1000000-0000-0000-0000-000000000002",
+        "nama": "Kopi Arabika Merapi Balerante — Green Bean",
         "harga": 125000,
-        "kategori": "Liberika",
-        "berat": 200,
-        "stok": 18,
-        "origin": "Playen, Gunungkidul",
-        "roast_level": "Medium",
-        "processing": "Wine Process",
-        "deskripsi": "Liberika edisi terbatas yang difermentasi secara anaerob selama 14 hari di dalam tangki kedap udara sebelum dijemur perlahan. Menghasilkan aroma red berry, nangka matang, dan dark cocoa yang kompleks.",
+        "kategori": "Green Bean",
+        "berat": 1000,
+        "stok": 500,
+        "origin": "Desa Balerante, Kemalang, Klaten (1.000–1.200 mdpl)",
+        "roast_level": "Mentah",
+        "processing": "Full Washed / Dry Hull",
+        "deskripsi": "Beras kopi mentah (green bean) kualitas Grade 1 hasil panen petik merah serentak petani lereng Merapi Desa Balerante. Biji tersortir rapi bebas cacat primer, kadar air stabil 11–12%, ideal untuk roastery artisan, kedai kopi, dan home roaster yang mendambakan karakter autentik vulkanik Merapi.",
         "foto": [
-            "https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=900&q=80",
-            "https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?auto=format&fit=crop&w=900&q=80",
-            "https://images.unsplash.com/photo-1559056199-641a0ac8b55e?auto=format&fit=crop&w=900&q=80",
-            "https://images.unsplash.com/photo-1497935586351-b67a49e012bf?auto=format&fit=crop&w=900&q=80"
-        ],
-        "rating": 4.7,
-        "terjual": 140,
-        "featured": False,
-        "farmer_id": "f1000000-0000-0000-0000-000000000004",
-        "created_at": "2026-03-05T10:00:00Z"
-    },
-    {
-        "id": "b1000000-0000-0000-0000-000000000008",
-        "nama": "Robusta Semin Klasik Petik Merah",
-        "harga": 58000,
-        "kategori": "Robusta",
-        "berat": 250,
-        "stok": 95,
-        "origin": "Semin, Gunungkidul",
-        "roast_level": "Dark",
-        "processing": "Natural",
-        "deskripsi": "Kopi Robusta harian dari perbukitan Semin yang berbatasan dengan Wonogiri. Memiliki karakter rasa rempah kayu manis, coklat pekat, dan tingkat keasaman sangat rendah sehingga aman diseduh kapan saja.",
-        "foto": [
-            "https://images.unsplash.com/photo-1511920170033-f8396924c348?auto=format&fit=crop&w=900&q=80",
-            "https://images.unsplash.com/photo-1587734195503-904fca47e0e9?auto=format&fit=crop&w=900&q=80",
             "https://images.unsplash.com/photo-1447933601403-0c6688de566e?auto=format&fit=crop&w=900&q=80",
-            "https://images.unsplash.com/photo-1559056199-641a0ac8b55e?auto=format&fit=crop&w=900&q=80"
+            "https://images.unsplash.com/photo-1501339847302-ac426a4a7cbb?auto=format&fit=crop&w=900&q=80",
+            "/intro.jpg"
         ],
-        "rating": 4.6,
-        "terjual": 290,
-        "featured": False,
-        "farmer_id": "f1000000-0000-0000-0000-000000000003",
-        "created_at": "2026-03-08T10:00:00Z"
+        "rating": 4.9,
+        "terjual": 540,
+        "featured": True,
+        "farmer_id": "f1000000-0000-0000-0000-000000000001",
+        "created_at": "2026-03-01T10:00:00Z"
     }
 ]
 
 INITIAL_LOCATIONS = [
     {
         "id": "c1000000-0000-0000-0000-000000000001",
-        "nama_kebun": "Kebun Kopi Merapi Blok Kalitalang",
-        "latitude": -7.5842,
-        "longitude": 110.4695,
+        "nama_kebun": "Lahan Kopi P1 - Suwandi",
+        "latitude": -7.588953,
+        "longitude": 110.464341,
         "desa": "Balerante",
         "kecamatan": "Kemalang",
         "kabupaten": "Klaten",
-        "elevasi": 1150,
-        "jenis_kopi": "Arabika & Robusta",
-        "luas_kebun": 3.5,
-        "petani_nama": "Pak Suryo Handoko",
-        "deskripsi": "Terletak di lereng atas Desa Balerante dekat kawasan ekowisata Kalitalang dengan tanah vulkanik muda Merapi yang kaya mineral.",
-        "foto": "https://images.unsplash.com/photo-1501339847302-ac426a4a7cbb?auto=format&fit=crop&w=800&q=80"
+        "elevasi": 1071,
+        "jenis_kopi": "Arabika Merapi",
+        "luas_kebun": 1.2,
+        "petani_nama": "Pak Suwandi",
+        "deskripsi": "Titik survei P1 milik Suwandi di Desa Balerante, Kemalang, Klaten (Elevasi 1071 mdpl). Lahan produktif tanaman kopi Arabika Merapi di lereng vulkanik Gunung Merapi.",
+        "foto": "/intro.jpg"
     },
     {
         "id": "c1000000-0000-0000-0000-000000000002",
-        "nama_kebun": "Kebun Sari Kopi Dusun Gondang",
-        "latitude": -7.5885,
-        "longitude": 110.4732,
+        "nama_kebun": "Lahan Kopi P2 - Pairan",
+        "latitude": -7.588902,
+        "longitude": 110.463999,
         "desa": "Balerante",
         "kecamatan": "Kemalang",
         "kabupaten": "Klaten",
-        "elevasi": 1020,
-        "jenis_kopi": "Arabika",
-        "luas_kebun": 2.2,
-        "petani_nama": "Ibu Siti Rahayu",
-        "deskripsi": "Kebun agroforestri di Desa Balerante yang dikelola bersama Kelompok Tani Bumi Handayani dengan fokus pembibitan unggul dan rumah jemur UV.",
-        "foto": "https://images.unsplash.com/photo-1524350876685-274059332603?auto=format&fit=crop&w=800&q=80"
+        "elevasi": 1059,
+        "jenis_kopi": "Arabika Merapi",
+        "luas_kebun": 1.4,
+        "petani_nama": "Pak Pairan",
+        "deskripsi": "Titik survei P2 milik Pairan di Desa Balerante, Kemalang, Klaten (Elevasi 1059 mdpl). Lahan produktif tanaman kopi Arabika Merapi di lereng vulkanik Gunung Merapi.",
+        "foto": "https://images.unsplash.com/photo-1501339847302-ac426a4a7cbb?auto=format&fit=crop&w=800&q=80"
     },
     {
         "id": "c1000000-0000-0000-0000-000000000003",
-        "nama_kebun": "Kebun Lereng Kali Woro Balerante",
-        "latitude": -7.5920,
-        "longitude": 110.4768,
+        "nama_kebun": "Lahan Kopi P3 - Triyono",
+        "latitude": -7.583265,
+        "longitude": 110.458849,
         "desa": "Balerante",
         "kecamatan": "Kemalang",
         "kabupaten": "Klaten",
-        "elevasi": 940,
-        "jenis_kopi": "Robusta",
-        "luas_kebun": 4.0,
-        "petani_nama": "Pak Bambang Wijaya",
-        "deskripsi": "Lahan subur di sisi timur Desa Balerante dengan endapan pasir dan abu vulkanik Merapi yang menjaga drainase akar tanaman kopi tetap optimal.",
-        "foto": "https://images.unsplash.com/photo-1464226184884-fa280b87c399?auto=format&fit=crop&w=800&q=80"
+        "elevasi": 1165,
+        "jenis_kopi": "Arabika Merapi",
+        "luas_kebun": 1.6,
+        "petani_nama": "Pak Triyono",
+        "deskripsi": "Titik survei P3 milik Triyono di Desa Balerante, Kemalang, Klaten (Elevasi 1165 mdpl). Lahan produktif tanaman kopi Arabika Merapi di lereng vulkanik Gunung Merapi.",
+        "foto": "/hero.jpg"
     },
     {
         "id": "c1000000-0000-0000-0000-000000000004",
-        "nama_kebun": "Kebun Konservasi Liberika Sambungrejo",
-        "latitude": -7.5868,
-        "longitude": 110.4660,
+        "nama_kebun": "Lahan Kopi P4 - Wardoyo",
+        "latitude": -7.58347,
+        "longitude": 110.458457,
         "desa": "Balerante",
         "kecamatan": "Kemalang",
         "kabupaten": "Klaten",
-        "elevasi": 1080,
-        "jenis_kopi": "Liberika",
-        "luas_kebun": 2.8,
-        "petani_nama": "Mas Bagus Prasetyo",
-        "deskripsi": "Kawasan konservasi kopi Liberika berdaun lebar sebagai tanaman sabuk hijau penahan erosi di lereng Desa Balerante.",
+        "elevasi": 1164,
+        "jenis_kopi": "Arabika Merapi",
+        "luas_kebun": 1.8,
+        "petani_nama": "Pak Wardoyo",
+        "deskripsi": "Titik survei P4 milik Wardoyo di Desa Balerante, Kemalang, Klaten (Elevasi 1164 mdpl). Lahan produktif tanaman kopi Arabika Merapi di lereng vulkanik Gunung Merapi.",
         "foto": "https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=800&q=80"
     },
     {
         "id": "c1000000-0000-0000-0000-000000000005",
-        "nama_kebun": "Kebun Hutan Rakyat Bono Balerante",
-        "latitude": -7.5945,
-        "longitude": 110.4710,
+        "nama_kebun": "Lahan Kopi P5 - Marto",
+        "latitude": -7.582552,
+        "longitude": 110.458209,
         "desa": "Balerante",
         "kecamatan": "Kemalang",
         "kabupaten": "Klaten",
-        "elevasi": 890,
-        "jenis_kopi": "Robusta",
-        "luas_kebun": 3.1,
-        "petani_nama": "Pak Bambang Wijaya",
-        "deskripsi": "Kebun kopi tumpangsari di Desa Balerante yang mengedepankan pupuk kompos organik dari peternakan warga sekitar.",
+        "elevasi": 1175,
+        "jenis_kopi": "Arabika Merapi",
+        "luas_kebun": 1.0,
+        "petani_nama": "Pak Marto",
+        "deskripsi": "Titik survei P5 milik Marto di Desa Balerante, Kemalang, Klaten (Elevasi 1175 mdpl). Lahan produktif tanaman kopi Arabika Merapi di lereng vulkanik Gunung Merapi.",
+        "foto": "https://images.unsplash.com/photo-1464226184884-fa280b87c399?auto=format&fit=crop&w=800&q=80"
+    },
+    {
+        "id": "c1000000-0000-0000-0000-000000000006",
+        "nama_kebun": "Lahan Kopi P6 - Tarmo",
+        "latitude": -7.586583,
+        "longitude": 110.461788,
+        "desa": "Balerante",
+        "kecamatan": "Kemalang",
+        "kabupaten": "Klaten",
+        "elevasi": 1100,
+        "jenis_kopi": "Arabika Merapi",
+        "luas_kebun": 1.2,
+        "petani_nama": "Pak Tarmo",
+        "deskripsi": "Titik survei P6 milik Tarmo di Desa Balerante, Kemalang, Klaten (Elevasi 1100 mdpl). Lahan produktif tanaman kopi Arabika Merapi di lereng vulkanik Gunung Merapi.",
         "foto": "https://images.unsplash.com/photo-1511537190424-bbbab87ac5eb?auto=format&fit=crop&w=800&q=80"
+    },
+    {
+        "id": "c1000000-0000-0000-0000-000000000007",
+        "nama_kebun": "Lahan Kopi P7 - Jainu",
+        "latitude": -7.588651,
+        "longitude": 110.462812,
+        "desa": "Balerante",
+        "kecamatan": "Kemalang",
+        "kabupaten": "Klaten",
+        "elevasi": 1069,
+        "jenis_kopi": "Arabika Merapi",
+        "luas_kebun": 1.4,
+        "petani_nama": "Pak Jainu",
+        "deskripsi": "Titik survei P7 milik Jainu di Desa Balerante, Kemalang, Klaten (Elevasi 1069 mdpl). Lahan produktif tanaman kopi Arabika Merapi di lereng vulkanik Gunung Merapi.",
+        "foto": "/intro.jpg"
+    },
+    {
+        "id": "c1000000-0000-0000-0000-000000000008",
+        "nama_kebun": "Lahan Kopi P8 - Kliwadi",
+        "latitude": -7.590542,
+        "longitude": 110.463223,
+        "desa": "Balerante",
+        "kecamatan": "Kemalang",
+        "kabupaten": "Klaten",
+        "elevasi": 1053,
+        "jenis_kopi": "Arabika Merapi",
+        "luas_kebun": 1.6,
+        "petani_nama": "Pak Kliwadi",
+        "deskripsi": "Titik survei P8 milik Kliwadi di Desa Balerante, Kemalang, Klaten (Elevasi 1053 mdpl). Lahan produktif tanaman kopi Arabika Merapi di lereng vulkanik Gunung Merapi.",
+        "foto": "https://images.unsplash.com/photo-1524350876685-274059332603?auto=format&fit=crop&w=800&q=80"
+    },
+    {
+        "id": "c1000000-0000-0000-0000-000000000009",
+        "nama_kebun": "Lahan Kopi P9 - Yitno",
+        "latitude": -7.592024,
+        "longitude": 110.464634,
+        "desa": "Balerante",
+        "kecamatan": "Kemalang",
+        "kabupaten": "Klaten",
+        "elevasi": 1026,
+        "jenis_kopi": "Arabika Merapi",
+        "luas_kebun": 1.8,
+        "petani_nama": "Pak Yitno",
+        "deskripsi": "Titik survei P9 milik Yitno di Desa Balerante, Kemalang, Klaten (Elevasi 1026 mdpl). Lahan produktif tanaman kopi Arabika Merapi di lereng vulkanik Gunung Merapi.",
+        "foto": "https://images.unsplash.com/photo-1501339847302-ac426a4a7cbb?auto=format&fit=crop&w=800&q=80"
+    },
+    {
+        "id": "c1000000-0000-0000-0000-000000000010",
+        "nama_kebun": "Lahan Kopi P10 - Yono",
+        "latitude": -7.592773,
+        "longitude": 110.463526,
+        "desa": "Balerante",
+        "kecamatan": "Kemalang",
+        "kabupaten": "Klaten",
+        "elevasi": 1018,
+        "jenis_kopi": "Arabika Merapi",
+        "luas_kebun": 1.0,
+        "petani_nama": "Pak Yono",
+        "deskripsi": "Titik survei P10 milik Yono di Desa Balerante, Kemalang, Klaten (Elevasi 1018 mdpl). Lahan produktif tanaman kopi Arabika Merapi di lereng vulkanik Gunung Merapi.",
+        "foto": "/hero.jpg"
+    },
+    {
+        "id": "c1000000-0000-0000-0000-000000000011",
+        "nama_kebun": "Lahan Kopi P11 - Darno",
+        "latitude": -7.590004,
+        "longitude": 110.461367,
+        "desa": "Balerante",
+        "kecamatan": "Kemalang",
+        "kabupaten": "Klaten",
+        "elevasi": 1058,
+        "jenis_kopi": "Arabika Merapi",
+        "luas_kebun": 1.2,
+        "petani_nama": "Pak Darno",
+        "deskripsi": "Titik survei P11 milik Darno di Desa Balerante, Kemalang, Klaten (Elevasi 1058 mdpl). Lahan produktif tanaman kopi Arabika Merapi di lereng vulkanik Gunung Merapi.",
+        "foto": "https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=800&q=80"
     }
 ]
 
@@ -361,30 +311,30 @@ INITIAL_STORIES = [
 INITIAL_SELLERS = [
     {
         "id": "seller-1",
-        "nama": "Admin Penjualan Utama (Koperasi Bumi Handayani)",
+        "nama": "Admin Utama (Kelompok Tani Kopi Merapi Bumi Handayani)",
         "role": "Grosir, Retail & Kemitraan Kafe",
         "whatsapp": "6281227009988",
-        "area": "Wonosari & Pengiriman Seluruh Indonesia",
+        "area": "Desa Balerante, Klaten & Pengiriman Seluruh Indonesia",
         "jam_operasional": "08.00 - 21.00 WIB",
-        "foto": "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80"
+        "foto": "/logo-kbh.jpg"
     },
     {
         "id": "seller-2",
-        "nama": "Pak Suryo Handoko (Sentra Kebun Nglanggeran)",
-        "role": "Pemesanan Langsung Kebun & Green Bean",
+        "nama": "Pak Suwandi (Koordinator Kebun Balerante)",
+        "role": "Pemesanan Langsung Kebun & Green Bean Grade 1",
         "whatsapp": "6281234567801",
-        "area": "Patuk, Nglanggeran & Yogyakarta",
+        "area": "Desa Balerante, Kemalang & Sekitarnya",
         "jam_operasional": "07.00 - 19.00 WIB",
         "foto": "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=400&q=80"
     },
     {
         "id": "seller-3",
-        "nama": "Ibu Siti Rahayu (Galeri Oleh-Oleh & Roastbean)",
-        "role": "Paket Souvenir, Bubuk & Biji Sangrai",
+        "nama": "Pak Pairan (Unit Pengolahan & Roastbean Balerante)",
+        "role": "Paket Souvenir, Bubuk & Biji Sangrai Segar",
         "whatsapp": "6281234567802",
-        "area": "Bukit Bintang & Sleman",
+        "area": "Klaten, Yogyakarta & Solo Raya",
         "jam_operasional": "08.00 - 20.00 WIB",
-        "foto": "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=400&q=80"
+        "foto": "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=400&q=80"
     }
 ]
 
@@ -411,3 +361,111 @@ INITIAL_USERS = [
     }
 ]
 
+
+INITIAL_SITE_SETTINGS = {
+    "themePreset": "merapi_olive",
+    "announcement": {
+        "enabled": False,
+        "text": "Panen Raya Kopi Lereng Merapi 2026 — Roastbean Segar Siap Kirim!",
+        "linkText": "Lihat Katalog",
+        "linkHref": "/products"
+    },
+    "header": {
+        "brandTitle": "KOPI BUMI HANDAYANI",
+        "brandSubtitle": "Desa Balerante • Merapi",
+        "logoUrl": "/logo-kbh.jpg",
+        "showWaButton": True,
+        "waButtonText": "Order WA"
+    },
+    "homeSections": [
+        {"id": "hero", "label": "Hero Banner Utama", "enabled": True},
+        {"id": "intro", "label": "Manifesto & 3 Kartu Pintasan", "enabled": True},
+        {"id": "products", "label": "Etalase Katalog Kopi", "enabled": True},
+        {"id": "split_banner", "label": "Banner Cerita & Peta Kebun", "enabled": True},
+        {"id": "stories", "label": "Cerita & Jurnal Kopi", "enabled": True}
+    ],
+    "hero": {
+        "layoutStyle": "slideshow",
+        "slides": [
+            {
+                "id": "01",
+                "tab": "OUR WHY",
+                "subtitle": "KELOMPOK PETANI KOPI BUMI HANDAYANI",
+                "title": "DARI KAMI, UNTUK INDONESIA.",
+                "image": "/hero.jpg",
+                "ctaLabel": "Belanja Kopi",
+                "ctaHref": "/products"
+            },
+            {
+                "id": "02",
+                "tab": "SINGLE ORIGIN",
+                "subtitle": "100% PETIK CERI MERAH • LERENG MERAPI & HANDAYANI",
+                "title": "FRESH ROASTED DAILY.",
+                "image": "/intro.jpg",
+                "ctaLabel": "Lihat Katalog",
+                "ctaHref": "/products"
+            },
+            {
+                "id": "03",
+                "tab": "OUR STORY",
+                "subtitle": "DESA BALERANTE & LERENG GUNUNG MERAPI",
+                "title": "KISAH KELOMPOK TANI.",
+                "image": "https://images.unsplash.com/photo-1501339847302-ac426a4a7cbb?auto=format&fit=crop&w=1600&q=80",
+                "ctaLabel": "Baca Cerita Kopi",
+                "ctaHref": "/cerita"
+            }
+        ]
+    },
+    "intro": {
+        "badge": "KELOMPOK PETANI KOPI MERAPI BUMI HANDAYANI • BALERANTE",
+        "title": "Kami Berfokus pada Kedua Ujung Spektrum Kopi.",
+        "description": "Dari kebun vulkanik lereng Gunung Merapi & perbukitan Bumi Handayani hingga meja seduh Anda — dipetik merah 100% dan disangrai dengan presisi.",
+        "showCards": True,
+        "cards": [
+            {
+                "title": "SINGLE ORIGIN MERAPI",
+                "subtitle": "Eksplorasi Katalog Kopi",
+                "image": "/hero.jpg",
+                "href": "/products"
+            },
+            {
+                "title": "PROSES & CERITA KOPI",
+                "subtitle": "Kisah Kelompok Tani Balerante",
+                "image": "/intro.jpg",
+                "href": "/cerita"
+            },
+            {
+                "title": "PETA SEBARAN KEBUN",
+                "subtitle": "Lacak Jejak Kebun & Petani",
+                "image": "https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?auto=format&fit=crop&w=1000&q=80",
+                "href": "/peta"
+            }
+        ]
+    },
+    "productShowcase": {
+        "badge": "PRODUK KELOMPOK TANI",
+        "title": "Pilihan Produk Kopi Balerante",
+        "maxItems": 2,
+        "mobileColumns": 1,
+        "desktopColumns": 2
+    },
+    "splitBanner": {
+        "leftBadge": "DARI LERENG MERAPI",
+        "leftTitle": "Cerita & Proses Panen",
+        "leftImage": "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=1200&q=80",
+        "leftCtaText": "Baca Cerita Kopi",
+        "leftCtaHref": "/cerita",
+        "rightBadge": "DESA BALERANTE, KLATEN",
+        "rightTitle": "Peta Sebaran Kebun",
+        "rightImage": "https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=1200&q=80",
+        "rightCtaText": "Buka Peta Kebun",
+        "rightCtaHref": "/peta"
+    },
+    "footer": {
+        "description": "Biji kopi sangrai (roastbean) dan bubuk segar hasil petik merah petani lereng vulkanik Gunung Merapi, Desa Balerante, Kec. Kemalang, Kab. Klaten.",
+        "address": "Desa Balerante, Kec. Kemalang, Kab. Klaten, Jawa Tengah",
+        "email": "kopibumihandayani.com",
+        "copyrightText": "Kopi Merapi Bumi Handayani • Desa Balerante."
+    },
+    "whatsappDefaultMessage": "Halo Kelompok Petani Kopi Merapi Bumi Handayani Balerante, saya tertarik memesan kopi."
+}

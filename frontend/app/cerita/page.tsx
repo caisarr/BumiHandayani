@@ -7,10 +7,19 @@ import { useAppStore } from "@/lib/useAppStore";
 import { HARVEST_TIMELINE } from "@/lib/coffeeData";
 
 export default function CeritaKopiPage() {
-  const { stories } = useAppStore();
+  const { stories, siteSettings } = useAppStore();
   const [selectedCategory, setSelectedCategory] = useState<string>("Semua");
 
-  const categories = ["Semua", "Kisah Kelompok", "Asal Kopi", "Proses Panen"];
+  const categories = Array.from(
+    new Set([
+      "Semua",
+      "Kisah Kelompok",
+      "Asal Kopi",
+      "Proses Panen",
+      "Edukasi Seduh",
+      ...stories.map((s) => s.kategori).filter(Boolean),
+    ])
+  );
 
   const filteredStories =
     selectedCategory === "Semua"
@@ -21,21 +30,21 @@ export default function CeritaKopiPage() {
     stories.find((s) => s.kategori === "Kisah Kelompok") || stories[0];
 
   return (
-    <div className="min-h-screen bg-[#F6F4EC] text-[#564C3E]">
+    <div className="min-h-screen bg-[var(--earth-cream)] text-[var(--earth-umber)]">
       {/* 1. Relaxed Editorial Hero */}
-      <section className="relative h-[420px] sm:h-[480px] flex items-end overflow-hidden bg-[#564C3E]">
+      <section className="relative h-[420px] sm:h-[480px] flex items-end overflow-hidden bg-[var(--earth-umber)]">
         <img
-          src="/intro.jpg"
+          src={siteSettings.splitBanner?.leftImage || "/intro.jpg"}
           alt="Kebun Kopi Lereng Merapi Balerante"
           className="absolute inset-0 w-full h-full object-cover opacity-65"
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#564C3E] via-[#564C3E]/40 to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-t from-[var(--earth-umber)] via-[var(--earth-umber)]/40 to-transparent" />
 
         <div className="relative z-10 max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 pb-14 w-full text-center">
-          <span className="text-xs font-bold uppercase tracking-[0.28em] text-[#B4AD78] block mb-3">
+          <span className="text-xs font-bold uppercase tracking-[0.28em] text-[var(--earth-khaki)] block mb-3">
             CATATAN DARI LERENG MERAPI &bull; DESA BALERANTE
           </span>
-          <h1 className="font-heading font-black text-3xl sm:text-5xl text-[#F6F4EC] tracking-wide leading-tight">
+          <h1 className="font-heading font-black text-3xl sm:text-5xl text-[var(--earth-cream)] tracking-wide leading-tight">
             Secangkir Cerita dari Kaki Gunung.
           </h1>
         </div>
@@ -45,25 +54,25 @@ export default function CeritaKopiPage() {
       <section className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-20 sm:py-24">
         <div className="flex flex-col items-center text-center mb-12">
           <img
-            src="/logo-kbh.jpg"
+            src={siteSettings.header?.logoUrl || "/logo-kbh.jpg"}
             alt="Logo Kelompok Petani Kopi Merapi Bumi Handayani Balerante"
-            className="w-24 h-24 rounded-full object-cover shadow-md mb-6"
+            className="w-24 h-24 rounded-full object-cover shadow-md mb-6 border-2 border-[var(--earth-khaki)]"
           />
-          <span className="text-xs font-extrabold uppercase tracking-[0.24em] text-[#8E9C57]">
+          <span className="text-xs font-extrabold uppercase tracking-[0.24em] text-[var(--earth-olive)]">
             AWAL MULA PERJALANAN KAMI
           </span>
-          <h2 className="font-heading font-bold text-2xl sm:text-4xl text-[#564C3E] mt-2 leading-snug max-w-2xl">
+          <h2 className="font-heading font-bold text-2xl sm:text-4xl text-[var(--earth-umber)] mt-2 leading-snug max-w-2xl">
             {kisahKelompok?.judul ||
               "Tumbuh Bersama Alam di Lereng Merapi Balerante"}
           </h2>
         </div>
 
-        <div className="space-y-6 text-base sm:text-lg text-[#564C3E]/90 leading-relaxed font-normal">
+        <div className="space-y-6 text-base sm:text-lg text-[var(--earth-umber)]/90 leading-relaxed font-normal">
           <p>
             Di Desa Balerante, Kecamatan Kemalang, Klaten — tepat di pelukan
             lereng Gunung Merapi — pagi selalu dimulai bersama kabut tipis dan
             udara dingin pegunungan. Di tanah vulkanik yang subur inilah{" "}
-            <strong className="text-[#564C3E] font-semibold">
+            <strong className="text-[var(--earth-umber)] font-semibold">
               Kelompok Petani Kopi Merapi Bumi Handayani
             </strong>{" "}
             merawat pohon-pohon kopi mereka secara turun-temurun.
@@ -78,14 +87,18 @@ export default function CeritaKopiPage() {
         <figure className="my-14">
           <div className="rounded-2xl overflow-hidden h-[320px] sm:h-[440px] shadow-md">
             <img
-              src="/hero.jpg"
-              alt="Suasana Pagi di Kebun Kopi Balerante"
+              src={kisahKelompok?.thumbnail || "/hero.jpg"}
+              alt={
+                kisahKelompok?.judul ||
+                "Suasana Pagi di Kebun Kopi Balerante"
+              }
               className="w-full h-full object-cover"
             />
           </div>
-          <figcaption className="text-xs text-[#564C3E]/70 italic mt-3 text-center">
-            Suasana pagi saat musim panen ceri merah di lereng Gunung Merapi,
-            Desa Balerante.
+          <figcaption className="text-xs text-[var(--earth-umber)]/70 italic mt-3 text-center">
+            {kisahKelompok?.daerah_asal
+              ? `${kisahKelompok.judul} — ${kisahKelompok.daerah_asal}`
+              : "Suasana pagi saat musim panen ceri merah di lereng Gunung Merapi, Desa Balerante."}
           </figcaption>
         </figure>
 
@@ -228,14 +241,26 @@ export default function CeritaKopiPage() {
               </div>
 
               <div className="md:col-span-7 space-y-3">
-                <span className="text-xs font-extrabold uppercase tracking-[0.2em] text-[#8E9C57]">
-                  {story.kategori}{" "}
-                  {story.daerah_asal ? `• ${story.daerah_asal}` : ""}
-                </span>
-                <h3 className="font-heading font-bold text-xl sm:text-2xl text-[#564C3E] leading-snug">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-xs font-extrabold uppercase tracking-[0.2em] text-[var(--earth-olive)]">
+                    {story.kategori}{" "}
+                    {story.daerah_asal ? `• ${story.daerah_asal}` : ""}
+                  </span>
+                  {story.varietas && (
+                    <span className="px-2.5 py-0.5 rounded-full bg-[var(--earth-khaki)]/30 text-[var(--earth-umber)] text-[10px] font-bold uppercase tracking-wider">
+                      {story.varietas}
+                    </span>
+                  )}
+                  {story.karakter_rasa && (
+                    <span className="px-2.5 py-0.5 rounded-full bg-[var(--earth-taupe)]/20 text-[var(--earth-umber)] text-[10px] font-bold uppercase tracking-wider">
+                      Rasa: {story.karakter_rasa}
+                    </span>
+                  )}
+                </div>
+                <h3 className="font-heading font-bold text-xl sm:text-2xl text-[var(--earth-umber)] leading-snug">
                   {story.judul}
                 </h3>
-                <p className="text-sm sm:text-base text-[#564C3E]/80 leading-relaxed">
+                <p className="text-sm sm:text-base text-[var(--earth-umber)]/80 leading-relaxed">
                   {story.konten}
                 </p>
               </div>

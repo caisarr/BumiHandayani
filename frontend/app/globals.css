@@ -2,22 +2,27 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
+/* Batasi pemindaian Tailwind v4 hanya ke folder kode agar compile instan */
+@source ".";
+@source "../components";
+@source "../lib";
+
 @custom-variant dark (&:is(.dark *));
 
 @theme {
-  --color-earth-olive: #8E9C57;
-  --color-earth-khaki: #B4AD78;
-  --color-earth-taupe: #AC8B82;
-  --color-earth-umber: #564C3E;
-  --color-earth-cream: #F6F4EC;
+  --color-earth-olive: var(--earth-olive);
+  --color-earth-khaki: var(--earth-khaki);
+  --color-earth-taupe: var(--earth-taupe);
+  --color-earth-umber: var(--earth-umber);
+  --color-earth-cream: var(--earth-cream);
   --color-earth-dark: #3B342A;
 
-  --color-primary: #564C3E;
-  --color-secondary: #AC8B82;
-  --color-accent: #B4AD78;
-  --color-green: #8E9C57;
-  --color-orange: #AC8B82;
-  --color-background: #F6F4EC;
+  --color-primary: var(--earth-umber);
+  --color-secondary: var(--earth-taupe);
+  --color-accent: var(--earth-khaki);
+  --color-green: var(--earth-olive);
+  --color-orange: var(--earth-taupe);
+  --color-background: var(--earth-cream);
   --color-cream: #EFECE1;
 }
 
@@ -66,12 +71,12 @@
 }
 
 body {
-  background-color: #F6F4EC;
+  background-color: var(--earth-cream);
   background-image:
     radial-gradient(circle at 12% 18%, rgba(142, 156, 87, 0.14) 0%, transparent 45%),
     radial-gradient(circle at 88% 30%, rgba(172, 139, 130, 0.16) 0%, transparent 45%),
     radial-gradient(circle at 50% 85%, rgba(180, 173, 120, 0.18) 0%, transparent 50%);
-  color: #564C3E;
+  color: var(--earth-umber);
   font-family: var(--font-inter), sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -88,9 +93,9 @@ h1, h2, h3, h4, h5, h6, .font-heading {
    ========================================================= */
 
 .coffee-card {
-  background: #564C3E;
-  color: #F6F4EC;
-  border: 1px solid #B4AD78;
+  background: var(--earth-umber);
+  color: var(--earth-cream);
+  border: 1px solid var(--earth-khaki);
   border-radius: 1.25rem;
   overflow: hidden;
   box-shadow: 0 12px 28px -8px rgba(86, 76, 62, 0.22);
@@ -99,14 +104,14 @@ h1, h2, h3, h4, h5, h6, .font-heading {
 
 .coffee-card:hover {
   transform: translateY(-5px);
-  border-color: #8E9C57;
+  border-color: var(--earth-olive);
   box-shadow: 0 22px 44px -12px rgba(86, 76, 62, 0.36), 0 0 0 2px rgba(142, 156, 87, 0.45);
 }
 
 .coffee-panel {
-  background: #564C3E;
-  color: #F6F4EC;
-  border: 1px solid #B4AD78;
+  background: var(--earth-umber);
+  color: var(--earth-cream);
+  border: 1px solid var(--earth-khaki);
   border-radius: 1.5rem;
   overflow: hidden;
   box-shadow: 0 14px 32px -8px rgba(86, 76, 62, 0.2);
@@ -114,8 +119,8 @@ h1, h2, h3, h4, h5, h6, .font-heading {
 
 .coffee-panel-light {
   background: #EFECE1;
-  color: #564C3E;
-  border: 1px solid #B4AD78;
+  color: var(--earth-umber);
+  border: 1px solid var(--earth-khaki);
   border-radius: 1.25rem;
   overflow: hidden;
 }
@@ -127,9 +132,9 @@ h1, h2, h3, h4, h5, h6, .font-heading {
   justify-content: center;
   gap: 0.5rem;
   padding: 0.75rem 1.75rem;
-  border: 2px solid #8E9C57;
+  border: 2px solid var(--earth-olive);
   border-radius: 0.875rem;
-  background-color: #8E9C57;
+  background-color: var(--earth-olive);
   color: #FFFFFF;
   font-family: var(--font-poppins), sans-serif;
   font-size: 0.75rem;
@@ -142,9 +147,9 @@ h1, h2, h3, h4, h5, h6, .font-heading {
 }
 
 .btn-ssg:hover {
-  background-color: #B4AD78;
-  border-color: #B4AD78;
-  color: #564C3E;
+  background-color: var(--earth-khaki);
+  border-color: var(--earth-khaki);
+  color: var(--earth-umber);
 }
 
 .btn-ssg-outline {
@@ -153,10 +158,10 @@ h1, h2, h3, h4, h5, h6, .font-heading {
   justify-content: center;
   gap: 0.5rem;
   padding: 0.75rem 1.75rem;
-  border: 2px solid #B4AD78;
+  border: 2px solid var(--earth-khaki);
   border-radius: 0.875rem;
   background-color: rgba(86, 76, 62, 0.65);
-  color: #F6F4EC;
+  color: var(--earth-cream);
   font-family: var(--font-poppins), sans-serif;
   font-size: 0.75rem;
   font-weight: 800;
@@ -167,8 +172,8 @@ h1, h2, h3, h4, h5, h6, .font-heading {
 }
 
 .btn-ssg-outline:hover {
-  background-color: #AC8B82;
-  border-color: #AC8B82;
+  background-color: var(--earth-taupe);
+  border-color: var(--earth-taupe);
   color: #FFFFFF;
 }
 
