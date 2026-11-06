@@ -6,10 +6,31 @@ import os from "os";
 
 export const dynamic = "force-dynamic";
 
-// Gunakan folder sementara OS (/tmp) HANYA sebagai cadangan ketika offline.
-// JANGAN membaca dari process.cwd()/data karena di Vercel file Git bersifat statis/read-only
-// dan akan menimpa perubahan terbaru dari Cloud setiap kali halaman di-refresh.
 const TMP_CONFIG_PATH = path.join(os.tmpdir(), "kbh_site_layout_config.json");
+
+// Bersihkan file gambar lama di dalam sub-folder segmen yang tidak lagi dipakai oleh URL aktif
+async function cleanupUnusedSlotImages(folderPath: string, activeUrl: string | undefined) {
+  if (!activeUrl || !activeUrl.includes(`/images/${folderPath}/`)) return;
+  try {
+    const activeFileName = activeUrl.split(`/images/${folderPath}/`)[1]?.split("?")[0];
+    if (!activeFileName) return;
+
+    const { data: files } = await supabaseServer.storage
+      .from("images")
+      .list(folderPath, { limit: 30 });
+
+    if (Array.isArray(files) && files.length > 1) {
+      const toRemove = files
+        .filter((f) => f.name !== activeFileName && !f.name.endsWith(".json"))
+        .map((f) => `${folderPath}/${f.name}`);
+      if (toRemove.length > 0) {
+        await supabaseServer.storage.from("images").remove(toRemove);
+      }
+    }
+  } catch {
+    // abaikan jika gagal bersih-bersih
+  }
+}
 
 async function readCloudSiteSettings(): Promise<Record<string, unknown> | null> {
   try {
@@ -23,9 +44,10 @@ async function readCloudSiteSettings(): Promise<Record<string, unknown> | null> 
       });
 
     if (!listErr && Array.isArray(listData) && listData.length > 0) {
-      // Urutkan secara eksplisit dari nama file terbaru (site_settings_<timestamp>.json)
       const sorted = [...listData]
-        .filter((f) => f.name.startsWith("site_settings_") && f.name.endsWith(".json"))
+        .filter(
+          (f) => f.name.startsWith("site_settings_") && f.name.endsWith(".json")
+        )
         .sort((a, b) => b.name.localeCompare(a.name));
 
       if (sorted.length > 0) {
@@ -62,7 +84,6 @@ async function readCloudSiteSettings(): Promise<Record<string, unknown> | null> 
 }
 
 export async function GET() {
-  // 1. Prioritaskan membaca dari Supabase Cloud agar semua device mendapat data terbaru
   const cloudConfig = await readCloudSiteSettings();
   if (cloudConfig) {
     try {
@@ -83,7 +104,6 @@ export async function GET() {
     });
   }
 
-  // 2. Fallback baca dari /tmp lokal jika sedang offline
   try {
     const rawText = await fs.readFile(TMP_CONFIG_PATH, "utf-8");
     const parsed = JSON.parse(rawText);
@@ -135,8 +155,7 @@ export async function PUT(req: NextRequest) {
     let savedLocal = false;
     let savedCloud = false;
 
-    // 1. Simpan ke Supabase Cloud Storage dengan nama ber-timestamp (_state/site_settings_<ts>.json)
-    // agar CDN tidak pernah menyajikan cache lama saat di-refresh atau dibuka di perangkat lain
+    // 1. Simpan ke Supabase Cloud Storage (_state/site_settings_<ts>.json + per folder segmen)
     try {
       const buffer = Buffer.from(jsonString, "utf-8");
       const versionedPath = `_state/site_settings_${timestamp}.json`;
@@ -152,7 +171,7 @@ export async function PUT(req: NextRequest) {
       if (!uploadVersionedErr) {
         savedCloud = true;
 
-        // Bersihkan file versi lama di '_state/' agar storage tetap rapi
+        // Bersihkan file versi lama di '_state/'
         const { data: oldFiles } = await supabaseServer.storage
           .from("images")
           .list("_state", {
@@ -174,6 +193,131 @@ export async function PUT(req: NextRequest) {
         }
       }
 
+      // 2. Simpan juga file JSON terpisah di masing-masing folder segmentasi Supabase
+      // serta bersihkan gambar lama di tiap sub-folder yang sudah diganti agar tidak membingungkan
+      const segmentUploads: Promise<unknown>[] = [];
+
+      if (payload.hero) {
+        segmentUploads.push(
+          supabaseServer.storage
+            .from("images")
+            .upload(
+              "01-hero-banner/segment_hero.json",
+              Buffer.from(
+                JSON.stringify(
+                  { hero: payload.hero, updatedAt: timestamp },
+                  null,
+                  2
+                ),
+                "utf-8"
+              ),
+              { contentType: "application/json", cacheControl: "0", upsert: true }
+            )
+        );
+        if (Array.isArray(payload.hero.slides)) {
+          payload.hero.slides.forEach(
+            (slide: { id?: string; image?: string }, idx: number) => {
+              const slideFolder = `01-hero-banner/slide-${
+                slide.id || String(idx + 1).padStart(2, "0")
+              }`;
+              segmentUploads.push(
+                cleanupUnusedSlotImages(slideFolder, slide.image)
+              );
+            }
+          );
+        }
+      }
+
+      if (payload.intro) {
+        segmentUploads.push(
+          supabaseServer.storage
+            .from("images")
+            .upload(
+              "02-sambutan-kartu/segment_intro.json",
+              Buffer.from(
+                JSON.stringify(
+                  { intro: payload.intro, updatedAt: timestamp },
+                  null,
+                  2
+                ),
+                "utf-8"
+              ),
+              { contentType: "application/json", cacheControl: "0", upsert: true }
+            )
+        );
+        if (Array.isArray(payload.intro.cards)) {
+          payload.intro.cards.forEach(
+            (card: { image?: string }, idx: number) => {
+              const cardFolder = `02-sambutan-kartu/kartu-${idx + 1}`;
+              segmentUploads.push(
+                cleanupUnusedSlotImages(cardFolder, card.image)
+              );
+            }
+          );
+        }
+      }
+
+      if (payload.splitBanner) {
+        segmentUploads.push(
+          supabaseServer.storage
+            .from("images")
+            .upload(
+              "03-split-banner/segment_split_banner.json",
+              Buffer.from(
+                JSON.stringify(
+                  { splitBanner: payload.splitBanner, updatedAt: timestamp },
+                  null,
+                  2
+                ),
+                "utf-8"
+              ),
+              { contentType: "application/json", cacheControl: "0", upsert: true }
+            ),
+          cleanupUnusedSlotImages(
+            "03-split-banner/banner-kiri",
+            payload.splitBanner.leftImage
+          ),
+          cleanupUnusedSlotImages(
+            "03-split-banner/banner-kanan",
+            payload.splitBanner.rightImage
+          )
+        );
+      }
+
+      if (payload.header || payload.footer) {
+        segmentUploads.push(
+          supabaseServer.storage
+            .from("images")
+            .upload(
+              "04-header-logo/segment_header_footer.json",
+              Buffer.from(
+                JSON.stringify(
+                  {
+                    header: payload.header,
+                    footer: payload.footer,
+                    announcement: payload.announcement,
+                    productShowcase: payload.productShowcase,
+                    homeSections: payload.homeSections,
+                    themePreset: payload.themePreset,
+                    whatsappDefaultMessage: payload.whatsappDefaultMessage,
+                    updatedAt: timestamp,
+                  },
+                  null,
+                  2
+                ),
+                "utf-8"
+              ),
+              { contentType: "application/json", cacheControl: "0", upsert: true }
+            ),
+          cleanupUnusedSlotImages(
+            "04-header-logo/logo-utama",
+            payload.header?.logoUrl
+          )
+        );
+      }
+
+      await Promise.allSettled(segmentUploads);
+
       // Perbarui juga file root 'site_layout_config.json' sebagai cadangan kompatibilitas
       await supabaseServer.storage
         .from("images")
@@ -186,7 +330,7 @@ export async function PUT(req: NextRequest) {
       console.warn("Supabase site_settings upload error:", cloudErr);
     }
 
-    // 2. Simpan ke /tmp lokal sebagai cadangan offline
+    // Simpan ke /tmp lokal sebagai cadangan offline
     try {
       await fs.writeFile(TMP_CONFIG_PATH, jsonString, "utf-8");
       savedLocal = true;

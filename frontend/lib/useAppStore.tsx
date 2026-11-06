@@ -57,7 +57,10 @@ interface AppStoreContextType {
   // Image Upload
   uploadImage: (file: File, folder?: string) => Promise<string | null>;
   // Layout & Site Settings
-  updateSiteSettings: (nextSettings: SiteLayoutConfig) => Promise<void>;
+  updateSiteSettings: (
+    nextSettings: SiteLayoutConfig,
+    segmentLabel?: string
+  ) => Promise<void>;
   resetSiteSettings: () => Promise<void>;
   previewThemePreset: (preset: SiteLayoutConfig["themePreset"]) => void;
   // Admin CRUD
@@ -847,7 +850,11 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
       if (res.ok) {
         const data = await res.json();
         if (data?.url) {
-          toast.success("Foto berhasil diunggah dan diterapkan!");
+          toast.info(
+            `Foto dimuat ke folder Supabase "images/${
+              data.folder || folder
+            }". Klik tombol 'Simpan' pada segmen ini untuk menerapkan permanen.`
+          );
           return data.url;
         }
       }
@@ -874,7 +881,9 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
             .from("images")
             .getPublicUrl(fileName);
           if (data?.publicUrl) {
-            toast.success("Foto berhasil diunggah ke Cloud!");
+            toast.info(
+              `Foto dimuat ke folder Supabase "images/${folder}". Klik tombol 'Simpan' pada segmen ini untuk menerapkan permanen.`
+            );
             return data.publicUrl;
           }
         }
@@ -895,7 +904,10 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
   };
 
   // Simpan Konfigurasi Layout & Tampilan
-  const updateSiteSettings = async (nextSettings: SiteLayoutConfig) => {
+  const updateSiteSettings = async (
+    nextSettings: SiteLayoutConfig,
+    segmentLabel?: string
+  ) => {
     const updatedAt = Date.now();
     const merged: SiteLayoutConfig = {
       ...mergeSiteSettings(nextSettings),
@@ -925,10 +937,11 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
     // 2. Sinkronkan juga ke FastAPI Backend jika aktif
     api.put("/site-settings", merged).catch(() => {});
 
+    const labelMsg = segmentLabel ? `Segmen "${segmentLabel}"` : "Tata letak & gambar";
     if (savedServer) {
-      toast.success("Tata letak & gambar berhasil disimpan permanen ke Cloud!");
+      toast.success(`${labelMsg} berhasil disimpan permanen ke Cloud!`);
     } else {
-      toast.success("Tata letak berhasil disimpan!");
+      toast.success(`${labelMsg} berhasil disimpan!`);
     }
   };
 

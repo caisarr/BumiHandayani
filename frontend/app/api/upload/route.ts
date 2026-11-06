@@ -5,11 +5,19 @@ import path from "path";
 
 export const dynamic = "force-dynamic";
 
+function sanitizeFolderPath(rawFolder: string): string {
+  const parts = rawFolder
+    .split("/")
+    .map((segment) => segment.trim().replace(/[^a-zA-Z0-9_-]/g, ""))
+    .filter(Boolean);
+  return parts.length > 0 ? parts.join("/") : "00-umum";
+}
+
 export async function POST(req: NextRequest) {
   try {
     const formData = await req.formData();
     const file = formData.get("file") as File | null;
-    const folder = (formData.get("folder") as string) || "uploads";
+    const rawFolder = (formData.get("folder") as string) || "00-umum";
 
     if (!file) {
       return NextResponse.json(
@@ -27,14 +35,15 @@ export async function POST(req: NextRequest) {
         .pop()
         ?.toLowerCase()
         .replace(/[^a-z0-9]/g, "") || "jpg";
-    const cleanFolder = folder.replace(/[^a-zA-Z0-9_-]/g, "") || "uploads";
+
+    // Mendukung struktur sub-folder per segmentasi di Supabase (contoh: "01-hero-banner/slide-01")
+    const cleanFolder = sanitizeFolderPath(rawFolder);
     const uniqueName = `${Date.now()}-${Math.random()
       .toString(36)
       .substring(2, 8)}.${ext}`;
     const fileName = `${cleanFolder}/${uniqueName}`;
 
-    // 1. Unggah ke Supabase Cloud Storage ('images') sebagai prioritas utama
-    // agar gambar dapat diakses secara permanen dari semua perangkat (HP/Laptop lain & Vercel)
+    // 1. Unggah ke Supabase Cloud Storage ('images/<segmen>/<sub-tempat>/<nama-file>')
     let cloudPublicUrl: string | null = null;
     try {
       let { error: uploadError } = await supabaseServer.storage
@@ -72,10 +81,15 @@ export async function POST(req: NextRequest) {
       console.warn("Supabase storage upload exception:", cloudErr);
     }
 
-    // 2. Simpan juga salinan lokal di public/uploads jika berjalan di komputer lokal (offline fallback)
+    // 2. Simpan juga salinan lokal di public/uploads/<segmen> jika berjalan di komputer lokal
     let localPublicUrl: string | null = null;
     try {
-      const uploadDir = path.join(process.cwd(), "public", "uploads", cleanFolder);
+      const uploadDir = path.join(
+        process.cwd(),
+        "public",
+        "uploads",
+        ...cleanFolder.split("/")
+      );
       await fs.mkdir(uploadDir, { recursive: true });
       const filePath = path.join(uploadDir, uniqueName);
       await fs.writeFile(filePath, buffer);
@@ -84,7 +98,7 @@ export async function POST(req: NextRequest) {
       // Abaikan di lingkungan serverless read-only (Vercel)
     }
 
-    // WAJIB prioritaskan URL Cloud Supabase agar tersinkronisasi lintas device & tidak hilang saat refresh!
+    // Prioritaskan URL Cloud Supabase agar tersinkronisasi lintas device & tidak hilang saat refresh
     const finalUrl = cloudPublicUrl || localPublicUrl;
 
     if (!finalUrl) {
@@ -99,6 +113,7 @@ export async function POST(req: NextRequest) {
       url: finalUrl,
       cloudUrl: cloudPublicUrl,
       localUrl: localPublicUrl,
+      folder: cleanFolder,
       fileName,
     });
   } catch (err: unknown) {

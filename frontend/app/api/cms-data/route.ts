@@ -6,12 +6,53 @@ import os from "os";
 
 export const dynamic = "force-dynamic";
 
-// Gunakan folder sementara OS (/tmp) HANYA sebagai cadangan ketika offline.
 const TMP_CMS_PATH = path.join(os.tmpdir(), "kbh_cms_data.json");
+
+/**
+ * Hapus file gambar lama di dalam folder slot jika ada foto baru yang disimpan di folder tersebut,
+ * supaya setiap folder item/segmen di Supabase Storage tetap bersih dan hanya berisi gambar aktif.
+ */
+async function cleanupUnusedSlotImages(
+  folderPath: string,
+  activeImageUrls: (string | undefined)[]
+) {
+  try {
+    const validUrls = activeImageUrls.filter(
+      (u): u is string =>
+        typeof u === "string" && u.includes(`/images/${folderPath}/`)
+    );
+    if (validUrls.length === 0) return;
+
+    const activeFilenames = new Set(
+      validUrls.map((u) => u.split(`/images/${folderPath}/`)[1]?.split("?")[0])
+    );
+
+    const { data: files, error } = await supabaseServer.storage
+      .from("images")
+      .list(folderPath, { limit: 50 });
+
+    if (error || !Array.isArray(files)) return;
+
+    const toDelete = files
+      .filter(
+        (f) =>
+          f.name &&
+          !f.name.endsWith(".json") &&
+          !activeFilenames.has(f.name) &&
+          f.name !== ".emptyFolderPlaceholder"
+      )
+      .map((f) => `${folderPath}/${f.name}`);
+
+    if (toDelete.length > 0) {
+      await supabaseServer.storage.from("images").remove(toDelete);
+    }
+  } catch {
+    // abaikan jika gagal cleanup
+  }
+}
 
 async function readCurrentCmsData(): Promise<Record<string, unknown>> {
   // 1. Prioritaskan baca dari Supabase Cloud Storage ('_state/cms_data_<timestamp>.json')
-  // agar bebas cache CDN dan selalu sinkron di semua perangkat (HP/Laptop & Vercel)
   try {
     const { data: listData, error: listErr } = await supabaseServer.storage
       .from("images")
@@ -166,7 +207,7 @@ export async function PUT(req: NextRequest) {
       if (!uploadVersionedErr) {
         savedCloud = true;
 
-        // Hapus file state versi lama di '_state/' agar tetap bersih
+        // Hapus file state versi lama di '_state/'
         const { data: oldFiles } = await supabaseServer.storage
           .from("images")
           .list("_state", {
@@ -188,6 +229,125 @@ export async function PUT(req: NextRequest) {
         }
       }
 
+      // 2. Simpan juga file JSON per-folder segmentasi di Supabase Storage agar terstruktur rapi
+      const segmentTasks: Promise<unknown>[] = [];
+
+      if (body.products && Array.isArray(body.products)) {
+        segmentTasks.push(
+          supabaseServer.storage
+            .from("images")
+            .upload(
+              "05-produk-kopi/data_produk.json",
+              Buffer.from(
+                JSON.stringify(
+                  { products: body.products, updatedAt: timestamp },
+                  null,
+                  2
+                ),
+                "utf-8"
+              ),
+              { contentType: "application/json", cacheControl: "0", upsert: true }
+            )
+        );
+        for (const p of body.products as Array<{ id?: number; foto?: string[] }>) {
+          if (p && p.id && Array.isArray(p.foto)) {
+            segmentTasks.push(
+              cleanupUnusedSlotImages(`05-produk-kopi/produk-${p.id}/utama`, [
+                p.foto[0],
+              ])
+            );
+            segmentTasks.push(
+              cleanupUnusedSlotImages(
+                `05-produk-kopi/produk-${p.id}/galeri`,
+                p.foto.slice(1)
+              )
+            );
+          }
+        }
+      }
+
+      if (body.locations && Array.isArray(body.locations)) {
+        segmentTasks.push(
+          supabaseServer.storage
+            .from("images")
+            .upload(
+              "06-peta-kebun/data_lokasi_kebun.json",
+              Buffer.from(
+                JSON.stringify(
+                  { locations: body.locations, updatedAt: timestamp },
+                  null,
+                  2
+                ),
+                "utf-8"
+              ),
+              { contentType: "application/json", cacheControl: "0", upsert: true }
+            )
+        );
+        for (const l of body.locations as Array<{ id?: number; foto?: string }>) {
+          if (l && l.id) {
+            segmentTasks.push(
+              cleanupUnusedSlotImages(`06-peta-kebun/kebun-${l.id}`, [l.foto])
+            );
+          }
+        }
+      }
+
+      if (body.stories && Array.isArray(body.stories)) {
+        segmentTasks.push(
+          supabaseServer.storage
+            .from("images")
+            .upload(
+              "07-cerita-kopi/data_cerita_kopi.json",
+              Buffer.from(
+                JSON.stringify(
+                  { stories: body.stories, updatedAt: timestamp },
+                  null,
+                  2
+                ),
+                "utf-8"
+              ),
+              { contentType: "application/json", cacheControl: "0", upsert: true }
+            )
+        );
+        for (const s of body.stories as Array<{ id?: number; thumbnail?: string }>) {
+          if (s && s.id) {
+            segmentTasks.push(
+              cleanupUnusedSlotImages(`07-cerita-kopi/cerita-${s.id}`, [
+                s.thumbnail,
+              ])
+            );
+          }
+        }
+      }
+
+      if (body.sellers && Array.isArray(body.sellers)) {
+        segmentTasks.push(
+          supabaseServer.storage
+            .from("images")
+            .upload(
+              "08-kontak-wa/data_kontak_wa.json",
+              Buffer.from(
+                JSON.stringify(
+                  { sellers: body.sellers, updatedAt: timestamp },
+                  null,
+                  2
+                ),
+                "utf-8"
+              ),
+              { contentType: "application/json", cacheControl: "0", upsert: true }
+            )
+        );
+        for (const s of body.sellers as Array<{ id?: string; foto?: string }>) {
+          if (s && s.id) {
+            segmentTasks.push(
+              cleanupUnusedSlotImages(`08-kontak-wa/admin-${s.id}`, [s.foto])
+            );
+          }
+        }
+      }
+
+      await Promise.allSettled(segmentTasks);
+
       // Perbarui juga 'cms_data.json' untuk kompatibilitas
       await supabaseServer.storage
         .from("images")
@@ -200,7 +360,7 @@ export async function PUT(req: NextRequest) {
       console.warn("Supabase cms_data upload error:", cloudErr);
     }
 
-    // 2. Simpan ke /tmp lokal sebagai cadangan offline
+    // Simpan ke /tmp lokal sebagai cadangan offline
     try {
       await fs.writeFile(TMP_CMS_PATH, jsonString, "utf-8");
       savedLocal = true;

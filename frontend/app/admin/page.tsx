@@ -87,11 +87,39 @@ export default function AdminDashboardPage() {
   const [draftLayout, setDraftLayout] =
     useState<SiteLayoutConfig>(siteSettings);
   const [savingLayout, setSavingLayout] = useState(false);
+  const [savingSegment, setSavingSegment] = useState<string | null>(null);
+  const [savedSegment, setSavedSegment] = useState<string | null>(null);
   const [uploadingField, setUploadingField] = useState<string | null>(null);
+  // Menyimpan pratinjau foto baru per kartu item sebelum ditekan tombol "Simpan Foto"
+  const [pendingCardPhotos, setPendingCardPhotos] = useState<
+    Record<string, string>
+  >({});
 
   useEffect(() => {
     setDraftLayout(siteSettings);
   }, [siteSettings]);
+
+  const saveLayoutSegment = async (
+    segmentKey: string,
+    segmentLabel: string,
+    partialUpdate: Partial<SiteLayoutConfig>
+  ) => {
+    setSavingSegment(segmentKey);
+    try {
+      const nextLayout: SiteLayoutConfig = {
+        ...siteSettings,
+        ...partialUpdate,
+      };
+      setDraftLayout((prev) => ({ ...prev, ...partialUpdate }));
+      await updateSiteSettings(nextLayout, segmentLabel);
+      setSavedSegment(segmentKey);
+      setTimeout(() => {
+        setSavedSegment((prev) => (prev === segmentKey ? null : prev));
+      }, 3000);
+    } finally {
+      setSavingSegment(null);
+    }
+  };
 
   // Update credentials form when user changes
   const [credForm, setCredForm] = useState({
@@ -135,39 +163,31 @@ export default function AdminDashboardPage() {
   // -----------------------------------------------------------------
   // 1. STATE & HANDLERS FOR LAYOUT CMS
   // -----------------------------------------------------------------
-  const moveSection = async (index: number, direction: "up" | "down") => {
+  const moveSection = (index: number, direction: "up" | "down") => {
     const list = [...(draftLayout.homeSections || [])];
     const targetIdx = direction === "up" ? index - 1 : index + 1;
     if (targetIdx < 0 || targetIdx >= list.length) return;
     const temp = list[index];
     list[index] = list[targetIdx];
     list[targetIdx] = temp;
-    const nextLayout = { ...draftLayout, homeSections: list };
-    setDraftLayout(nextLayout);
-    await updateSiteSettings(nextLayout);
+    setDraftLayout({ ...draftLayout, homeSections: list });
   };
 
-  const toggleSection = async (index: number) => {
+  const toggleSection = (index: number) => {
     const list = [...(draftLayout.homeSections || [])];
     list[index] = { ...list[index], enabled: !list[index].enabled };
-    const nextLayout = { ...draftLayout, homeSections: list };
-    setDraftLayout(nextLayout);
-    await updateSiteSettings(nextLayout);
+    setDraftLayout({ ...draftLayout, homeSections: list });
   };
 
-  const handleSelectTheme = async (
-    preset: SiteLayoutConfig["themePreset"]
-  ) => {
+  const handleSelectTheme = (preset: SiteLayoutConfig["themePreset"]) => {
     previewThemePreset(preset);
-    const nextLayout = { ...draftLayout, themePreset: preset };
-    setDraftLayout(nextLayout);
-    await updateSiteSettings(nextLayout);
+    setDraftLayout({ ...draftLayout, themePreset: preset });
   };
 
   const handleSaveLayout = async () => {
     setSavingLayout(true);
     try {
-      await updateSiteSettings(draftLayout);
+      await updateSiteSettings(draftLayout, "Seluruh Layout Beranda");
     } finally {
       setSavingLayout(false);
     }
@@ -194,7 +214,7 @@ export default function AdminDashboardPage() {
     });
   };
 
-  const removeHeroSlide = async (idx: number) => {
+  const removeHeroSlide = (idx: number) => {
     const currentSlides = draftLayout.hero.slides || [];
     if (currentSlides.length <= 1) return;
     const nextSlides = currentSlides
@@ -203,15 +223,13 @@ export default function AdminDashboardPage() {
         ...s,
         id: String(i + 1).padStart(2, "0"),
       }));
-    const nextLayout = {
+    setDraftLayout({
       ...draftLayout,
       hero: {
         ...draftLayout.hero,
         slides: nextSlides,
       },
-    };
-    setDraftLayout(nextLayout);
-    await updateSiteSettings(nextLayout);
+    });
   };
 
   // -----------------------------------------------------------------
@@ -669,12 +687,12 @@ export default function AdminDashboardPage() {
               <div>
                 <h2 className="font-heading font-black text-base sm:text-lg text-[var(--earth-cream)] uppercase tracking-wider flex items-center gap-2">
                   <Sparkles className="w-5 h-5 text-[var(--earth-khaki)]" />
-                  Studio Tata Letak &amp; Konten Beranda
+                  Studio Tata Letak &amp; Konten Beranda (Simpan Per Segmen)
                 </h2>
                 <p className="text-xs text-[var(--earth-khaki)]">
-                  Atur urutan blok halaman, tema warna, jumlah kolom produk,
-                  serta foto dan teks. Setiap unggahan gambar langsung otomatis
-                  tersimpan ke website!
+                  Setiap bagian dan kolom foto kini memiliki tombol{" "}
+                  <strong>Simpan</strong> masing-masing agar perubahan Anda jauh
+                  lebih aman, terarah, dan tidak saling menimpa.
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2.5 shrink-0">
@@ -693,7 +711,7 @@ export default function AdminDashboardPage() {
                   className="btn-ssg py-2.5 px-5 disabled:opacity-60"
                 >
                   <Save className="w-4 h-4" />
-                  {savingLayout ? "Menyimpan..." : "Simpan Perubahan Layout"}
+                  {savingLayout ? "Menyimpan..." : "Simpan Seluruh Segmen"}
                 </button>
               </div>
             </div>
@@ -776,6 +794,30 @@ export default function AdminDashboardPage() {
                       </div>
                     ))}
                   </div>
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      saveLayoutSegment("homeSections", "Urutan Seksi Beranda", {
+                        homeSections: draftLayout.homeSections,
+                      })
+                    }
+                    disabled={savingSegment === "homeSections"}
+                    className="btn-ssg w-full py-2.5 text-xs"
+                  >
+                    {savedSegment === "homeSections" ? (
+                      <>
+                        <Check className="w-4 h-4" /> Urutan Seksi Tersimpan!
+                      </>
+                    ) : (
+                      <>
+                        <Save className="w-4 h-4" />
+                        {savingSegment === "homeSections"
+                          ? "Menyimpan Urutan..."
+                          : "Simpan Segmen Urutan Seksi"}
+                      </>
+                    )}
+                  </button>
                 </div>
 
                 {/* 1B. Preset Tema Warna Website */}
@@ -843,6 +885,30 @@ export default function AdminDashboardPage() {
                       );
                     })}
                   </div>
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      saveLayoutSegment("themePreset", "Tema Warna Website", {
+                        themePreset: draftLayout.themePreset,
+                      })
+                    }
+                    disabled={savingSegment === "themePreset"}
+                    className="btn-ssg w-full py-2.5 text-xs"
+                  >
+                    {savedSegment === "themePreset" ? (
+                      <>
+                        <Check className="w-4 h-4" /> Tema Warna Tersimpan!
+                      </>
+                    ) : (
+                      <>
+                        <Save className="w-4 h-4" />
+                        {savingSegment === "themePreset"
+                          ? "Menyimpan Tema..."
+                          : "Simpan Segmen Tema Warna"}
+                      </>
+                    )}
+                  </button>
                 </div>
 
                 {/* 1C. Pengaturan Katalog Produk di Beranda */}
@@ -967,6 +1033,35 @@ export default function AdminDashboardPage() {
                       </select>
                     </div>
                   </div>
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      saveLayoutSegment(
+                        "productShowcase",
+                        "Tata Letak Katalog Beranda",
+                        {
+                          productShowcase: draftLayout.productShowcase,
+                        }
+                      )
+                    }
+                    disabled={savingSegment === "productShowcase"}
+                    className="btn-ssg w-full py-2.5 text-xs"
+                  >
+                    {savedSegment === "productShowcase" ? (
+                      <>
+                        <Check className="w-4 h-4" /> Pengaturan Katalog
+                        Tersimpan!
+                      </>
+                    ) : (
+                      <>
+                        <Save className="w-4 h-4" />
+                        {savingSegment === "productShowcase"
+                          ? "Menyimpan..."
+                          : "Simpan Segmen Katalog Beranda"}
+                      </>
+                    )}
+                  </button>
                 </div>
 
                 {/* 1D. Announcement Bar */}
@@ -1055,6 +1150,30 @@ export default function AdminDashboardPage() {
                       />
                     </div>
                   </div>
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      saveLayoutSegment("announcement", "Pita Pengumuman Atas", {
+                        announcement: draftLayout.announcement,
+                      })
+                    }
+                    disabled={savingSegment === "announcement"}
+                    className="btn-ssg w-full py-2.5 text-xs"
+                  >
+                    {savedSegment === "announcement" ? (
+                      <>
+                        <Check className="w-4 h-4" /> Pita Pengumuman Tersimpan!
+                      </>
+                    ) : (
+                      <>
+                        <Save className="w-4 h-4" />
+                        {savingSegment === "announcement"
+                          ? "Menyimpan..."
+                          : "Simpan Segmen Pita Pengumuman"}
+                      </>
+                    )}
+                  </button>
                 </div>
               </div>
 
@@ -1243,65 +1362,129 @@ export default function AdminDashboardPage() {
                           </div>
                         </div>
 
-                        {/* Image URL + Direct File Upload (Auto-Saves!) */}
-                        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 pt-1">
-                          <img
-                            src={slide.image}
-                            alt={slide.title}
-                            className="w-14 h-10 rounded-lg object-cover border border-[var(--earth-khaki)] shrink-0"
-                          />
-                          <input
-                            type="text"
-                            value={slide.image}
-                            onChange={(e) => {
-                              const next = [...draftLayout.hero.slides];
-                              next[sIdx] = {
-                                ...next[sIdx],
-                                image: e.target.value,
-                              };
-                              setDraftLayout({
-                                ...draftLayout,
-                                hero: { ...draftLayout.hero, slides: next },
-                              });
-                            }}
-                            placeholder="URL Foto Banner"
-                            className="flex-1 px-3 py-2 bg-[var(--earth-cream)] text-xs text-[var(--earth-umber)]"
-                          />
-                          <label className="px-3 py-2 rounded-xl bg-[var(--earth-olive)] hover:opacity-90 text-white text-[11px] font-extrabold uppercase tracking-wider flex items-center justify-center gap-1.5 cursor-pointer shrink-0">
-                            <Upload className="w-3.5 h-3.5" />
-                            {uploadingField === `hero-${sIdx}`
-                              ? "Mengunggah..."
-                              : "Upload Foto"}
+                        {/* Image URL + File Upload + Save Slide Button */}
+                        <div className="pt-1 space-y-1.5">
+                          <span className="text-[10px] font-bold text-[var(--earth-khaki)]/90 block">
+                            📁 Folder Supabase:{" "}
+                            <code className="text-[var(--earth-cream)] bg-black/40 px-1.5 py-0.5 rounded">
+                              images/01-hero-banner/slide-
+                              {slide.id || String(sIdx + 1).padStart(2, "0")}
+                            </code>
+                          </span>
+                          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                            <img
+                              src={slide.image}
+                              alt={slide.title}
+                              className="w-14 h-10 rounded-lg object-cover border border-[var(--earth-khaki)] shrink-0"
+                            />
                             <input
-                              type="file"
-                              accept="image/*"
-                              className="hidden"
-                              onChange={(e) =>
-                                handleFileUpload(
-                                  e.target.files?.[0],
-                                  "banners",
-                                  `hero-${sIdx}`,
-                                  async (url) => {
-                                    const next = [...draftLayout.hero.slides];
-                                    next[sIdx] = { ...next[sIdx], image: url };
-                                    const nextLayout = {
-                                      ...draftLayout,
-                                      hero: {
-                                        ...draftLayout.hero,
-                                        slides: next,
-                                      },
-                                    };
-                                    setDraftLayout(nextLayout);
-                                    await updateSiteSettings(nextLayout);
-                                  }
+                              type="text"
+                              value={slide.image}
+                              onChange={(e) => {
+                                const next = [...draftLayout.hero.slides];
+                                next[sIdx] = {
+                                  ...next[sIdx],
+                                  image: e.target.value,
+                                };
+                                setDraftLayout({
+                                  ...draftLayout,
+                                  hero: { ...draftLayout.hero, slides: next },
+                                });
+                              }}
+                              placeholder="URL Foto Banner"
+                              className="flex-1 px-3 py-2 bg-[var(--earth-cream)] text-xs text-[var(--earth-umber)]"
+                            />
+                            <label className="px-3 py-2 rounded-xl bg-[var(--earth-olive)] hover:opacity-90 text-white text-[11px] font-extrabold uppercase tracking-wider flex items-center justify-center gap-1.5 cursor-pointer shrink-0">
+                              <Upload className="w-3.5 h-3.5" />
+                              {uploadingField === `hero-${sIdx}`
+                                ? "Mengunggah..."
+                                : "Pilih Foto"}
+                              <input
+                                type="file"
+                                accept="image/*"
+                                className="hidden"
+                                onChange={(e) =>
+                                  handleFileUpload(
+                                    e.target.files?.[0],
+                                    `01-hero-banner/slide-${
+                                      slide.id ||
+                                      String(sIdx + 1).padStart(2, "0")
+                                    }`,
+                                    `hero-${sIdx}`,
+                                    (url) => {
+                                      const next = [...draftLayout.hero.slides];
+                                      next[sIdx] = {
+                                        ...next[sIdx],
+                                        image: url,
+                                      };
+                                      setDraftLayout({
+                                        ...draftLayout,
+                                        hero: {
+                                          ...draftLayout.hero,
+                                          slides: next,
+                                        },
+                                      });
+                                    }
+                                  )
+                                }
+                              />
+                            </label>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                saveLayoutSegment(
+                                  `hero-slide-${sIdx}`,
+                                  `Slide Hero #${slide.id}`,
+                                  { hero: draftLayout.hero }
                                 )
                               }
-                            />
-                          </label>
+                              disabled={savingSegment === `hero-slide-${sIdx}`}
+                              className="px-3 py-2 rounded-xl bg-[var(--earth-umber)] border-2 border-[var(--earth-khaki)] hover:bg-black/60 text-[var(--earth-cream)] text-[11px] font-extrabold uppercase tracking-wider flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
+                            >
+                              {savedSegment === `hero-slide-${sIdx}` ? (
+                                <>
+                                  <Check className="w-3.5 h-3.5 text-[var(--earth-olive)]" />
+                                  Tersimpan
+                                </>
+                              ) : (
+                                <>
+                                  <Save className="w-3.5 h-3.5 text-[var(--earth-khaki)]" />
+                                  {savingSegment === `hero-slide-${sIdx}`
+                                    ? "..."
+                                    : `Simpan Slide #${slide.id}`}
+                                </>
+                              )}
+                            </button>
+                          </div>
                         </div>
                       </div>
                     ))}
                   </div>
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      saveLayoutSegment("hero", "Hero Banner Utama", {
+                        hero: draftLayout.hero,
+                      })
+                    }
+                    disabled={savingSegment === "hero"}
+                    className="btn-ssg w-full py-2.5 text-xs"
+                  >
+                    {savedSegment === "hero" ? (
+                      <>
+                        <Check className="w-4 h-4" /> Segmen Hero Banner
+                        Tersimpan!
+                      </>
+                    ) : (
+                      <>
+                        <Save className="w-4 h-4" />
+                        {savingSegment === "hero"
+                          ? "Menyimpan Hero Banner..."
+                          : "Simpan Segmen Hero Banner"}
+                      </>
+                    )}
+                  </button>
                 </div>
 
                 {/* 1F. Editor Seksi Intro & 3 Kartu Visual */}
@@ -1461,7 +1644,13 @@ export default function AdminDashboardPage() {
                                 className="px-2.5 py-1.5 bg-[var(--earth-cream)] text-xs text-[var(--earth-umber)]"
                               />
                             </div>
-                            <div className="flex items-center gap-2">
+                            <span className="text-[10px] font-bold text-[var(--earth-khaki)]/90 block">
+                              📁 Folder Supabase:{" "}
+                              <code className="text-[var(--earth-cream)] bg-black/40 px-1.5 py-0.5 rounded">
+                                images/02-sambutan-kartu/kartu-{cIdx + 1}
+                              </code>
+                            </span>
+                            <div className="flex flex-wrap sm:flex-nowrap items-center gap-2">
                               <img
                                 src={card.image}
                                 alt={card.title}
@@ -1490,7 +1679,7 @@ export default function AdminDashboardPage() {
                                 <Upload className="w-3 h-3" />
                                 {uploadingField === `intro-card-${cIdx}`
                                   ? "..."
-                                  : "Upload"}
+                                  : "Pilih Foto"}
                                 <input
                                   type="file"
                                   accept="image/*"
@@ -1498,9 +1687,9 @@ export default function AdminDashboardPage() {
                                   onChange={(e) =>
                                     handleFileUpload(
                                       e.target.files?.[0],
-                                      "banners",
+                                      `02-sambutan-kartu/kartu-${cIdx + 1}`,
                                       `intro-card-${cIdx}`,
-                                      async (url) => {
+                                      (url) => {
                                         const next = [
                                           ...draftLayout.intro.cards,
                                         ];
@@ -1508,25 +1697,76 @@ export default function AdminDashboardPage() {
                                           ...next[cIdx],
                                           image: url,
                                         };
-                                        const nextLayout = {
+                                        setDraftLayout({
                                           ...draftLayout,
                                           intro: {
                                             ...draftLayout.intro,
                                             cards: next,
                                           },
-                                        };
-                                        setDraftLayout(nextLayout);
-                                        await updateSiteSettings(nextLayout);
+                                        });
                                       }
                                     )
                                   }
                                 />
                               </label>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  saveLayoutSegment(
+                                    `intro-card-save-${cIdx}`,
+                                    `Kartu Pintasan #${cIdx + 1}`,
+                                    { intro: draftLayout.intro }
+                                  )
+                                }
+                                disabled={
+                                  savingSegment === `intro-card-save-${cIdx}`
+                                }
+                                className="px-2.5 py-1.5 rounded-lg bg-[var(--earth-umber)] border border-[var(--earth-khaki)] text-[var(--earth-cream)] text-[10px] font-extrabold uppercase cursor-pointer shrink-0 flex items-center gap-1"
+                              >
+                                {savedSegment === `intro-card-save-${cIdx}` ? (
+                                  <>
+                                    <Check className="w-3 h-3 text-[var(--earth-olive)]" />
+                                    Tersimpan
+                                  </>
+                                ) : (
+                                  <>
+                                    <Save className="w-3 h-3 text-[var(--earth-khaki)]" />
+                                    Simpan Foto
+                                  </>
+                                )}
+                              </button>
                             </div>
                           </div>
                         ))}
                       </div>
                     )}
+
+                    <button
+                      type="button"
+                      onClick={() =>
+                        saveLayoutSegment(
+                          "intro",
+                          "Seksi Sambutan & 3 Kartu Pintasan",
+                          { intro: draftLayout.intro }
+                        )
+                      }
+                      disabled={savingSegment === "intro"}
+                      className="btn-ssg w-full py-2.5 text-xs mt-2"
+                    >
+                      {savedSegment === "intro" ? (
+                        <>
+                          <Check className="w-4 h-4" /> Seksi Sambutan &amp; 3
+                          Kartu Tersimpan!
+                        </>
+                      ) : (
+                        <>
+                          <Save className="w-4 h-4" />
+                          {savingSegment === "intro"
+                            ? "Menyimpan..."
+                            : "Simpan Segmen Sambutan & 3 Kartu"}
+                        </>
+                      )}
+                    </button>
                   </div>
                 </div>
 
@@ -1618,6 +1858,12 @@ export default function AdminDashboardPage() {
                         placeholder="URL Foto Kiri"
                         className="w-full px-2.5 py-1.5 bg-[var(--earth-cream)] text-xs text-[var(--earth-umber)]"
                       />
+                      <span className="text-[10px] font-bold text-[var(--earth-khaki)]/90 block">
+                        📁 Folder Supabase:{" "}
+                        <code className="text-[var(--earth-cream)] bg-black/40 px-1.5 py-0.5 rounded">
+                          images/03-split-banner/banner-kiri
+                        </code>
+                      </span>
                       <div className="flex items-center gap-2">
                         <img
                           src={draftLayout.splitBanner.leftImage}
@@ -1628,7 +1874,7 @@ export default function AdminDashboardPage() {
                           <Upload className="w-3 h-3" />
                           {uploadingField === "split-left"
                             ? "Mengunggah..."
-                            : "Upload Foto Kiri"}
+                            : "Pilih Foto Kiri"}
                           <input
                             type="file"
                             accept="image/*"
@@ -1636,24 +1882,46 @@ export default function AdminDashboardPage() {
                             onChange={(e) =>
                               handleFileUpload(
                                 e.target.files?.[0],
-                                "banners",
+                                "03-split-banner/banner-kiri",
                                 "split-left",
-                                async (url) => {
-                                  const nextLayout = {
+                                (url) => {
+                                  setDraftLayout({
                                     ...draftLayout,
                                     splitBanner: {
                                       ...draftLayout.splitBanner,
                                       leftImage: url,
                                     },
-                                  };
-                                  setDraftLayout(nextLayout);
-                                  await updateSiteSettings(nextLayout);
+                                  });
                                 }
                               )
                             }
                           />
                         </label>
                       </div>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          saveLayoutSegment(
+                            "split-left-save",
+                            "Foto & Banner Kiri",
+                            { splitBanner: draftLayout.splitBanner }
+                          )
+                        }
+                        disabled={savingSegment === "split-left-save"}
+                        className="w-full py-2 px-3 rounded-lg bg-[var(--earth-umber)] border border-[var(--earth-khaki)] text-[var(--earth-cream)] text-[10px] font-extrabold uppercase tracking-wider flex items-center justify-center gap-1.5 cursor-pointer"
+                      >
+                        {savedSegment === "split-left-save" ? (
+                          <>
+                            <Check className="w-3.5 h-3.5 text-[var(--earth-olive)]" />
+                            Banner Kiri Tersimpan!
+                          </>
+                        ) : (
+                          <>
+                            <Save className="w-3.5 h-3.5 text-[var(--earth-khaki)]" />
+                            Simpan Foto &amp; Banner Kiri
+                          </>
+                        )}
+                      </button>
                     </div>
 
                     {/* Kanan */}
@@ -1738,6 +2006,12 @@ export default function AdminDashboardPage() {
                         placeholder="URL Foto Kanan"
                         className="w-full px-2.5 py-1.5 bg-[var(--earth-cream)] text-xs text-[var(--earth-umber)]"
                       />
+                      <span className="text-[10px] font-bold text-[var(--earth-khaki)]/90 block">
+                        📁 Folder Supabase:{" "}
+                        <code className="text-[var(--earth-cream)] bg-black/40 px-1.5 py-0.5 rounded">
+                          images/03-split-banner/banner-kanan
+                        </code>
+                      </span>
                       <div className="flex items-center gap-2">
                         <img
                           src={draftLayout.splitBanner.rightImage}
@@ -1748,7 +2022,7 @@ export default function AdminDashboardPage() {
                           <Upload className="w-3 h-3" />
                           {uploadingField === "split-right"
                             ? "Mengunggah..."
-                            : "Upload Foto Kanan"}
+                            : "Pilih Foto Kanan"}
                           <input
                             type="file"
                             accept="image/*"
@@ -1756,32 +2030,81 @@ export default function AdminDashboardPage() {
                             onChange={(e) =>
                               handleFileUpload(
                                 e.target.files?.[0],
-                                "banners",
+                                "03-split-banner/banner-kanan",
                                 "split-right",
-                                async (url) => {
-                                  const nextLayout = {
+                                (url) => {
+                                  setDraftLayout({
                                     ...draftLayout,
                                     splitBanner: {
                                       ...draftLayout.splitBanner,
                                       rightImage: url,
                                     },
-                                  };
-                                  setDraftLayout(nextLayout);
-                                  await updateSiteSettings(nextLayout);
+                                  });
                                 }
                               )
                             }
                           />
                         </label>
                       </div>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          saveLayoutSegment(
+                            "split-right-save",
+                            "Foto & Banner Kanan",
+                            { splitBanner: draftLayout.splitBanner }
+                          )
+                        }
+                        disabled={savingSegment === "split-right-save"}
+                        className="w-full py-2 px-3 rounded-lg bg-[var(--earth-umber)] border border-[var(--earth-khaki)] text-[var(--earth-cream)] text-[10px] font-extrabold uppercase tracking-wider flex items-center justify-center gap-1.5 cursor-pointer"
+                      >
+                        {savedSegment === "split-right-save" ? (
+                          <>
+                            <Check className="w-3.5 h-3.5 text-[var(--earth-olive)]" />
+                            Banner Kanan Tersimpan!
+                          </>
+                        ) : (
+                          <>
+                            <Save className="w-3.5 h-3.5 text-[var(--earth-khaki)]" />
+                            Simpan Foto &amp; Banner Kanan
+                          </>
+                        )}
+                      </button>
                     </div>
                   </div>
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      saveLayoutSegment(
+                        "splitBanner",
+                        "Banner 2 Kolom (Cerita & Peta)",
+                        { splitBanner: draftLayout.splitBanner }
+                      )
+                    }
+                    disabled={savingSegment === "splitBanner"}
+                    className="btn-ssg w-full py-2.5 text-xs"
+                  >
+                    {savedSegment === "splitBanner" ? (
+                      <>
+                        <Check className="w-4 h-4" /> Kedua Banner 2 Kolom
+                        Tersimpan!
+                      </>
+                    ) : (
+                      <>
+                        <Save className="w-4 h-4" />
+                        {savingSegment === "splitBanner"
+                          ? "Menyimpan..."
+                          : "Simpan Segmen Banner 2 Kolom"}
+                      </>
+                    )}
+                  </button>
                 </div>
 
                 {/* 1G. Editor Header, Footer & Pesan WhatsApp Default */}
                 <div className="coffee-panel p-6 space-y-4">
                   <h3 className="font-heading font-extrabold text-sm text-[var(--earth-cream)] uppercase tracking-wider">
-                    Identitas Header, Footer &amp; Template WhatsApp
+                    Identitas Header, Logo, Footer &amp; Template WhatsApp
                   </h3>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -1862,55 +2185,88 @@ export default function AdminDashboardPage() {
                     </div>
                   </div>
 
-                  {/* Logo Upload (Auto-Saves!) */}
-                  <div className="flex items-center gap-3">
-                    <img
-                      src={draftLayout.header.logoUrl || "/logo-kbh.jpg"}
-                      alt="Logo"
-                      className="w-11 h-11 rounded-full object-cover border border-[var(--earth-khaki)]"
-                    />
-                    <input
-                      type="text"
-                      value={draftLayout.header.logoUrl}
-                      onChange={(e) =>
-                        setDraftLayout({
-                          ...draftLayout,
-                          header: {
-                            ...draftLayout.header,
-                            logoUrl: e.target.value,
-                          },
-                        })
-                      }
-                      className="flex-1 px-3 py-2 bg-[var(--earth-cream)] text-xs text-[var(--earth-umber)]"
-                      placeholder="URL Logo Website"
-                    />
-                    <label className="px-3 py-2 rounded-xl bg-[var(--earth-olive)] text-white text-[11px] font-extrabold uppercase tracking-wider flex items-center gap-1.5 cursor-pointer shrink-0">
-                      <Upload className="w-3.5 h-3.5" />
-                      {uploadingField === "logo" ? "..." : "Ganti Logo"}
-                      <input
-                        type="file"
-                        accept="image/*"
-                        className="hidden"
-                        onChange={(e) =>
-                          handleFileUpload(
-                            e.target.files?.[0],
-                            "brand",
-                            "logo",
-                            async (url) => {
-                              const nextLayout = {
-                                ...draftLayout,
-                                header: {
-                                  ...draftLayout.header,
-                                  logoUrl: url,
-                                },
-                              };
-                              setDraftLayout(nextLayout);
-                              await updateSiteSettings(nextLayout);
-                            }
-                          )
-                        }
+                  {/* Logo Upload + Tombol Simpan Logo & Header */}
+                  <div className="p-3.5 rounded-xl bg-black/20 border border-[var(--earth-khaki)]/40 space-y-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-[10px] font-extrabold uppercase tracking-wider text-[var(--earth-khaki)] block">
+                        Logo Utama Website (Header &amp; Footer)
+                      </span>
+                      <span className="text-[10px] font-bold text-[var(--earth-khaki)]/90">
+                        📁 Folder Supabase:{" "}
+                        <code className="text-[var(--earth-cream)] bg-black/40 px-1.5 py-0.5 rounded">
+                          images/04-header-logo/logo-utama
+                        </code>
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap sm:flex-nowrap items-center gap-2.5">
+                      <img
+                        src={draftLayout.header.logoUrl || "/logo-kbh.jpg"}
+                        alt="Logo"
+                        className="w-11 h-11 rounded-full object-cover border border-[var(--earth-khaki)] shrink-0"
                       />
-                    </label>
+                      <input
+                        type="text"
+                        value={draftLayout.header.logoUrl}
+                        onChange={(e) =>
+                          setDraftLayout({
+                            ...draftLayout,
+                            header: {
+                              ...draftLayout.header,
+                              logoUrl: e.target.value,
+                            },
+                          })
+                        }
+                        className="flex-1 px-3 py-2 bg-[var(--earth-cream)] text-xs text-[var(--earth-umber)]"
+                        placeholder="URL Logo Website"
+                      />
+                      <label className="px-3 py-2 rounded-xl bg-[var(--earth-olive)] text-white text-[11px] font-extrabold uppercase tracking-wider flex items-center gap-1.5 cursor-pointer shrink-0">
+                        <Upload className="w-3.5 h-3.5" />
+                        {uploadingField === "logo" ? "..." : "Pilih Logo"}
+                        <input
+                          type="file"
+                          accept="image/*"
+                          className="hidden"
+                          onChange={(e) =>
+                            handleFileUpload(
+                              e.target.files?.[0],
+                              "04-header-logo/logo-utama",
+                              "logo",
+                              (url) => {
+                                setDraftLayout({
+                                  ...draftLayout,
+                                  header: {
+                                    ...draftLayout.header,
+                                    logoUrl: url,
+                                  },
+                                });
+                              }
+                            )
+                          }
+                        />
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          saveLayoutSegment("header", "Logo & Header Website", {
+                            header: draftLayout.header,
+                          })
+                        }
+                        disabled={savingSegment === "header"}
+                        className="px-3.5 py-2 rounded-xl bg-[var(--earth-umber)] border-2 border-[var(--earth-khaki)] text-[var(--earth-cream)] text-[11px] font-extrabold uppercase tracking-wider flex items-center gap-1.5 cursor-pointer shrink-0"
+                      >
+                        {savedSegment === "header" ? (
+                          <>
+                            <Check className="w-3.5 h-3.5 text-[var(--earth-olive)]" />
+                            Logo Tersimpan!
+                          </>
+                        ) : (
+                          <>
+                            <Save className="w-3.5 h-3.5 text-[var(--earth-khaki)]" />
+                            Simpan Logo &amp; Header
+                          </>
+                        )}
+                      </button>
+                    </div>
                   </div>
 
                   <div>
@@ -2013,14 +2369,34 @@ export default function AdminDashboardPage() {
 
                   <button
                     type="button"
-                    onClick={handleSaveLayout}
-                    disabled={savingLayout}
+                    onClick={() =>
+                      saveLayoutSegment(
+                        "footerAndWa",
+                        "Identitas Header, Footer & Pesan WA",
+                        {
+                          header: draftLayout.header,
+                          footer: draftLayout.footer,
+                          whatsappDefaultMessage:
+                            draftLayout.whatsappDefaultMessage,
+                        }
+                      )
+                    }
+                    disabled={savingSegment === "footerAndWa"}
                     className="btn-ssg w-full py-3"
                   >
-                    <Save className="w-4 h-4" />
-                    {savingLayout
-                      ? "Menyimpan..."
-                      : "Simpan Semua Perubahan Layout"}
+                    {savedSegment === "footerAndWa" ? (
+                      <>
+                        <Check className="w-4 h-4" /> Header, Footer &amp; Pesan
+                        WA Tersimpan!
+                      </>
+                    ) : (
+                      <>
+                        <Save className="w-4 h-4" />
+                        {savingSegment === "footerAndWa"
+                          ? "Menyimpan..."
+                          : "Simpan Segmen Header, Footer & Pesan WA"}
+                      </>
+                    )}
                   </button>
                 </div>
               </div>
@@ -2199,11 +2575,22 @@ export default function AdminDashboardPage() {
                 </div>
               </div>
 
-              {/* Foto Utama Produk + Upload Langsung */}
-              <div className="space-y-2">
-                <label className="text-[11px] font-extrabold uppercase tracking-wider text-[var(--earth-khaki)] block">
-                  Foto Utama Kemasan / Produk
-                </label>
+              {/* Foto Utama Produk + Tombol Simpan Foto Khusus */}
+              <div className="p-3.5 rounded-xl bg-black/20 border border-[var(--earth-khaki)]/40 space-y-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <label className="text-[11px] font-extrabold uppercase tracking-wider text-[var(--earth-khaki)] block">
+                    Segmen Foto Utama &amp; Galeri Produk
+                  </label>
+                  <span className="text-[10px] font-bold text-[var(--earth-khaki)]/90">
+                    📁 Folder Supabase:{" "}
+                    <code className="text-[var(--earth-cream)] bg-black/40 px-1.5 py-0.5 rounded">
+                      images/05-produk-kopi/
+                      {editingProductId
+                        ? `produk-${editingProductId}`
+                        : "foto-utama"}
+                    </code>
+                  </span>
+                </div>
                 <div className="flex items-center gap-3">
                   <img
                     src={prodForm.fotoUrl}
@@ -2222,19 +2609,12 @@ export default function AdminDashboardPage() {
                       onChange={(e) =>
                         handleFileUpload(
                           e.target.files?.[0],
-                          "products",
+                          editingProductId
+                            ? `05-produk-kopi/produk-${editingProductId}/utama`
+                            : "05-produk-kopi/foto-utama",
                           "prod-foto",
-                          async (url) => {
+                          (url) => {
                             setProdForm((prev) => ({ ...prev, fotoUrl: url }));
-                            if (editingProductId) {
-                              const nextFotos = [
-                                url,
-                                ...prodForm.extraFotos.filter(Boolean),
-                              ];
-                              await updateProduct(editingProductId, {
-                                foto: nextFotos,
-                              });
-                            }
                           }
                         )
                       }
@@ -2250,74 +2630,87 @@ export default function AdminDashboardPage() {
                   placeholder="Atau tempel URL foto utama..."
                   className="w-full px-3 py-2 bg-[var(--earth-cream)] border border-[var(--earth-khaki)] text-xs text-[var(--earth-umber)]"
                 />
-              </div>
 
-              {/* Galeri Foto Tambahan */}
-              <div className="space-y-2 pt-1">
-                <div className="flex items-center justify-between">
-                  <label className="text-[10px] font-extrabold uppercase tracking-wider text-[var(--earth-khaki)]">
-                    Galeri Foto Tambahan ({prodForm.extraFotos.length} foto)
-                  </label>
-                  <label className="px-2.5 py-1 rounded-lg bg-black/30 border border-[var(--earth-khaki)]/50 text-[10px] font-bold uppercase text-[var(--earth-cream)] cursor-pointer flex items-center gap-1 hover:bg-black/50">
-                    <Plus className="w-3 h-3" />
-                    {uploadingField === "prod-extra"
-                      ? "Mengunggah..."
-                      : "Tambah Foto Galeri"}
-                    <input
-                      type="file"
-                      accept="image/*"
-                      className="hidden"
-                      onChange={(e) =>
-                        handleFileUpload(
-                          e.target.files?.[0],
-                          "products",
-                          "prod-extra",
-                          async (url) => {
-                            const nextExtra = [...prodForm.extraFotos, url];
-                            setProdForm((prev) => ({
-                              ...prev,
-                              extraFotos: nextExtra,
-                            }));
-                            if (editingProductId) {
-                              await updateProduct(editingProductId, {
-                                foto: [prodForm.fotoUrl, ...nextExtra].filter(
-                                  Boolean
-                                ),
-                              });
+                {/* Galeri Foto Tambahan */}
+                <div className="space-y-2 pt-1">
+                  <div className="flex items-center justify-between">
+                    <label className="text-[10px] font-extrabold uppercase tracking-wider text-[var(--earth-khaki)]">
+                      Galeri Foto Tambahan ({prodForm.extraFotos.length} foto)
+                    </label>
+                    <label className="px-2.5 py-1 rounded-lg bg-black/30 border border-[var(--earth-khaki)]/50 text-[10px] font-bold uppercase text-[var(--earth-cream)] cursor-pointer flex items-center gap-1 hover:bg-black/50">
+                      <Plus className="w-3 h-3" />
+                      {uploadingField === "prod-extra"
+                        ? "Mengunggah..."
+                        : "Tambah Foto Galeri"}
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={(e) =>
+                          handleFileUpload(
+                            e.target.files?.[0],
+                            editingProductId
+                              ? `05-produk-kopi/produk-${editingProductId}/galeri`
+                              : "05-produk-kopi/galeri",
+                            "prod-extra",
+                            (url) => {
+                              setProdForm((prev) => ({
+                                ...prev,
+                                extraFotos: [...prev.extraFotos, url],
+                              }));
                             }
-                          }
-                        )
-                      }
-                    />
-                  </label>
-                </div>
-                {prodForm.extraFotos.length > 0 && (
-                  <div className="flex flex-wrap gap-2">
-                    {prodForm.extraFotos.map((imgUrl, idx) => (
-                      <div key={idx} className="relative group">
-                        <img
-                          src={imgUrl}
-                          alt={`Galeri ${idx + 2}`}
-                          className="w-12 h-12 rounded-lg object-cover border border-[var(--earth-khaki)]"
-                        />
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setProdForm({
-                              ...prodForm,
-                              extraFotos: prodForm.extraFotos.filter(
-                                (_, i) => i !== idx
-                              ),
-                            })
-                          }
-                          className="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-red-600 text-white flex items-center justify-center text-[10px] cursor-pointer"
-                          title="Hapus foto ini"
-                        >
-                          <X className="w-2.5 h-2.5" />
-                        </button>
-                      </div>
-                    ))}
+                          )
+                        }
+                      />
+                    </label>
                   </div>
+                  {prodForm.extraFotos.length > 0 && (
+                    <div className="flex flex-wrap gap-2">
+                      {prodForm.extraFotos.map((imgUrl, idx) => (
+                        <div key={idx} className="relative group">
+                          <img
+                            src={imgUrl}
+                            alt={`Galeri ${idx + 2}`}
+                            className="w-12 h-12 rounded-lg object-cover border border-[var(--earth-khaki)]"
+                          />
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setProdForm({
+                                ...prodForm,
+                                extraFotos: prodForm.extraFotos.filter(
+                                  (_, i) => i !== idx
+                                ),
+                              })
+                            }
+                            className="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-red-600 text-white flex items-center justify-center text-[10px] cursor-pointer"
+                            title="Hapus foto ini"
+                          >
+                            <X className="w-2.5 h-2.5" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                {editingProductId && (
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      const nextFotos = [
+                        prodForm.fotoUrl,
+                        ...prodForm.extraFotos.filter(Boolean),
+                      ].filter(Boolean);
+                      await updateProduct(editingProductId, {
+                        foto: nextFotos,
+                      });
+                    }}
+                    className="w-full py-2.5 px-3 rounded-xl bg-[var(--earth-umber)] border-2 border-[var(--earth-khaki)] text-[var(--earth-cream)] text-xs font-extrabold uppercase tracking-wider flex items-center justify-center gap-1.5 cursor-pointer hover:bg-black/60"
+                  >
+                    <Save className="w-3.5 h-3.5 text-[var(--earth-khaki)]" />
+                    Simpan Segmen Foto Produk Ini Saja
+                  </button>
                 )}
               </div>
 
@@ -2366,7 +2759,7 @@ export default function AdminDashboardPage() {
                 >
                   <div className="flex items-center gap-3.5 min-w-0">
                     <img
-                      src={p.foto?.[0]}
+                      src={pendingCardPhotos[`prod-${p.id}`] || p.foto?.[0]}
                       alt={p.nama}
                       className="w-16 h-16 rounded-xl object-cover shrink-0 border border-[var(--earth-khaki)]"
                     />
@@ -2380,18 +2773,23 @@ export default function AdminDashboardPage() {
                       <p className="text-xs font-extrabold text-[var(--earth-olive)]">
                         {formatRupiah(p.harga)} / {p.berat}g
                       </p>
+                      {pendingCardPhotos[`prod-${p.id}`] && (
+                        <span className="text-[10px] font-bold text-amber-300 block mt-0.5">
+                          Foto baru dipilih — Klik &ldquo;Simpan Foto&rdquo;
+                        </span>
+                      )}
                     </div>
                   </div>
-                  <div className="flex items-center gap-2 shrink-0">
+                  <div className="flex flex-wrap items-center gap-2 shrink-0">
                     <label
                       className="px-2.5 py-2 rounded-xl bg-[var(--earth-olive)] hover:opacity-90 border border-[var(--earth-khaki)] text-white text-[10px] font-extrabold uppercase tracking-wider flex items-center gap-1 cursor-pointer"
-                      title="Ganti Foto Utama Produk Ini Secara Langsung"
+                      title="Pilih Foto Baru untuk Produk Ini"
                     >
                       <Upload className="w-3.5 h-3.5" />
                       <span>
                         {uploadingField === `card-prod-${p.id}`
                           ? "Upload..."
-                          : "Ganti Foto"}
+                          : "Pilih Foto"}
                       </span>
                       <input
                         type="file"
@@ -2400,27 +2798,66 @@ export default function AdminDashboardPage() {
                         onChange={(e) =>
                           handleFileUpload(
                             e.target.files?.[0],
-                            "products",
+                            `05-produk-kopi/produk-${p.id}/utama`,
                             `card-prod-${p.id}`,
-                            async (url) => {
-                              const nextFotos = [
-                                url,
-                                ...(p.foto && p.foto.length > 1
-                                  ? p.foto.slice(1)
-                                  : []),
-                              ];
-                              await updateProduct(p.id, { foto: nextFotos });
-                              if (editingProductId === p.id) {
-                                setProdForm((prev) => ({
-                                  ...prev,
-                                  fotoUrl: url,
-                                }));
-                              }
+                            (url) => {
+                              setPendingCardPhotos((prev) => ({
+                                ...prev,
+                                [`prod-${p.id}`]: url,
+                              }));
                             }
                           )
                         }
                       />
                     </label>
+                    {pendingCardPhotos[`prod-${p.id}`] && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            const url = pendingCardPhotos[`prod-${p.id}`];
+                            if (!url) return;
+                            const nextFotos = [
+                              url,
+                              ...(p.foto && p.foto.length > 1
+                                ? p.foto.slice(1)
+                                : []),
+                            ];
+                            await updateProduct(p.id, { foto: nextFotos });
+                            if (editingProductId === p.id) {
+                              setProdForm((prev) => ({
+                                ...prev,
+                                fotoUrl: url,
+                              }));
+                            }
+                            setPendingCardPhotos((prev) => {
+                              const copy = { ...prev };
+                              delete copy[`prod-${p.id}`];
+                              return copy;
+                            });
+                          }}
+                          className="px-2.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-600 border border-white/40 text-white text-[10px] font-extrabold uppercase tracking-wider flex items-center gap-1 cursor-pointer"
+                          title="Simpan Foto Produk Ini"
+                        >
+                          <Save className="w-3.5 h-3.5" />
+                          <span>Simpan Foto</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setPendingCardPhotos((prev) => {
+                              const copy = { ...prev };
+                              delete copy[`prod-${p.id}`];
+                              return copy;
+                            })
+                          }
+                          className="p-2 rounded-xl bg-black/40 border border-white/20 text-white text-[10px] cursor-pointer"
+                          title="Batalkan Pilihan Foto"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      </>
+                    )}
                     <Link
                       href={`/products/${p.id}`}
                       className="p-2.5 rounded-xl bg-black/30 border border-[var(--earth-khaki)]/50 text-[var(--earth-cream)] hover:bg-black/50"
@@ -2633,11 +3070,22 @@ export default function AdminDashboardPage() {
                 </div>
               </div>
 
-              {/* Upload Foto Kebun */}
-              <div className="space-y-2">
-                <label className="text-[11px] font-extrabold uppercase tracking-wider text-[var(--earth-khaki)] block">
-                  Foto Lahan / Kebun
-                </label>
+              {/* Upload Foto Kebun + Tombol Simpan Foto Kebun */}
+              <div className="p-3.5 rounded-xl bg-black/20 border border-[var(--earth-khaki)]/40 space-y-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <label className="text-[11px] font-extrabold uppercase tracking-wider text-[var(--earth-khaki)] block">
+                    Segmen Foto Lahan / Kebun
+                  </label>
+                  <span className="text-[10px] font-bold text-[var(--earth-khaki)]/90">
+                    📁 Folder Supabase:{" "}
+                    <code className="text-[var(--earth-cream)] bg-black/40 px-1.5 py-0.5 rounded">
+                      images/06-peta-kebun/
+                      {editingLocationId
+                        ? `kebun-${editingLocationId}`
+                        : "foto-kebun"}
+                    </code>
+                  </span>
+                </div>
                 <div className="flex items-center gap-3">
                   <img
                     src={locForm.foto}
@@ -2648,7 +3096,7 @@ export default function AdminDashboardPage() {
                     <Upload className="w-4 h-4" />
                     {uploadingField === "loc-foto"
                       ? "Mengunggah..."
-                      : "Upload Foto Kebun"}
+                      : "Pilih Foto Kebun"}
                     <input
                       type="file"
                       accept="image/*"
@@ -2656,15 +3104,12 @@ export default function AdminDashboardPage() {
                       onChange={(e) =>
                         handleFileUpload(
                           e.target.files?.[0],
-                          "locations",
+                          editingLocationId
+                            ? `06-peta-kebun/kebun-${editingLocationId}`
+                            : "06-peta-kebun/foto-kebun",
                           "loc-foto",
-                          async (url) => {
+                          (url) => {
                             setLocForm((prev) => ({ ...prev, foto: url }));
-                            if (editingLocationId) {
-                              await updateLocation(editingLocationId, {
-                                foto: url,
-                              });
-                            }
                           }
                         )
                       }
@@ -2680,6 +3125,20 @@ export default function AdminDashboardPage() {
                   placeholder="Atau tempel URL foto kebun..."
                   className="w-full px-3 py-2 bg-[var(--earth-cream)] border border-[var(--earth-khaki)] text-xs text-[var(--earth-umber)]"
                 />
+                {editingLocationId && (
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      await updateLocation(editingLocationId, {
+                        foto: locForm.foto,
+                      });
+                    }}
+                    className="w-full py-2.5 px-3 rounded-xl bg-[var(--earth-umber)] border-2 border-[var(--earth-khaki)] text-[var(--earth-cream)] text-xs font-extrabold uppercase tracking-wider flex items-center justify-center gap-1.5 cursor-pointer hover:bg-black/60"
+                  >
+                    <Save className="w-3.5 h-3.5 text-[var(--earth-khaki)]" />
+                    Simpan Segmen Foto Kebun Ini Saja
+                  </button>
+                )}
               </div>
 
               <div>
@@ -2726,7 +3185,7 @@ export default function AdminDashboardPage() {
                 >
                   <div className="flex items-center gap-3.5 min-w-0">
                     <img
-                      src={l.foto}
+                      src={pendingCardPhotos[`loc-${l.id}`] || l.foto}
                       alt={l.nama_kebun}
                       className="w-14 h-14 rounded-xl object-cover border border-[var(--earth-khaki)] shrink-0"
                     />
@@ -2745,18 +3204,23 @@ export default function AdminDashboardPage() {
                       <p className="text-[10px] text-[var(--earth-cream)]/60">
                         Koordinat: {l.latitude}, {l.longitude}
                       </p>
+                      {pendingCardPhotos[`loc-${l.id}`] && (
+                        <span className="text-[10px] font-bold text-amber-300 block mt-0.5">
+                          Foto baru dipilih — Klik &ldquo;Simpan Foto&rdquo;
+                        </span>
+                      )}
                     </div>
                   </div>
-                  <div className="flex items-center gap-2 shrink-0">
+                  <div className="flex flex-wrap items-center gap-2 shrink-0">
                     <label
                       className="px-2.5 py-2 rounded-xl bg-[var(--earth-olive)] hover:opacity-90 border border-[var(--earth-khaki)] text-white text-[10px] font-extrabold uppercase tracking-wider flex items-center gap-1 cursor-pointer"
-                      title="Ganti Foto Kebun Ini Secara Langsung"
+                      title="Pilih Foto Baru untuk Kebun Ini"
                     >
                       <Upload className="w-3.5 h-3.5" />
                       <span>
                         {uploadingField === `card-loc-${l.id}`
                           ? "Upload..."
-                          : "Ganti Foto"}
+                          : "Pilih Foto"}
                       </span>
                       <input
                         type="file"
@@ -2765,18 +3229,57 @@ export default function AdminDashboardPage() {
                         onChange={(e) =>
                           handleFileUpload(
                             e.target.files?.[0],
-                            "locations",
+                            `06-peta-kebun/kebun-${l.id}`,
                             `card-loc-${l.id}`,
-                            async (url) => {
-                              await updateLocation(l.id, { foto: url });
-                              if (editingLocationId === l.id) {
-                                setLocForm((prev) => ({ ...prev, foto: url }));
-                              }
+                            (url) => {
+                              setPendingCardPhotos((prev) => ({
+                                ...prev,
+                                [`loc-${l.id}`]: url,
+                              }));
                             }
                           )
                         }
                       />
                     </label>
+                    {pendingCardPhotos[`loc-${l.id}`] && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            const url = pendingCardPhotos[`loc-${l.id}`];
+                            if (!url) return;
+                            await updateLocation(l.id, { foto: url });
+                            if (editingLocationId === l.id) {
+                              setLocForm((prev) => ({ ...prev, foto: url }));
+                            }
+                            setPendingCardPhotos((prev) => {
+                              const copy = { ...prev };
+                              delete copy[`loc-${l.id}`];
+                              return copy;
+                            });
+                          }}
+                          className="px-2.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-600 border border-white/40 text-white text-[10px] font-extrabold uppercase tracking-wider flex items-center gap-1 cursor-pointer"
+                          title="Simpan Foto Kebun Ini"
+                        >
+                          <Save className="w-3.5 h-3.5" />
+                          <span>Simpan Foto</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setPendingCardPhotos((prev) => {
+                              const copy = { ...prev };
+                              delete copy[`loc-${l.id}`];
+                              return copy;
+                            })
+                          }
+                          className="p-2 rounded-xl bg-black/40 border border-white/20 text-white text-[10px] cursor-pointer"
+                          title="Batalkan Pilihan Foto"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      </>
+                    )}
                     <Link
                       href={`/peta?kebun=${l.id}`}
                       className="p-2.5 rounded-xl bg-black/30 border border-[var(--earth-khaki)]/50 text-[var(--earth-cream)] hover:bg-black/50"
@@ -2908,11 +3411,22 @@ export default function AdminDashboardPage() {
                 </div>
               </div>
 
-              {/* Upload Thumbnail Cerita */}
-              <div className="space-y-2">
-                <label className="text-[11px] font-extrabold uppercase tracking-wider text-[var(--earth-khaki)] block">
-                  Foto Sampul Cerita
-                </label>
+              {/* Upload Thumbnail Cerita + Tombol Simpan Foto Sampul */}
+              <div className="p-3.5 rounded-xl bg-black/20 border border-[var(--earth-khaki)]/40 space-y-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <label className="text-[11px] font-extrabold uppercase tracking-wider text-[var(--earth-khaki)] block">
+                    Segmen Foto Sampul Cerita
+                  </label>
+                  <span className="text-[10px] font-bold text-[var(--earth-khaki)]/90">
+                    📁 Folder Supabase:{" "}
+                    <code className="text-[var(--earth-cream)] bg-black/40 px-1.5 py-0.5 rounded">
+                      images/07-cerita-kopi/
+                      {editingStoryId
+                        ? `cerita-${editingStoryId}`
+                        : "foto-sampul"}
+                    </code>
+                  </span>
+                </div>
                 <div className="flex items-center gap-3">
                   <img
                     src={storyForm.thumbnail}
@@ -2923,7 +3437,7 @@ export default function AdminDashboardPage() {
                     <Upload className="w-4 h-4" />
                     {uploadingField === "story-foto"
                       ? "Mengunggah..."
-                      : "Upload Foto Sampul"}
+                      : "Pilih Foto Sampul"}
                     <input
                       type="file"
                       accept="image/*"
@@ -2931,18 +3445,15 @@ export default function AdminDashboardPage() {
                       onChange={(e) =>
                         handleFileUpload(
                           e.target.files?.[0],
-                          "stories",
+                          editingStoryId
+                            ? `07-cerita-kopi/cerita-${editingStoryId}`
+                            : "07-cerita-kopi/foto-sampul",
                           "story-foto",
-                          async (url) => {
+                          (url) => {
                             setStoryForm((prev) => ({
                               ...prev,
                               thumbnail: url,
                             }));
-                            if (editingStoryId) {
-                              await updateStory(editingStoryId, {
-                                thumbnail: url,
-                              });
-                            }
                           }
                         )
                       }
@@ -2958,6 +3469,20 @@ export default function AdminDashboardPage() {
                   placeholder="Atau tempel URL foto sampul cerita..."
                   className="w-full px-3 py-2 bg-[var(--earth-cream)] border border-[var(--earth-khaki)] text-xs text-[var(--earth-umber)]"
                 />
+                {editingStoryId && (
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      await updateStory(editingStoryId, {
+                        thumbnail: storyForm.thumbnail,
+                      });
+                    }}
+                    className="w-full py-2.5 px-3 rounded-xl bg-[var(--earth-umber)] border-2 border-[var(--earth-khaki)] text-[var(--earth-cream)] text-xs font-extrabold uppercase tracking-wider flex items-center justify-center gap-1.5 cursor-pointer hover:bg-black/60"
+                  >
+                    <Save className="w-3.5 h-3.5 text-[var(--earth-khaki)]" />
+                    Simpan Segmen Foto Sampul Ini Saja
+                  </button>
+                )}
               </div>
 
               <div>
@@ -3005,7 +3530,7 @@ export default function AdminDashboardPage() {
                 >
                   <div className="flex items-center gap-3.5 min-w-0">
                     <img
-                      src={s.thumbnail}
+                      src={pendingCardPhotos[`story-${s.id}`] || s.thumbnail}
                       alt={s.judul}
                       className="w-16 h-14 rounded-xl object-cover border border-[var(--earth-khaki)] shrink-0"
                     />
@@ -3019,18 +3544,23 @@ export default function AdminDashboardPage() {
                       <p className="text-xs text-[var(--earth-cream)]/75 line-clamp-1">
                         {s.konten}
                       </p>
+                      {pendingCardPhotos[`story-${s.id}`] && (
+                        <span className="text-[10px] font-bold text-amber-300 block mt-0.5">
+                          Foto baru dipilih — Klik &ldquo;Simpan Foto&rdquo;
+                        </span>
+                      )}
                     </div>
                   </div>
-                  <div className="flex items-center gap-2 shrink-0">
+                  <div className="flex flex-wrap items-center gap-2 shrink-0">
                     <label
                       className="px-2.5 py-2 rounded-xl bg-[var(--earth-olive)] hover:opacity-90 border border-[var(--earth-khaki)] text-white text-[10px] font-extrabold uppercase tracking-wider flex items-center gap-1 cursor-pointer"
-                      title="Ganti Foto Sampul Cerita Ini Secara Langsung"
+                      title="Pilih Foto Sampul Baru untuk Cerita Ini"
                     >
                       <Upload className="w-3.5 h-3.5" />
                       <span>
                         {uploadingField === `card-story-${s.id}`
                           ? "Upload..."
-                          : "Ganti Foto"}
+                          : "Pilih Foto"}
                       </span>
                       <input
                         type="file"
@@ -3039,21 +3569,60 @@ export default function AdminDashboardPage() {
                         onChange={(e) =>
                           handleFileUpload(
                             e.target.files?.[0],
-                            "stories",
+                            `07-cerita-kopi/cerita-${s.id}`,
                             `card-story-${s.id}`,
-                            async (url) => {
-                              await updateStory(s.id, { thumbnail: url });
-                              if (editingStoryId === s.id) {
-                                setStoryForm((prev) => ({
-                                  ...prev,
-                                  thumbnail: url,
-                                }));
-                              }
+                            (url) => {
+                              setPendingCardPhotos((prev) => ({
+                                ...prev,
+                                [`story-${s.id}`]: url,
+                              }));
                             }
                           )
                         }
                       />
                     </label>
+                    {pendingCardPhotos[`story-${s.id}`] && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            const url = pendingCardPhotos[`story-${s.id}`];
+                            if (!url) return;
+                            await updateStory(s.id, { thumbnail: url });
+                            if (editingStoryId === s.id) {
+                              setStoryForm((prev) => ({
+                                ...prev,
+                                thumbnail: url,
+                              }));
+                            }
+                            setPendingCardPhotos((prev) => {
+                              const copy = { ...prev };
+                              delete copy[`story-${s.id}`];
+                              return copy;
+                            });
+                          }}
+                          className="px-2.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-600 border border-white/40 text-white text-[10px] font-extrabold uppercase tracking-wider flex items-center gap-1 cursor-pointer"
+                          title="Simpan Foto Sampul Cerita Ini"
+                        >
+                          <Save className="w-3.5 h-3.5" />
+                          <span>Simpan Foto</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setPendingCardPhotos((prev) => {
+                              const copy = { ...prev };
+                              delete copy[`story-${s.id}`];
+                              return copy;
+                            })
+                          }
+                          className="p-2 rounded-xl bg-black/40 border border-white/20 text-white text-[10px] cursor-pointer"
+                          title="Batalkan Pilihan Foto"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      </>
+                    )}
                     <button
                       onClick={() => startEditStory(s)}
                       className="p-2.5 rounded-xl bg-[var(--earth-olive)] border border-[var(--earth-khaki)] text-white cursor-pointer"
@@ -3182,10 +3751,21 @@ export default function AdminDashboardPage() {
                 </div>
 
                 {/* Upload Foto Profil Kontak WA */}
-                <div className="space-y-2">
-                  <label className="text-[10px] font-bold uppercase text-[var(--earth-khaki)] block">
-                    Foto Profil Admin WhatsApp
-                  </label>
+                <div className="p-3.5 rounded-xl bg-black/20 border border-[var(--earth-khaki)]/40 space-y-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <label className="text-[10px] font-bold uppercase text-[var(--earth-khaki)] block">
+                      Segmen Foto Profil Admin WhatsApp
+                    </label>
+                    <span className="text-[10px] font-bold text-[var(--earth-khaki)]/90">
+                      📁 Folder Supabase:{" "}
+                      <code className="text-[var(--earth-cream)] bg-black/40 px-1.5 py-0.5 rounded">
+                        images/08-kontak-wa/
+                        {editingSellerId
+                          ? `admin-${editingSellerId}`
+                          : "foto-profil"}
+                      </code>
+                    </span>
+                  </div>
                   <div className="flex items-center gap-3">
                     <img
                       src={sellerForm.foto || "/logo-kbh.jpg"}
@@ -3205,7 +3785,7 @@ export default function AdminDashboardPage() {
                       <Upload className="w-3.5 h-3.5" />
                       {uploadingField === "seller-foto"
                         ? "..."
-                        : "Upload Foto"}
+                        : "Pilih Foto"}
                       <input
                         type="file"
                         accept="image/*"
@@ -3213,24 +3793,35 @@ export default function AdminDashboardPage() {
                         onChange={(e) =>
                           handleFileUpload(
                             e.target.files?.[0],
-                            "sellers",
+                            editingSellerId
+                              ? `08-kontak-wa/admin-${editingSellerId}`
+                              : "08-kontak-wa/foto-profil",
                             "seller-foto",
-                            async (url) => {
+                            (url) => {
                               setSellerForm((prev) => ({
                                 ...prev,
                                 foto: url,
                               }));
-                              if (editingSellerId) {
-                                await updateSeller(editingSellerId, {
-                                  foto: url,
-                                });
-                              }
                             }
                           )
                         }
                       />
                     </label>
                   </div>
+                  {editingSellerId && (
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        await updateSeller(editingSellerId, {
+                          foto: sellerForm.foto,
+                        });
+                      }}
+                      className="w-full py-2.5 px-3 rounded-xl bg-[var(--earth-umber)] border-2 border-[var(--earth-khaki)] text-[var(--earth-cream)] text-xs font-extrabold uppercase tracking-wider flex items-center justify-center gap-1.5 cursor-pointer hover:bg-black/60"
+                    >
+                      <Save className="w-3.5 h-3.5 text-[var(--earth-khaki)]" />
+                      Simpan Segmen Foto Admin WA Ini Saja
+                    </button>
+                  )}
                 </div>
 
                 <div className="flex gap-2">
@@ -3265,7 +3856,11 @@ export default function AdminDashboardPage() {
                   >
                     <div className="flex items-center gap-3.5 min-w-0">
                       <img
-                        src={s.foto || "/logo-kbh.jpg"}
+                        src={
+                          pendingCardPhotos[`seller-${s.id}`] ||
+                          s.foto ||
+                          "/logo-kbh.jpg"
+                        }
                         alt={s.nama}
                         className="w-12 h-12 rounded-full object-cover border border-[var(--earth-khaki)] shrink-0"
                       />
@@ -3286,18 +3881,23 @@ export default function AdminDashboardPage() {
                         <p className="text-[10px] text-[var(--earth-cream)]/70 truncate">
                           {s.area} &bull; {s.jam_operasional}
                         </p>
+                        {pendingCardPhotos[`seller-${s.id}`] && (
+                          <span className="text-[10px] font-bold text-amber-300 block mt-0.5">
+                            Foto baru dipilih — Klik &ldquo;Simpan Foto&rdquo;
+                          </span>
+                        )}
                       </div>
                     </div>
-                    <div className="flex items-center gap-1.5 shrink-0">
+                    <div className="flex flex-wrap items-center gap-1.5 shrink-0">
                       <label
                         className="px-2.5 py-2 rounded-xl bg-[var(--earth-olive)] hover:opacity-90 border border-[var(--earth-khaki)] text-white text-[10px] font-extrabold uppercase tracking-wider flex items-center gap-1 cursor-pointer"
-                        title="Ganti Foto Admin WA Ini Secara Langsung"
+                        title="Pilih Foto Baru untuk Admin WA Ini"
                       >
                         <Upload className="w-3.5 h-3.5" />
                         <span>
                           {uploadingField === `card-seller-${s.id}`
                             ? "..."
-                            : "Foto"}
+                            : "Pilih Foto"}
                         </span>
                         <input
                           type="file"
@@ -3306,21 +3906,60 @@ export default function AdminDashboardPage() {
                           onChange={(e) =>
                             handleFileUpload(
                               e.target.files?.[0],
-                              "sellers",
+                              `08-kontak-wa/admin-${s.id}`,
                               `card-seller-${s.id}`,
-                              async (url) => {
-                                await updateSeller(s.id, { foto: url });
-                                if (editingSellerId === s.id) {
-                                  setSellerForm((prev) => ({
-                                    ...prev,
-                                    foto: url,
-                                  }));
-                                }
+                              (url) => {
+                                setPendingCardPhotos((prev) => ({
+                                  ...prev,
+                                  [`seller-${s.id}`]: url,
+                                }));
                               }
                             )
                           }
                         />
                       </label>
+                      {pendingCardPhotos[`seller-${s.id}`] && (
+                        <>
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              const url = pendingCardPhotos[`seller-${s.id}`];
+                              if (!url) return;
+                              await updateSeller(s.id, { foto: url });
+                              if (editingSellerId === s.id) {
+                                setSellerForm((prev) => ({
+                                  ...prev,
+                                  foto: url,
+                                }));
+                              }
+                              setPendingCardPhotos((prev) => {
+                                const copy = { ...prev };
+                                delete copy[`seller-${s.id}`];
+                                return copy;
+                              });
+                            }}
+                            className="px-2.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-600 border border-white/40 text-white text-[10px] font-extrabold uppercase tracking-wider flex items-center gap-1 cursor-pointer"
+                            title="Simpan Foto Admin WA Ini"
+                          >
+                            <Save className="w-3.5 h-3.5" />
+                            <span>Simpan Foto</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setPendingCardPhotos((prev) => {
+                                const copy = { ...prev };
+                                delete copy[`seller-${s.id}`];
+                                return copy;
+                              })
+                            }
+                            className="p-2 rounded-xl bg-black/40 border border-white/20 text-white text-[10px] cursor-pointer"
+                            title="Batalkan Pilihan Foto"
+                          >
+                            <X className="w-3.5 h-3.5" />
+                          </button>
+                        </>
+                      )}
                       {idx !== 0 && (
                         <button
                           onClick={() => setPrimarySeller(s.id)}
