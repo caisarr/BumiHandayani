@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseServer } from "@/lib/supabaseServer";
+import { DEFAULT_SITE_SETTINGS, SiteLayoutConfig } from "@/lib/coffeeData";
 import fs from "fs/promises";
 import path from "path";
 import os from "os";
@@ -8,11 +9,62 @@ export const dynamic = "force-dynamic";
 
 const TMP_CONFIG_PATH = path.join(os.tmpdir(), "kbh_site_layout_config.json");
 
+// Ambil URL file gambar terbaru yang ada di dalam folder slot Supabase Storage
+async function getLatestFolderImageUrl(
+  folderPath: string
+): Promise<string | null> {
+  try {
+    const { data: files, error } = await supabaseServer.storage
+      .from("images")
+      .list(folderPath, {
+        limit: 25,
+        sortBy: { column: "created_at", order: "desc" },
+      });
+
+    if (error || !Array.isArray(files) || files.length === 0) return null;
+
+    const imageFiles = files
+      .filter(
+        (f) =>
+          f.name &&
+          !f.name.endsWith(".json") &&
+          !f.name.startsWith(".") &&
+          /\.(jpg|jpeg|png|webp|gif|svg|avif)$/i.test(f.name)
+      )
+      .sort((a, b) => {
+        const timeA = a.created_at ? new Date(a.created_at).getTime() : 0;
+        const timeB = b.created_at ? new Date(b.created_at).getTime() : 0;
+        if (timeB !== timeA) return timeB - timeA;
+        return b.name.localeCompare(a.name);
+      });
+
+    if (imageFiles.length === 0) return null;
+
+    const latestFile = imageFiles[0];
+    const fullPath = `${folderPath}/${latestFile.name}`;
+    const { data } = supabaseServer.storage
+      .from("images")
+      .getPublicUrl(fullPath);
+
+    if (!data?.publicUrl) return null;
+    const versionTag = latestFile.updated_at || latestFile.created_at || "";
+    const cleanVer = versionTag ? new Date(versionTag).getTime() : "";
+    return cleanVer ? `${data.publicUrl}?v=${cleanVer}` : data.publicUrl;
+  } catch {
+    return null;
+  }
+}
+
 // Bersihkan file gambar lama di dalam sub-folder segmen yang tidak lagi dipakai oleh URL aktif
-async function cleanupUnusedSlotImages(folderPath: string, activeUrl: string | undefined) {
+async function cleanupUnusedSlotImages(
+  folderPath: string,
+  activeUrl: string | undefined
+) {
   if (!activeUrl || !activeUrl.includes(`/images/${folderPath}/`)) return;
   try {
-    const activeFileName = activeUrl.split(`/images/${folderPath}/`)[1]?.split("?")[0];
+    const activeFileName = activeUrl
+      .split(`/images/${folderPath}/`)[1]
+      ?.split("?")[0];
     if (!activeFileName) return;
 
     const { data: files } = await supabaseServer.storage
@@ -21,7 +73,12 @@ async function cleanupUnusedSlotImages(folderPath: string, activeUrl: string | u
 
     if (Array.isArray(files) && files.length > 1) {
       const toRemove = files
-        .filter((f) => f.name !== activeFileName && !f.name.endsWith(".json"))
+        .filter(
+          (f) =>
+            f.name !== activeFileName &&
+            !f.name.endsWith(".json") &&
+            !f.name.startsWith(".")
+        )
         .map((f) => `${folderPath}/${f.name}`);
       if (toRemove.length > 0) {
         await supabaseServer.storage.from("images").remove(toRemove);
@@ -32,7 +89,7 @@ async function cleanupUnusedSlotImages(folderPath: string, activeUrl: string | u
   }
 }
 
-async function readCloudSiteSettings(): Promise<Record<string, unknown> | null> {
+async function readCloudSiteSettings(): Promise<Partial<SiteLayoutConfig> | null> {
   try {
     // 1. Cari file state ber-timestamp terbaru di folder '_state/' (bebas cache CDN 100%)
     const { data: listData, error: listErr } = await supabaseServer.storage
@@ -83,51 +140,147 @@ async function readCloudSiteSettings(): Promise<Record<string, unknown> | null> 
   return null;
 }
 
+// Sinkronkan gambar secara langsung dari folder-folder segmentasi di Supabase Storage
+async function syncFolderImagesToSettings(
+  base: Partial<SiteLayoutConfig> | null
+): Promise<SiteLayoutConfig> {
+  const merged: SiteLayoutConfig = {
+    ...DEFAULT_SITE_SETTINGS,
+    ...(base || {}),
+    announcement: {
+      ...DEFAULT_SITE_SETTINGS.announcement,
+      ...(base?.announcement || {}),
+    },
+    header: {
+      ...DEFAULT_SITE_SETTINGS.header,
+      ...(base?.header || {}),
+    },
+    hero: {
+      ...DEFAULT_SITE_SETTINGS.hero,
+      ...(base?.hero || {}),
+      slides:
+        Array.isArray(base?.hero?.slides) && base.hero.slides.length > 0
+          ? base.hero.slides.map((s) => ({ ...s }))
+          : DEFAULT_SITE_SETTINGS.hero.slides.map((s) => ({ ...s })),
+    },
+    intro: {
+      ...DEFAULT_SITE_SETTINGS.intro,
+      ...(base?.intro || {}),
+      cards:
+        Array.isArray(base?.intro?.cards) && base.intro.cards.length > 0
+          ? base.intro.cards.map((c) => ({ ...c }))
+          : DEFAULT_SITE_SETTINGS.intro.cards.map((c) => ({ ...c })),
+    },
+    productShowcase: {
+      ...DEFAULT_SITE_SETTINGS.productShowcase,
+      ...(base?.productShowcase || {}),
+    },
+    splitBanner: {
+      ...DEFAULT_SITE_SETTINGS.splitBanner,
+      ...(base?.splitBanner || {}),
+    },
+    footer: {
+      ...DEFAULT_SITE_SETTINGS.footer,
+      ...(base?.footer || {}),
+    },
+  };
+
+  // Baca gambar terbaru langsung dari masing-masing folder segmentasi di Supabase secara paralel
+  const [
+    slideImages,
+    cardImages,
+    leftBannerImg,
+    rightBannerImg,
+    logoImg,
+  ] = await Promise.all([
+    Promise.all(
+      merged.hero.slides.map((slide, idx) =>
+        getLatestFolderImageUrl(
+          `01-hero-banner/slide-${slide.id || String(idx + 1).padStart(2, "0")}`
+        )
+      )
+    ),
+    Promise.all(
+      merged.intro.cards.map((_, idx) =>
+        getLatestFolderImageUrl(`02-sambutan-kartu/kartu-${idx + 1}`)
+      )
+    ),
+    getLatestFolderImageUrl("03-split-banner/banner-kiri"),
+    getLatestFolderImageUrl("03-split-banner/banner-kanan"),
+    getLatestFolderImageUrl("04-header-logo/logo-utama"),
+  ]);
+
+  slideImages.forEach((imgUrl, idx) => {
+    if (imgUrl && merged.hero.slides[idx]) {
+      merged.hero.slides[idx].image = imgUrl;
+    }
+  });
+
+  cardImages.forEach((imgUrl, idx) => {
+    if (imgUrl && merged.intro.cards[idx]) {
+      merged.intro.cards[idx].image = imgUrl;
+    }
+  });
+
+  if (leftBannerImg) {
+    merged.splitBanner.leftImage = leftBannerImg;
+  }
+  if (rightBannerImg) {
+    merged.splitBanner.rightImage = rightBannerImg;
+  }
+  if (logoImg) {
+    merged.header.logoUrl = logoImg;
+  }
+
+  return merged;
+}
+
 export async function GET() {
-  const cloudConfig = await readCloudSiteSettings();
-  if (cloudConfig) {
+  try {
+    let baseConfig = await readCloudSiteSettings();
+    if (!baseConfig) {
+      try {
+        const rawText = await fs.readFile(TMP_CONFIG_PATH, "utf-8");
+        const parsed = JSON.parse(rawText);
+        if (parsed && typeof parsed === "object") {
+          baseConfig = parsed;
+        }
+      } catch {
+        // abaikan
+      }
+    }
+
+    const resolvedConfig = await syncFolderImagesToSettings(baseConfig);
+
     try {
       await fs.writeFile(
         TMP_CONFIG_PATH,
-        JSON.stringify(cloudConfig, null, 2),
+        JSON.stringify(resolvedConfig, null, 2),
         "utf-8"
       );
     } catch {
       // abaikan
     }
 
-    return NextResponse.json(cloudConfig, {
+    return NextResponse.json(resolvedConfig, {
       status: 200,
       headers: {
         "Cache-Control": "no-store, no-cache, must-revalidate",
       },
     });
-  }
-
-  try {
-    const rawText = await fs.readFile(TMP_CONFIG_PATH, "utf-8");
-    const parsed = JSON.parse(rawText);
-    if (parsed && typeof parsed === "object") {
-      return NextResponse.json(parsed, {
-        status: 200,
+  } catch (err: unknown) {
+    const message =
+      err instanceof Error ? err.message : "Failed to load site settings";
+    return NextResponse.json(
+      { error: message },
+      {
+        status: 500,
         headers: {
           "Cache-Control": "no-store, no-cache, must-revalidate",
         },
-      });
-    }
-  } catch {
-    // Belum ada cache lokal
+      }
+    );
   }
-
-  return NextResponse.json(
-    { error: "Not found" },
-    {
-      status: 404,
-      headers: {
-        "Cache-Control": "no-store, no-cache, must-revalidate",
-      },
-    }
-  );
 }
 
 export async function PUT(req: NextRequest) {
@@ -141,12 +294,16 @@ export async function PUT(req: NextRequest) {
       );
     }
 
+    const existing = await readCloudSiteSettings();
+
     const timestamp =
       typeof body.updatedAt === "number" && body.updatedAt > 0
         ? body.updatedAt
         : Date.now();
 
     const payload = {
+      ...DEFAULT_SITE_SETTINGS,
+      ...(existing || {}),
       ...body,
       updatedAt: timestamp,
     };

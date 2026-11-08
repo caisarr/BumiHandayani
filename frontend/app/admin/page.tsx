@@ -107,10 +107,10 @@ export default function AdminDashboardPage() {
     setSavingSegment(segmentKey);
     try {
       const nextLayout: SiteLayoutConfig = {
-        ...siteSettings,
+        ...draftLayout,
         ...partialUpdate,
       };
-      setDraftLayout((prev) => ({ ...prev, ...partialUpdate }));
+      setDraftLayout(nextLayout);
       await updateSiteSettings(nextLayout, segmentLabel);
       setSavedSegment(segmentKey);
       setTimeout(() => {
@@ -1411,19 +1411,21 @@ export default function AdminDashboardPage() {
                                       String(sIdx + 1).padStart(2, "0")
                                     }`,
                                     `hero-${sIdx}`,
-                                    (url) => {
+                                    async (url) => {
                                       const next = [...draftLayout.hero.slides];
                                       next[sIdx] = {
                                         ...next[sIdx],
                                         image: url,
                                       };
-                                      setDraftLayout({
-                                        ...draftLayout,
-                                        hero: {
-                                          ...draftLayout.hero,
-                                          slides: next,
-                                        },
-                                      });
+                                      const nextHero = {
+                                        ...draftLayout.hero,
+                                        slides: next,
+                                      };
+                                      await saveLayoutSegment(
+                                        `hero-slide-${sIdx}`,
+                                        `Slide Hero #${slide.id}`,
+                                        { hero: nextHero }
+                                      );
                                     }
                                   )
                                 }
@@ -1689,7 +1691,7 @@ export default function AdminDashboardPage() {
                                       e.target.files?.[0],
                                       `02-sambutan-kartu/kartu-${cIdx + 1}`,
                                       `intro-card-${cIdx}`,
-                                      (url) => {
+                                      async (url) => {
                                         const next = [
                                           ...draftLayout.intro.cards,
                                         ];
@@ -1697,13 +1699,15 @@ export default function AdminDashboardPage() {
                                           ...next[cIdx],
                                           image: url,
                                         };
-                                        setDraftLayout({
-                                          ...draftLayout,
-                                          intro: {
-                                            ...draftLayout.intro,
-                                            cards: next,
-                                          },
-                                        });
+                                        const nextIntro = {
+                                          ...draftLayout.intro,
+                                          cards: next,
+                                        };
+                                        await saveLayoutSegment(
+                                          `intro-card-save-${cIdx}`,
+                                          `Kartu Pintasan #${cIdx + 1}`,
+                                          { intro: nextIntro }
+                                        );
                                       }
                                     )
                                   }
@@ -1884,14 +1888,16 @@ export default function AdminDashboardPage() {
                                 e.target.files?.[0],
                                 "03-split-banner/banner-kiri",
                                 "split-left",
-                                (url) => {
-                                  setDraftLayout({
-                                    ...draftLayout,
-                                    splitBanner: {
-                                      ...draftLayout.splitBanner,
-                                      leftImage: url,
-                                    },
-                                  });
+                                async (url) => {
+                                  const nextSplit = {
+                                    ...draftLayout.splitBanner,
+                                    leftImage: url,
+                                  };
+                                  await saveLayoutSegment(
+                                    "split-left-save",
+                                    "Foto & Banner Kiri",
+                                    { splitBanner: nextSplit }
+                                  );
                                 }
                               )
                             }
@@ -2032,14 +2038,16 @@ export default function AdminDashboardPage() {
                                 e.target.files?.[0],
                                 "03-split-banner/banner-kanan",
                                 "split-right",
-                                (url) => {
-                                  setDraftLayout({
-                                    ...draftLayout,
-                                    splitBanner: {
-                                      ...draftLayout.splitBanner,
-                                      rightImage: url,
-                                    },
-                                  });
+                                async (url) => {
+                                  const nextSplit = {
+                                    ...draftLayout.splitBanner,
+                                    rightImage: url,
+                                  };
+                                  await saveLayoutSegment(
+                                    "split-right-save",
+                                    "Foto & Banner Kanan",
+                                    { splitBanner: nextSplit }
+                                  );
                                 }
                               )
                             }
@@ -2231,14 +2239,16 @@ export default function AdminDashboardPage() {
                               e.target.files?.[0],
                               "04-header-logo/logo-utama",
                               "logo",
-                              (url) => {
-                                setDraftLayout({
-                                  ...draftLayout,
-                                  header: {
-                                    ...draftLayout.header,
-                                    logoUrl: url,
-                                  },
-                                });
+                              async (url) => {
+                                const nextHeader = {
+                                  ...draftLayout.header,
+                                  logoUrl: url,
+                                };
+                                await saveLayoutSegment(
+                                  "header",
+                                  "Logo & Header Website",
+                                  { header: nextHeader }
+                                );
                               }
                             )
                           }
@@ -2613,8 +2623,17 @@ export default function AdminDashboardPage() {
                             ? `05-produk-kopi/produk-${editingProductId}/utama`
                             : "05-produk-kopi/foto-utama",
                           "prod-foto",
-                          (url) => {
+                          async (url) => {
                             setProdForm((prev) => ({ ...prev, fotoUrl: url }));
+                            if (editingProductId) {
+                              const nextFotos = [
+                                url,
+                                ...prodForm.extraFotos.filter(Boolean),
+                              ].filter(Boolean);
+                              await updateProduct(editingProductId, {
+                                foto: nextFotos,
+                              });
+                            }
                           }
                         )
                       }
@@ -2800,11 +2819,24 @@ export default function AdminDashboardPage() {
                             e.target.files?.[0],
                             `05-produk-kopi/produk-${p.id}/utama`,
                             `card-prod-${p.id}`,
-                            (url) => {
+                            async (url) => {
                               setPendingCardPhotos((prev) => ({
                                 ...prev,
                                 [`prod-${p.id}`]: url,
                               }));
+                              const nextFotos = [
+                                url,
+                                ...(p.foto && p.foto.length > 1
+                                  ? p.foto.slice(1)
+                                  : []),
+                              ];
+                              await updateProduct(p.id, { foto: nextFotos });
+                              if (editingProductId === p.id) {
+                                setProdForm((prev) => ({
+                                  ...prev,
+                                  fotoUrl: url,
+                                }));
+                              }
                             }
                           )
                         }
@@ -3108,8 +3140,13 @@ export default function AdminDashboardPage() {
                             ? `06-peta-kebun/kebun-${editingLocationId}`
                             : "06-peta-kebun/foto-kebun",
                           "loc-foto",
-                          (url) => {
+                          async (url) => {
                             setLocForm((prev) => ({ ...prev, foto: url }));
+                            if (editingLocationId) {
+                              await updateLocation(editingLocationId, {
+                                foto: url,
+                              });
+                            }
                           }
                         )
                       }
@@ -3231,11 +3268,15 @@ export default function AdminDashboardPage() {
                             e.target.files?.[0],
                             `06-peta-kebun/kebun-${l.id}`,
                             `card-loc-${l.id}`,
-                            (url) => {
+                            async (url) => {
                               setPendingCardPhotos((prev) => ({
                                 ...prev,
                                 [`loc-${l.id}`]: url,
                               }));
+                              await updateLocation(l.id, { foto: url });
+                              if (editingLocationId === l.id) {
+                                setLocForm((prev) => ({ ...prev, foto: url }));
+                              }
                             }
                           )
                         }
@@ -3449,11 +3490,16 @@ export default function AdminDashboardPage() {
                             ? `07-cerita-kopi/cerita-${editingStoryId}`
                             : "07-cerita-kopi/foto-sampul",
                           "story-foto",
-                          (url) => {
+                          async (url) => {
                             setStoryForm((prev) => ({
                               ...prev,
                               thumbnail: url,
                             }));
+                            if (editingStoryId) {
+                              await updateStory(editingStoryId, {
+                                thumbnail: url,
+                              });
+                            }
                           }
                         )
                       }
@@ -3571,11 +3617,18 @@ export default function AdminDashboardPage() {
                             e.target.files?.[0],
                             `07-cerita-kopi/cerita-${s.id}`,
                             `card-story-${s.id}`,
-                            (url) => {
+                            async (url) => {
                               setPendingCardPhotos((prev) => ({
                                 ...prev,
                                 [`story-${s.id}`]: url,
                               }));
+                              await updateStory(s.id, { thumbnail: url });
+                              if (editingStoryId === s.id) {
+                                setStoryForm((prev) => ({
+                                  ...prev,
+                                  thumbnail: url,
+                                }));
+                              }
                             }
                           )
                         }
@@ -3797,11 +3850,16 @@ export default function AdminDashboardPage() {
                               ? `08-kontak-wa/admin-${editingSellerId}`
                               : "08-kontak-wa/foto-profil",
                             "seller-foto",
-                            (url) => {
+                            async (url) => {
                               setSellerForm((prev) => ({
                                 ...prev,
                                 foto: url,
                               }));
+                              if (editingSellerId) {
+                                await updateSeller(editingSellerId, {
+                                  foto: url,
+                                });
+                              }
                             }
                           )
                         }
@@ -3908,11 +3966,18 @@ export default function AdminDashboardPage() {
                               e.target.files?.[0],
                               `08-kontak-wa/admin-${s.id}`,
                               `card-seller-${s.id}`,
-                              (url) => {
+                              async (url) => {
                                 setPendingCardPhotos((prev) => ({
                                   ...prev,
                                   [`seller-${s.id}`]: url,
                                 }));
+                                await updateSeller(s.id, { foto: url });
+                                if (editingSellerId === s.id) {
+                                  setSellerForm((prev) => ({
+                                    ...prev,
+                                    foto: url,
+                                  }));
+                                }
                               }
                             )
                           }

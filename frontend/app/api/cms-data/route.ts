@@ -1,5 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseServer } from "@/lib/supabaseServer";
+import {
+  DEFAULT_PRODUCTS,
+  DEFAULT_LOCATIONS,
+  DEFAULT_STORIES,
+  DEFAULT_SELLERS,
+  Product,
+  LocationItem,
+  StoryItem,
+  Seller,
+} from "@/lib/coffeeData";
 import fs from "fs/promises";
 import path from "path";
 import os from "os";
@@ -7,6 +17,89 @@ import os from "os";
 export const dynamic = "force-dynamic";
 
 const TMP_CMS_PATH = path.join(os.tmpdir(), "kbh_cms_data.json");
+
+// Ambil URL file gambar terbaru yang ada di dalam folder slot Supabase Storage
+async function getLatestFolderImageUrl(
+  folderPath: string
+): Promise<string | null> {
+  try {
+    const { data: files, error } = await supabaseServer.storage
+      .from("images")
+      .list(folderPath, {
+        limit: 25,
+        sortBy: { column: "created_at", order: "desc" },
+      });
+
+    if (error || !Array.isArray(files) || files.length === 0) return null;
+
+    const imageFiles = files
+      .filter(
+        (f) =>
+          f.name &&
+          !f.name.endsWith(".json") &&
+          !f.name.startsWith(".") &&
+          /\.(jpg|jpeg|png|webp|gif|svg|avif)$/i.test(f.name)
+      )
+      .sort((a, b) => {
+        const timeA = a.created_at ? new Date(a.created_at).getTime() : 0;
+        const timeB = b.created_at ? new Date(b.created_at).getTime() : 0;
+        if (timeB !== timeA) return timeB - timeA;
+        return b.name.localeCompare(a.name);
+      });
+
+    if (imageFiles.length === 0) return null;
+
+    const latestFile = imageFiles[0];
+    const fullPath = `${folderPath}/${latestFile.name}`;
+    const { data } = supabaseServer.storage
+      .from("images")
+      .getPublicUrl(fullPath);
+
+    if (!data?.publicUrl) return null;
+    const versionTag = latestFile.updated_at || latestFile.created_at || "";
+    const cleanVer = versionTag ? new Date(versionTag).getTime() : "";
+    return cleanVer ? `${data.publicUrl}?v=${cleanVer}` : data.publicUrl;
+  } catch {
+    return null;
+  }
+}
+
+// Ambil seluruh URL file gambar di dalam folder galeri Supabase Storage
+async function getAllFolderImageUrls(folderPath: string): Promise<string[]> {
+  try {
+    const { data: files, error } = await supabaseServer.storage
+      .from("images")
+      .list(folderPath, {
+        limit: 30,
+        sortBy: { column: "created_at", order: "asc" },
+      });
+
+    if (error || !Array.isArray(files) || files.length === 0) return [];
+
+    return files
+      .filter(
+        (f) =>
+          f.name &&
+          !f.name.endsWith(".json") &&
+          !f.name.startsWith(".") &&
+          /\.(jpg|jpeg|png|webp|gif|svg|avif)$/i.test(f.name)
+      )
+      .map((f) => {
+        const fullPath = `${folderPath}/${f.name}`;
+        const { data } = supabaseServer.storage
+          .from("images")
+          .getPublicUrl(fullPath);
+        const versionTag = f.updated_at || f.created_at || "";
+        const cleanVer = versionTag ? new Date(versionTag).getTime() : "";
+        return cleanVer
+          ? `${data?.publicUrl}?v=${cleanVer}`
+          : data?.publicUrl || "";
+      })
+      .filter(Boolean);
+  } catch {
+    return [];
+  }
+}
 
 /**
  * Hapus file gambar lama di dalam folder slot jika ada foto baru yang disimpan di folder tersebut,
@@ -129,22 +222,92 @@ async function readCurrentCmsData(): Promise<Record<string, unknown>> {
   return {};
 }
 
+async function syncCmsWithFolderImages(
+  raw: Record<string, unknown>
+): Promise<Record<string, unknown>> {
+  const baseProducts: Product[] =
+    Array.isArray(raw.products) && raw.products.length > 0
+      ? (raw.products as Product[]).map((p) => ({ ...p }))
+      : DEFAULT_PRODUCTS.map((p) => ({ ...p }));
+
+  const baseLocations: LocationItem[] =
+    Array.isArray(raw.locations) && raw.locations.length > 0
+      ? (raw.locations as LocationItem[]).map((l) => ({ ...l }))
+      : DEFAULT_LOCATIONS.map((l) => ({ ...l }));
+
+  const baseStories: StoryItem[] =
+    Array.isArray(raw.stories) && raw.stories.length > 0
+      ? (raw.stories as StoryItem[]).map((s) => ({ ...s }))
+      : DEFAULT_STORIES.map((s) => ({ ...s }));
+
+  const baseSellers: Seller[] =
+    Array.isArray(raw.sellers) && raw.sellers.length > 0
+      ? (raw.sellers as Seller[]).map((s) => ({ ...s }))
+      : DEFAULT_SELLERS.map((s) => ({ ...s }));
+
+  // Ambil gambar terbaru dari folder masing-masing item di Supabase Storage secara paralel
+  const [resolvedProducts, resolvedLocations, resolvedStories, resolvedSellers] =
+    await Promise.all([
+      Promise.all(
+        baseProducts.map(async (p) => {
+          const [mainImg, galleryImgs] = await Promise.all([
+            getLatestFolderImageUrl(`05-produk-kopi/produk-${p.id}/utama`),
+            getAllFolderImageUrls(`05-produk-kopi/produk-${p.id}/galeri`),
+          ]);
+          const currentMain = mainImg || p.foto?.[0] || "";
+          const currentGallery =
+            galleryImgs.length > 0
+              ? galleryImgs
+              : Array.isArray(p.foto) && p.foto.length > 1
+              ? p.foto.slice(1)
+              : [];
+          return {
+            ...p,
+            foto: [currentMain, ...currentGallery].filter(Boolean),
+          };
+        })
+      ),
+      Promise.all(
+        baseLocations.map(async (l) => {
+          const folderImg = await getLatestFolderImageUrl(
+            `06-peta-kebun/kebun-${l.id}`
+          );
+          return folderImg ? { ...l, foto: folderImg } : l;
+        })
+      ),
+      Promise.all(
+        baseStories.map(async (s) => {
+          const folderImg = await getLatestFolderImageUrl(
+            `07-cerita-kopi/cerita-${s.id}`
+          );
+          return folderImg ? { ...s, thumbnail: folderImg } : s;
+        })
+      ),
+      Promise.all(
+        baseSellers.map(async (s) => {
+          const folderImg = await getLatestFolderImageUrl(
+            `08-kontak-wa/admin-${s.id}`
+          );
+          return folderImg ? { ...s, foto: folderImg } : s;
+        })
+      ),
+    ]);
+
+  return {
+    ...raw,
+    products: resolvedProducts,
+    locations: resolvedLocations,
+    stories: resolvedStories,
+    sellers: resolvedSellers,
+  };
+}
+
 export async function GET() {
   try {
-    const data = await readCurrentCmsData();
-    if (Object.keys(data).length === 0) {
-      return NextResponse.json(
-        { empty: true },
-        {
-          status: 200,
-          headers: {
-            "Cache-Control": "no-store, no-cache, must-revalidate",
-          },
-        }
-      );
-    }
+    const rawData = await readCurrentCmsData();
+    const resolvedData = await syncCmsWithFolderImages(rawData);
 
-    return NextResponse.json(data, {
+    return NextResponse.json(resolvedData, {
       status: 200,
       headers: {
         "Cache-Control": "no-store, no-cache, must-revalidate",
