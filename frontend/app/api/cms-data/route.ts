@@ -30,7 +30,30 @@ async function getLatestFolderImageUrl(
         sortBy: { column: "created_at", order: "desc" },
       });
 
-    if (error || !Array.isArray(files) || files.length === 0) return null;
+    if (error || !Array.isArray(files)) return null;
+
+    if (files.length === 0) {
+      await supabaseServer.storage
+        .from("images")
+        .upload(
+          `${folderPath}/slot_info.json`,
+          Buffer.from(
+            JSON.stringify(
+              {
+                folder: folderPath,
+                status: "ready",
+                updatedAt: Date.now(),
+              },
+              null,
+              2
+            ),
+            "utf-8"
+          ),
+          { contentType: "application/json", cacheControl: "0", upsert: true }
+        )
+        .catch(() => {});
+      return null;
+    }
 
     const imageFiles = files
       .filter(
@@ -74,7 +97,30 @@ async function getAllFolderImageUrls(folderPath: string): Promise<string[]> {
         sortBy: { column: "created_at", order: "asc" },
       });
 
-    if (error || !Array.isArray(files) || files.length === 0) return [];
+    if (error || !Array.isArray(files)) return [];
+
+    if (files.length === 0) {
+      await supabaseServer.storage
+        .from("images")
+        .upload(
+          `${folderPath}/slot_info.json`,
+          Buffer.from(
+            JSON.stringify(
+              {
+                folder: folderPath,
+                status: "ready",
+                updatedAt: Date.now(),
+              },
+              null,
+              2
+            ),
+            "utf-8"
+          ),
+          { contentType: "application/json", cacheControl: "0", upsert: true }
+        )
+        .catch(() => {});
+      return [];
+    }
 
     return files
       .filter(
@@ -114,7 +160,6 @@ async function cleanupUnusedSlotImages(
       (u): u is string =>
         typeof u === "string" && u.includes(`/images/${folderPath}/`)
     );
-    if (validUrls.length === 0) return;
 
     const activeFilenames = new Set(
       validUrls.map((u) => u.split(`/images/${folderPath}/`)[1]?.split("?")[0])
@@ -124,13 +169,14 @@ async function cleanupUnusedSlotImages(
       .from("images")
       .list(folderPath, { limit: 50 });
 
-    if (error || !Array.isArray(files)) return;
+    if (error || !Array.isArray(files) || files.length === 0) return;
 
     const toDelete = files
       .filter(
         (f) =>
           f.name &&
           !f.name.endsWith(".json") &&
+          !f.name.startsWith(".") &&
           !activeFilenames.has(f.name) &&
           f.name !== ".emptyFolderPlaceholder"
       )
@@ -412,18 +458,57 @@ export async function PUT(req: NextRequest) {
               { contentType: "application/json", cacheControl: "0", upsert: true }
             )
         );
-        for (const p of body.products as Array<{ id?: number; foto?: string[] }>) {
+        for (const p of body.products as Array<{
+          id?: string;
+          nama?: string;
+          foto?: string[];
+        }>) {
           if (p && p.id && Array.isArray(p.foto)) {
+            const utamaFolder = `05-produk-kopi/produk-${p.id}/utama`;
+            const galeriFolder = `05-produk-kopi/produk-${p.id}/galeri`;
             segmentTasks.push(
-              cleanupUnusedSlotImages(`05-produk-kopi/produk-${p.id}/utama`, [
-                p.foto[0],
-              ])
-            );
-            segmentTasks.push(
-              cleanupUnusedSlotImages(
-                `05-produk-kopi/produk-${p.id}/galeri`,
-                p.foto.slice(1)
-              )
+              supabaseServer.storage
+                .from("images")
+                .upload(
+                  `${utamaFolder}/slot_info.json`,
+                  Buffer.from(
+                    JSON.stringify(
+                      {
+                        folder: utamaFolder,
+                        productId: p.id,
+                        nama: p.nama,
+                        fotoUtama: p.foto[0],
+                        updatedAt: timestamp,
+                      },
+                      null,
+                      2
+                    ),
+                    "utf-8"
+                  ),
+                  { contentType: "application/json", cacheControl: "0", upsert: true }
+                ),
+              supabaseServer.storage
+                .from("images")
+                .upload(
+                  `${galeriFolder}/slot_info.json`,
+                  Buffer.from(
+                    JSON.stringify(
+                      {
+                        folder: galeriFolder,
+                        productId: p.id,
+                        nama: p.nama,
+                        galeriFotos: p.foto.slice(1),
+                        updatedAt: timestamp,
+                      },
+                      null,
+                      2
+                    ),
+                    "utf-8"
+                  ),
+                  { contentType: "application/json", cacheControl: "0", upsert: true }
+                ),
+              cleanupUnusedSlotImages(utamaFolder, [p.foto[0]]),
+              cleanupUnusedSlotImages(galeriFolder, p.foto.slice(1))
             );
           }
         }
@@ -446,10 +531,35 @@ export async function PUT(req: NextRequest) {
               { contentType: "application/json", cacheControl: "0", upsert: true }
             )
         );
-        for (const l of body.locations as Array<{ id?: number; foto?: string }>) {
+        for (const l of body.locations as Array<{
+          id?: string;
+          nama_kebun?: string;
+          foto?: string;
+        }>) {
           if (l && l.id) {
+            const kebunFolder = `06-peta-kebun/kebun-${l.id}`;
             segmentTasks.push(
-              cleanupUnusedSlotImages(`06-peta-kebun/kebun-${l.id}`, [l.foto])
+              supabaseServer.storage
+                .from("images")
+                .upload(
+                  `${kebunFolder}/slot_info.json`,
+                  Buffer.from(
+                    JSON.stringify(
+                      {
+                        folder: kebunFolder,
+                        locationId: l.id,
+                        nama_kebun: l.nama_kebun,
+                        foto: l.foto,
+                        updatedAt: timestamp,
+                      },
+                      null,
+                      2
+                    ),
+                    "utf-8"
+                  ),
+                  { contentType: "application/json", cacheControl: "0", upsert: true }
+                ),
+              cleanupUnusedSlotImages(kebunFolder, [l.foto])
             );
           }
         }
@@ -472,12 +582,35 @@ export async function PUT(req: NextRequest) {
               { contentType: "application/json", cacheControl: "0", upsert: true }
             )
         );
-        for (const s of body.stories as Array<{ id?: number; thumbnail?: string }>) {
+        for (const s of body.stories as Array<{
+          id?: string;
+          judul?: string;
+          thumbnail?: string;
+        }>) {
           if (s && s.id) {
+            const ceritaFolder = `07-cerita-kopi/cerita-${s.id}`;
             segmentTasks.push(
-              cleanupUnusedSlotImages(`07-cerita-kopi/cerita-${s.id}`, [
-                s.thumbnail,
-              ])
+              supabaseServer.storage
+                .from("images")
+                .upload(
+                  `${ceritaFolder}/slot_info.json`,
+                  Buffer.from(
+                    JSON.stringify(
+                      {
+                        folder: ceritaFolder,
+                        storyId: s.id,
+                        judul: s.judul,
+                        thumbnail: s.thumbnail,
+                        updatedAt: timestamp,
+                      },
+                      null,
+                      2
+                    ),
+                    "utf-8"
+                  ),
+                  { contentType: "application/json", cacheControl: "0", upsert: true }
+                ),
+              cleanupUnusedSlotImages(ceritaFolder, [s.thumbnail])
             );
           }
         }
@@ -500,10 +633,35 @@ export async function PUT(req: NextRequest) {
               { contentType: "application/json", cacheControl: "0", upsert: true }
             )
         );
-        for (const s of body.sellers as Array<{ id?: string; foto?: string }>) {
+        for (const s of body.sellers as Array<{
+          id?: string;
+          nama?: string;
+          foto?: string;
+        }>) {
           if (s && s.id) {
+            const adminFolder = `08-kontak-wa/admin-${s.id}`;
             segmentTasks.push(
-              cleanupUnusedSlotImages(`08-kontak-wa/admin-${s.id}`, [s.foto])
+              supabaseServer.storage
+                .from("images")
+                .upload(
+                  `${adminFolder}/slot_info.json`,
+                  Buffer.from(
+                    JSON.stringify(
+                      {
+                        folder: adminFolder,
+                        sellerId: s.id,
+                        nama: s.nama,
+                        foto: s.foto,
+                        updatedAt: timestamp,
+                      },
+                      null,
+                      2
+                    ),
+                    "utf-8"
+                  ),
+                  { contentType: "application/json", cacheControl: "0", upsert: true }
+                ),
+              cleanupUnusedSlotImages(adminFolder, [s.foto])
             );
           }
         }

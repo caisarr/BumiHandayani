@@ -21,7 +21,30 @@ async function getLatestFolderImageUrl(
         sortBy: { column: "created_at", order: "desc" },
       });
 
-    if (error || !Array.isArray(files) || files.length === 0) return null;
+    if (error || !Array.isArray(files)) return null;
+
+    if (files.length === 0) {
+      await supabaseServer.storage
+        .from("images")
+        .upload(
+          `${folderPath}/slot_info.json`,
+          Buffer.from(
+            JSON.stringify(
+              {
+                folder: folderPath,
+                status: "ready",
+                updatedAt: Date.now(),
+              },
+              null,
+              2
+            ),
+            "utf-8"
+          ),
+          { contentType: "application/json", cacheControl: "0", upsert: true }
+        )
+        .catch(() => {});
+      return null;
+    }
 
     const imageFiles = files
       .filter(
@@ -60,24 +83,25 @@ async function cleanupUnusedSlotImages(
   folderPath: string,
   activeUrl: string | undefined
 ) {
-  if (!activeUrl || !activeUrl.includes(`/images/${folderPath}/`)) return;
   try {
-    const activeFileName = activeUrl
-      .split(`/images/${folderPath}/`)[1]
-      ?.split("?")[0];
-    if (!activeFileName) return;
+    const activeFileName =
+      activeUrl && activeUrl.includes(`/images/${folderPath}/`)
+        ? activeUrl.split(`/images/${folderPath}/`)[1]?.split("?")[0]
+        : null;
 
     const { data: files } = await supabaseServer.storage
       .from("images")
       .list(folderPath, { limit: 30 });
 
-    if (Array.isArray(files) && files.length > 1) {
+    if (Array.isArray(files) && files.length > 0) {
       const toRemove = files
         .filter(
           (f) =>
+            f.name &&
             f.name !== activeFileName &&
             !f.name.endsWith(".json") &&
-            !f.name.startsWith(".")
+            !f.name.startsWith(".") &&
+            f.name !== ".emptyFolderPlaceholder"
         )
         .map((f) => `${folderPath}/${f.name}`);
       if (toRemove.length > 0) {
@@ -373,11 +397,37 @@ export async function PUT(req: NextRequest) {
         );
         if (Array.isArray(payload.hero.slides)) {
           payload.hero.slides.forEach(
-            (slide: { id?: string; image?: string }, idx: number) => {
-              const slideFolder = `01-hero-banner/slide-${
-                slide.id || String(idx + 1).padStart(2, "0")
-              }`;
+            (
+              slide: { id?: string; title?: string; image?: string },
+              idx: number
+            ) => {
+              const slideId = slide.id || String(idx + 1).padStart(2, "0");
+              const slideFolder = `01-hero-banner/slide-${slideId}`;
               segmentUploads.push(
+                supabaseServer.storage
+                  .from("images")
+                  .upload(
+                    `${slideFolder}/slot_info.json`,
+                    Buffer.from(
+                      JSON.stringify(
+                        {
+                          folder: slideFolder,
+                          slideId,
+                          title: slide.title,
+                          image: slide.image,
+                          updatedAt: timestamp,
+                        },
+                        null,
+                        2
+                      ),
+                      "utf-8"
+                    ),
+                    {
+                      contentType: "application/json",
+                      cacheControl: "0",
+                      upsert: true,
+                    }
+                  ),
                 cleanupUnusedSlotImages(slideFolder, slide.image)
               );
             }
@@ -404,9 +454,33 @@ export async function PUT(req: NextRequest) {
         );
         if (Array.isArray(payload.intro.cards)) {
           payload.intro.cards.forEach(
-            (card: { image?: string }, idx: number) => {
+            (card: { title?: string; image?: string }, idx: number) => {
               const cardFolder = `02-sambutan-kartu/kartu-${idx + 1}`;
               segmentUploads.push(
+                supabaseServer.storage
+                  .from("images")
+                  .upload(
+                    `${cardFolder}/slot_info.json`,
+                    Buffer.from(
+                      JSON.stringify(
+                        {
+                          folder: cardFolder,
+                          cardNumber: idx + 1,
+                          title: card.title,
+                          image: card.image,
+                          updatedAt: timestamp,
+                        },
+                        null,
+                        2
+                      ),
+                      "utf-8"
+                    ),
+                    {
+                      contentType: "application/json",
+                      cacheControl: "0",
+                      upsert: true,
+                    }
+                  ),
                 cleanupUnusedSlotImages(cardFolder, card.image)
               );
             }
@@ -423,6 +497,48 @@ export async function PUT(req: NextRequest) {
               Buffer.from(
                 JSON.stringify(
                   { splitBanner: payload.splitBanner, updatedAt: timestamp },
+                  null,
+                  2
+                ),
+                "utf-8"
+              ),
+              { contentType: "application/json", cacheControl: "0", upsert: true }
+            ),
+          supabaseServer.storage
+            .from("images")
+            .upload(
+              "03-split-banner/banner-kiri/slot_info.json",
+              Buffer.from(
+                JSON.stringify(
+                  {
+                    folder: "03-split-banner/banner-kiri",
+                    position: "kiri",
+                    badge: payload.splitBanner.leftBadge,
+                    title: payload.splitBanner.leftTitle,
+                    image: payload.splitBanner.leftImage,
+                    updatedAt: timestamp,
+                  },
+                  null,
+                  2
+                ),
+                "utf-8"
+              ),
+              { contentType: "application/json", cacheControl: "0", upsert: true }
+            ),
+          supabaseServer.storage
+            .from("images")
+            .upload(
+              "03-split-banner/banner-kanan/slot_info.json",
+              Buffer.from(
+                JSON.stringify(
+                  {
+                    folder: "03-split-banner/banner-kanan",
+                    position: "kanan",
+                    badge: payload.splitBanner.rightBadge,
+                    title: payload.splitBanner.rightTitle,
+                    image: payload.splitBanner.rightImage,
+                    updatedAt: timestamp,
+                  },
                   null,
                   2
                 ),
@@ -457,6 +573,25 @@ export async function PUT(req: NextRequest) {
                     homeSections: payload.homeSections,
                     themePreset: payload.themePreset,
                     whatsappDefaultMessage: payload.whatsappDefaultMessage,
+                    updatedAt: timestamp,
+                  },
+                  null,
+                  2
+                ),
+                "utf-8"
+              ),
+              { contentType: "application/json", cacheControl: "0", upsert: true }
+            ),
+          supabaseServer.storage
+            .from("images")
+            .upload(
+              "04-header-logo/logo-utama/slot_info.json",
+              Buffer.from(
+                JSON.stringify(
+                  {
+                    folder: "04-header-logo/logo-utama",
+                    brandTitle: payload.header?.brandTitle,
+                    logoUrl: payload.header?.logoUrl,
                     updatedAt: timestamp,
                   },
                   null,

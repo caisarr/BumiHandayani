@@ -59,28 +59,43 @@ export default function CeritaKopiPage() {
             className="w-24 h-24 rounded-full object-cover shadow-md mb-6 border-2 border-[var(--earth-khaki)]"
           />
           <span className="text-xs font-extrabold uppercase tracking-[0.24em] text-[var(--earth-olive)]">
-            AWAL MULA PERJALANAN KAMI
+            {kisahKelompok?.kategori || "KISAH KELOMPOK"}
+            {kisahKelompok?.daerah_asal
+              ? ` • ${kisahKelompok.daerah_asal}`
+              : ""}
           </span>
           <h2 className="font-heading font-bold text-2xl sm:text-4xl text-[var(--earth-umber)] mt-2 leading-snug max-w-2xl">
             {kisahKelompok?.judul ||
               "Tumbuh Bersama Alam di Lereng Merapi Balerante"}
           </h2>
+          {(kisahKelompok?.varietas || kisahKelompok?.karakter_rasa) && (
+            <div className="flex flex-wrap items-center justify-center gap-2 mt-4">
+              {kisahKelompok?.varietas && (
+                <span className="px-3 py-1 rounded-full bg-[var(--earth-khaki)]/30 text-[var(--earth-umber)] text-[11px] font-bold uppercase tracking-wider">
+                  Varietas: {kisahKelompok.varietas}
+                </span>
+              )}
+              {kisahKelompok?.karakter_rasa && (
+                <span className="px-3 py-1 rounded-full bg-[var(--earth-taupe)]/20 text-[var(--earth-umber)] text-[11px] font-bold uppercase tracking-wider">
+                  Karakter Rasa: {kisahKelompok.karakter_rasa}
+                </span>
+              )}
+            </div>
+          )}
         </div>
 
-        <div className="space-y-6 text-base sm:text-lg text-[var(--earth-umber)]/90 leading-relaxed font-normal">
-          <p>
-            Di Desa Balerante, Kecamatan Kemalang, Klaten — tepat di pelukan
-            lereng Gunung Merapi — pagi selalu dimulai bersama kabut tipis dan
-            udara dingin pegunungan. Di tanah vulkanik yang subur inilah{" "}
-            <strong className="text-[var(--earth-umber)] font-semibold">
-              Kelompok Petani Kopi Merapi Bumi Handayani
-            </strong>{" "}
-            merawat pohon-pohon kopi mereka secara turun-temurun.
-          </p>
-          <p>
-            {kisahKelompok?.konten ||
-              "Bagi warga Balerante, menanam kopi bukan sekadar mata pencaharian, melainkan cara menjaga hutan lereng gunung tetap rimbun dan lestari. Setiap pohon tumbuh di bawah naungan pepohonan alami, menyerap mineral vulkanik yang kelak menghadirkan cita rasa manis dan bersih di setiap seduhan."}
-          </p>
+        <div className="space-y-5 text-base sm:text-lg text-[var(--earth-umber)]/90 leading-relaxed font-normal">
+          {(
+            kisahKelompok?.konten ||
+            "Di Desa Balerante, Kecamatan Kemalang, Klaten — tepat di pelukan lereng Gunung Merapi — pagi selalu dimulai bersama kabut tipis dan udara dingin pegunungan. Di tanah vulkanik yang subur inilah Kelompok Petani Kopi Merapi Bumi Handayani merawat pohon-pohon kopi mereka secara turun-temurun.\n\nBagi warga Balerante, menanam kopi bukan sekadar mata pencaharian, melainkan cara menjaga hutan lereng gunung tetap rimbun dan lestari. Setiap pohon tumbuh di bawah naungan pepohonan alami, menyerap mineral vulkanik yang kelak menghadirkan cita rasa manis dan bersih di setiap seduhan."
+          )
+            .split(/\n+/)
+            .filter((para) => para.trim() !== "")
+            .map((para, idx) => (
+              <p key={idx} className="whitespace-pre-line leading-relaxed">
+                {para}
+              </p>
+            ))}
         </div>
 
         {/* Full-Width Natural Photo Break */}
@@ -230,17 +245,18 @@ export default function CeritaKopiPage() {
           {filteredStories.map((story) => (
             <article
               key={story.id}
-              className="py-12 grid grid-cols-1 md:grid-cols-12 gap-8 items-center group"
+              id={`cerita-${story.id}`}
+              className="py-12 grid grid-cols-1 md:grid-cols-12 gap-8 items-start group scroll-mt-28"
             >
-              <div className="md:col-span-5 rounded-2xl overflow-hidden aspect-[4/3] bg-[#EFECE1] shadow-sm">
+              <div className="md:col-span-5 rounded-2xl overflow-hidden aspect-[4/3] bg-[#EFECE1] shadow-sm border border-[#B4AD78]/40">
                 <img
-                  src={story.thumbnail}
+                  src={story.thumbnail || "/hero.jpg"}
                   alt={story.judul}
-                  className="w-full h-full object-cover grayscale group-hover:grayscale-0 group-hover:scale-105 transition-all duration-700"
+                  className="w-full h-full object-cover group-hover:scale-105 transition-all duration-700"
                 />
               </div>
 
-              <div className="md:col-span-7 space-y-3">
+              <div className="md:col-span-7 space-y-3.5">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="text-xs font-extrabold uppercase tracking-[0.2em] text-[var(--earth-olive)]">
                     {story.kategori}{" "}
@@ -260,9 +276,16 @@ export default function CeritaKopiPage() {
                 <h3 className="font-heading font-bold text-xl sm:text-2xl text-[var(--earth-umber)] leading-snug">
                   {story.judul}
                 </h3>
-                <p className="text-sm sm:text-base text-[var(--earth-umber)]/80 leading-relaxed">
-                  {story.konten}
-                </p>
+                <div className="space-y-3 text-sm sm:text-base text-[var(--earth-umber)]/85 leading-relaxed">
+                  {(story.konten || "")
+                    .split(/\n+/)
+                    .filter((para) => para.trim() !== "")
+                    .map((para, idx) => (
+                      <p key={idx} className="whitespace-pre-line">
+                        {para}
+                      </p>
+                    ))}
+                </div>
               </div>
             </article>
           ))}

@@ -68,10 +68,15 @@ export async function POST(req: NextRequest) {
       }
 
       if (!uploadError) {
-        // Jika ini adalah folder slot tunggal (bukan folder '/galeri' atau '00-umum'),
+        // Jika ini adalah folder slot tunggal (bukan folder '/galeri' atau folder umum item baru),
         // langsung hapus file gambar lama di dalam folder tersebut agar di Supabase hanya ada 1 gambar terbaru
         const isMultiGalleryFolder =
-          cleanFolder.endsWith("/galeri") || cleanFolder === "00-umum";
+          cleanFolder.endsWith("/galeri") ||
+          cleanFolder === "00-umum" ||
+          cleanFolder.endsWith("/foto-utama") ||
+          cleanFolder.endsWith("/foto-kebun") ||
+          cleanFolder.endsWith("/foto-sampul") ||
+          cleanFolder.endsWith("/foto-profil");
         if (!isMultiGalleryFolder) {
           try {
             const { data: existingFiles } = await supabaseServer.storage

@@ -347,46 +347,46 @@ export const DEFAULT_LOCATIONS: LocationItem[] = [
 export const DEFAULT_STORIES: StoryItem[] = [
   {
     id: "d1000000-0000-0000-0000-000000000001",
-    judul: "Bangkitnya Petani Kopi dari Perbukitan Seribu Batu",
+    judul: "Tumbuh Bersama Alam di Lereng Merapi Balerante",
     kategori: "Kisah Kelompok",
     ringkasan:
-      "Perjalanan Kelompok Tani Kopi Bumi Handayani mengubah lahan kritis berbatu menjadi kebun kopi agroforestri yang menghidupi ratusan keluarga desa.",
+      "Perjalanan Kelompok Petani Kopi Merapi Bumi Handayani merawat kebun kopi agroforestri di Desa Balerante, Kecamatan Kemalang, Klaten.",
     konten:
-      "Pada awal tahun 2012, sekelompok petani di lereng Patuk dan Ponjong berkumpul dengan satu mimpi sederhana: membuktikan bahwa tanah Gunungkidul—yang dikenal sebagai Bumi Handayani—mampu melahirkan kopi berkualitas tinggi. Berawal dari 15 petani dengan bibit swadaya yang ditanam di sela-sela pohon jati dan mahoni, kini Kelompok Tani Kopi Bumi Handayani telah berkembang merangkul lebih dari 120 kepala keluarga di 5 kecamatan. Melalui pelatihan petik merah, pembangunan rumah jemur kolektif, dan sistem pembelian harga adil (fair trade), para petani kini tidak lagi menjual biji kopi mentah ke tengkulak dengan harga murah, melainkan menghasilkan biji kopi sangrai yang dinikmati pecinta kopi di seluruh Indonesia.",
+      "Di Desa Balerante, Kecamatan Kemalang, Klaten — tepat di pelukan lereng Gunung Merapi — pagi selalu dimulai bersama kabut tipis dan udara dingin pegunungan. Di tanah vulkanik yang subur inilah Kelompok Petani Kopi Merapi Bumi Handayani merawat pohon-pohon kopi mereka secara turun-temurun.\n\nBagi warga Balerante, menanam kopi bukan sekadar mata pencaharian, melainkan cara menjaga hutan lereng gunung tetap rimbun dan lestari. Setiap pohon tumbuh di bawah naungan pepohonan alami, menyerap mineral vulkanik yang kelak menghadirkan cita rasa manis dan bersih di setiap seduhan.",
     thumbnail:
       "https://images.unsplash.com/photo-1501339847302-ac426a4a7cbb?auto=format&fit=crop&w=900&q=80",
-    daerah_asal: "Patuk, Ponjong, Gedangsari - Gunungkidul",
-    varietas: "Komunitas Tani Agroforestri",
-    karakter_rasa: "Kemandirian, Gotong Royong & Konservasi Alam",
+    daerah_asal: "Desa Balerante, Lereng Gunung Merapi (950–1.250 mdpl)",
+    varietas: "Arabika Merapi, Robusta & Liberika",
+    karakter_rasa: "Sweet Caramel, Floral, Gula Aren & Clean Cup",
     urutan: 1,
   },
   {
     id: "d1000000-0000-0000-0000-000000000002",
-    judul: "Terroir Unik Vulkanik Purba & Karst Gunungsewu",
+    judul: "Karakter Tanah Vulkanik Gunung Merapi & Rahasia Rasa Manis Alami",
     kategori: "Asal Kopi",
     ringkasan:
-      "Perpaduan tanah vulkanik tua Nglanggeran dan batuan kapur karst Gunungsewu menciptakan profil rasa kopi yang manis, kaya mineral, dan beraroma rempah.",
+      "Tanah abu vulkanik Gunung Merapi pada ketinggian 950–1.250 mdpl melahirkan biji kopi padat dengan rasa manis gula aren dan keasaman buah yang halus.",
     konten:
-      "Keistimewaan Kopi Bumi Handayani terletak pada kondisi geologisnya yang langka. Di sisi utara (Patuk, Gedangsari, Ngawen), pohon kopi tumbuh di atas tanah vulkanik purba berusia jutaan tahun dengan ketinggian 650–1.050 mdpl. Sementara di sisi tengah dan selatan (Ponjong, Playen), akar tanaman kopi menembus celah batuan kapur karst yang kaya kalsium dan mineral alami. Angin musim kemarau yang kering namun dingin di malam hari memperlambat pematangan buah ceri kopi, sehingga kandungan gula alami di dalam biji menjadi sangat padat. Inilah yang membuat Kopi Bumi Handayani memiliki body yang bulat (creamy), keasaman yang bersahabat, serta notes gula aren, coklat, dan nangka tropis.",
+      "Keistimewaan Kopi Bumi Handayani Balerante terletak pada kondisi tanah vulkanik aktif Gunung Merapi yang sangat kaya akan mineral hara alami. Berada di ketinggian 950 hingga 1.250 meter di atas permukaan laut, kebun-kebun petani kami dinaungi pohon pelindung sehingga menjaga kelembapan tanah sepanjang tahun.\n\nSuhu malam pegunungan yang dingin memperlambat proses pematangan buah ceri kopi. Proses pematangan yang perlahan ini membuat kandungan gula alami di dalam biji menjadi jauh lebih padat, menghasilkan seduhan dengan body yang lembut, manis karamel dan gula aren, serta aftertaste cokelat yang bersih.",
     thumbnail:
       "https://images.unsplash.com/photo-1447933601403-0c6688de566e?auto=format&fit=crop&w=900&q=80",
-    daerah_asal: "Zona Pegunungan Utara & Karst Gunungkidul (600 - 1.050 mdpl)",
-    varietas: "Arabika Lini S-795, Kartika, Robusta BP-42, Liberika Nangka",
+    daerah_asal: "Lereng Selatan-Timur Gunung Merapi, Balerante, Klaten",
+    varietas: "Arabika Lini S-795, Kartika, Fine Robusta & Liberika Nangka",
     karakter_rasa:
-      "Dark Chocolate, Gula Aren, Roasted Nut, Citrus Halus & Jackfruit",
+      "Brown Sugar, Caramel, Citrus Halus, Dark Chocolate & Jackfruit",
     urutan: 2,
   },
   {
     id: "d1000000-0000-0000-0000-000000000003",
-    judul: "Standar Emas 6 Tahap: Dari Pohon Hingga Cangkir Anda",
+    judul: "Standar Emas 6 Tahap: Dari Kebun Balerante Hingga Cangkir Anda",
     kategori: "Proses Panen",
     ringkasan:
       "Setiap butir kopi melewati 6 tahapan kontrol kualitas ketat mulai dari petik merah 100% di kebun hingga pengemasan katup satu arah.",
     konten:
-      "Kualitas rasa di dalam cangkir ditentukan oleh disiplin pasca-panen. Di Kopi Bumi Handayani, setiap batch panen dicatat kode lokasinya (single origin traceability) dan diproses melalui 6 tahapan baku: (1) Panen Petik Merah Selektif pada pagi hari, (2) Sortasi Rimbang Air & Manual untuk memisahkan buah mengapung, (3) Fermentasi Terkontrol sesuai karakter proses (Natural, Honey, Washed, atau Wine), (4) Pengeringan Rumah Kaca UV hingga kadar air stabil di angka 11-12%, (5) Roasting Presisi menggunakan mesin artisan berprofil suhu digital, dan (6) Packaging Higienis menggunakan kemasan one-way degassing valve agar kesegaran aroma terjaga maksimal.",
+      "Kualitas rasa di dalam cangkir ditentukan oleh disiplin pascapanen para petani kami. Di Kelompok Petani Kopi Merapi Bumi Handayani, setiap panen diproses melalui 6 tahapan baku: mulai dari Panen Petik Merah Selektif pada pagi hari, Sortasi Rimbang Air untuk memisahkan buah mengapung, hingga Fermentasi Terkontrol sesuai karakter proses (Natural, Honey, Full Washed, maupun Wine).\n\nSetelah difermentasi, biji kopi dijemur di atas meja para-para rumah UV hingga kadar air stabil di angka 11–12%, lalu disangrai secara presisi dan dikemas menggunakan kemasan katup satu arah (one-way degassing valve) agar kesegaran aromanya terjaga maksimal saat tiba di tangan Anda.",
     thumbnail:
       "https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?auto=format&fit=crop&w=900&q=80",
-    daerah_asal: "Rumah Produksi Sentral Bumi Handayani",
+    daerah_asal: "Rumah Produksi Kelompok Tani Bumi Handayani, Balerante",
     varietas: "Natural, Honey, Full Washed & Wine Process",
     karakter_rasa: "Clean Cup, Konsisten & Fresh Roasted",
     urutan: 3,

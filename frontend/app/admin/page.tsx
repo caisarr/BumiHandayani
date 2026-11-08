@@ -399,10 +399,12 @@ export default function AdminDashboardPage() {
 
   const handleStorySubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    const cleanKonten = storyForm.konten.trim();
     const payload = {
       ...storyForm,
+      konten: cleanKonten,
       ringkasan:
-        storyForm.ringkasan || storyForm.konten.slice(0, 140) + "...",
+        cleanKonten.slice(0, 140) + (cleanKonten.length > 140 ? "..." : ""),
     };
     if (editingStoryId) {
       await updateStory(editingStoryId, payload);
@@ -3532,18 +3534,23 @@ export default function AdminDashboardPage() {
               </div>
 
               <div>
-                <label className="text-[11px] font-extrabold uppercase tracking-wider text-[var(--earth-khaki)] block mb-1">
-                  Isi Cerita Lengkap
-                </label>
+                <div className="flex flex-wrap items-center justify-between gap-1 mb-1">
+                  <label className="text-[11px] font-extrabold uppercase tracking-wider text-[var(--earth-khaki)] block">
+                    Isi Cerita Lengkap
+                  </label>
+                  <span className="text-[10px] text-[var(--earth-khaki)]/80">
+                    Tekan Enter untuk membuat paragraf baru yang rapi
+                  </span>
+                </div>
                 <textarea
-                  rows={5}
+                  rows={7}
                   required
-                  placeholder="Tuliskan kisah petani, proses pascapanen, atau berita kegiatan kelompok tani..."
+                  placeholder="Tuliskan kisah petani, proses pascapanen, atau berita kegiatan kelompok tani... (Gunakan Enter untuk memisahkan antar paragraf)"
                   value={storyForm.konten}
                   onChange={(e) =>
                     setStoryForm({ ...storyForm, konten: e.target.value })
                   }
-                  className="w-full px-3.5 py-2.5 bg-[var(--earth-cream)] border border-[var(--earth-khaki)] text-sm text-[var(--earth-umber)]"
+                  className="w-full px-3.5 py-2.5 bg-[var(--earth-cream)] border border-[var(--earth-khaki)] text-sm text-[var(--earth-umber)] leading-relaxed"
                 />
               </div>
 

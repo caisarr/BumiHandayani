@@ -336,24 +336,30 @@ export default function HomePage() {
       <div className="grid grid-cols-1 md:grid-cols-3 gap-7">
         {stories.slice(0, 3).map((story) => (
           <Link
-            href="/cerita"
+            href={`/cerita#cerita-${story.id}`}
             key={story.id}
-            className="group bg-[var(--earth-umber)] rounded-2xl border border-[var(--earth-khaki)] hover:border-[var(--earth-olive)] transition-all duration-300 overflow-hidden block shadow-md"
+            className="group bg-[var(--earth-umber)] rounded-2xl border border-[var(--earth-khaki)] hover:border-[var(--earth-olive)] transition-all duration-300 overflow-hidden flex flex-col shadow-md"
           >
             <div className="relative aspect-video overflow-hidden bg-black/25">
               <img
-                src={story.thumbnail}
+                src={story.thumbnail || "/hero.jpg"}
                 alt={story.judul}
-                className="w-full h-full object-cover grayscale group-hover:grayscale-0 group-hover:scale-105 transition-all duration-500"
+                className="w-full h-full object-cover group-hover:scale-105 transition-all duration-500"
               />
             </div>
             <div className="border-y border-[var(--earth-khaki)]/30 bg-[var(--earth-taupe)] px-4 py-2 text-[10px] font-extrabold uppercase tracking-[0.18em] text-white text-center">
               {story.kategori}
+              {story.daerah_asal ? ` • ${story.daerah_asal}` : ""}
             </div>
-            <div className="p-6 text-center">
+            <div className="p-6 text-center flex-1 flex flex-col justify-between gap-3">
               <h3 className="font-heading font-extrabold text-sm sm:text-base text-[var(--earth-cream)] uppercase tracking-wider group-hover:text-[var(--earth-khaki)] transition-colors line-clamp-2">
                 {story.judul}
               </h3>
+              {story.konten && (
+                <p className="text-xs text-[var(--earth-cream)]/80 line-clamp-2 leading-relaxed">
+                  {story.konten}
+                </p>
+              )}
             </div>
           </Link>
         ))}
