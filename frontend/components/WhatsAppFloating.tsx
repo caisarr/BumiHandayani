@@ -1,6 +1,6 @@
 "use client";
 
-import { MessageCircle, X, PhoneCall, MapPin, Clock } from "lucide-react";
+import { X, PhoneCall, MapPin, Clock } from "lucide-react";
 import { useAppStore } from "@/lib/useAppStore";
 
 export default function WhatsAppFloating() {
@@ -9,7 +9,6 @@ export default function WhatsAppFloating() {
     whatsappModalOpen,
     setWhatsappModalOpen,
     whatsappMessage,
-    openWhatsApp,
     siteSettings,
   } = useAppStore();
 
@@ -22,20 +21,10 @@ export default function WhatsAppFloating() {
     setWhatsappModalOpen(false);
   };
 
+  if (!whatsappModalOpen) return null;
+
   return (
     <>
-      {/* Floating Button Bottom Right */}
-      <button
-        onClick={() => openWhatsApp(siteSettings.whatsappDefaultMessage)}
-        className="fixed bottom-5 right-5 sm:bottom-6 sm:right-6 z-50 flex items-center gap-2 rounded-full bg-[var(--earth-olive)] hover:bg-[var(--earth-umber)] text-white px-4 py-3 sm:px-5 sm:py-3.5 shadow-2xl hover:scale-105 transition-all duration-200 border-2 border-[var(--earth-khaki)] cursor-pointer"
-        aria-label="Hubungi Penjual via WhatsApp"
-      >
-        <MessageCircle className="w-5 h-5 fill-white/20 text-white shrink-0" />
-        <span className="font-heading font-extrabold text-[11px] sm:text-xs uppercase tracking-[0.12em] sm:tracking-[0.15em]">
-          {siteSettings.header?.waButtonText || "Order via WA"}
-        </span>
-      </button>
-
       {/* Popup Pilih Penjual */}
       {whatsappModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--earth-umber)]/80 backdrop-blur-xs p-3 sm:p-4">
