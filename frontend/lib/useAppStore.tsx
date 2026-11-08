@@ -179,17 +179,75 @@ async function compressImageToDataUrl(file: File): Promise<string | null> {
           return;
         }
         ctx.drawImage(img, 0, 0, width, height);
-        const isPng = file.type === "image/png";
-        const compressed = canvas.toDataURL(
-          isPng ? "image/png" : "image/jpeg",
-          isPng ? undefined : 0.82
-        );
+        const compressed = canvas.toDataURL("image/jpeg", 0.82);
         resolve(compressed);
       };
       img.onerror = () => resolve(result);
       img.src = result;
     };
     reader.onerror = () => resolve(null);
+    reader.readAsDataURL(file);
+  });
+}
+
+// Kompresi file gambar berukuran besar (> 1 MB) di sisi browser menjadi File JPEG ringan (~200KB)
+// agar unggahan ke /api/upload di Vercel tidak pernah gagal karena batas ukuran 4.5 MB
+async function optimizeFileForUpload(file: File): Promise<File> {
+  if (file.size <= 1024 * 1024 && file.type === "image/jpeg") {
+    return file;
+  }
+  return new Promise((resolve) => {
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      const result = event.target?.result;
+      if (typeof result !== "string") {
+        resolve(file);
+        return;
+      }
+      const img = new Image();
+      img.onload = () => {
+        const MAX_DIM = 1600;
+        let { width, height } = img;
+        if (width > MAX_DIM || height > MAX_DIM) {
+          if (width > height) {
+            height = Math.round((height * MAX_DIM) / width);
+            width = MAX_DIM;
+          } else {
+            width = Math.round((width * MAX_DIM) / height);
+            height = MAX_DIM;
+          }
+        }
+        const canvas = document.createElement("canvas");
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) {
+          resolve(file);
+          return;
+        }
+        ctx.drawImage(img, 0, 0, width, height);
+        canvas.toBlob(
+          (blob) => {
+            if (!blob) {
+              resolve(file);
+              return;
+            }
+            const cleanBaseName =
+              file.name.replace(/\.[^/.]+$/, "") || "photo";
+            const optimizedFile = new File([blob], `${cleanBaseName}.jpg`, {
+              type: "image/jpeg",
+              lastModified: Date.now(),
+            });
+            resolve(optimizedFile);
+          },
+          "image/jpeg",
+          0.85
+        );
+      };
+      img.onerror = () => resolve(file);
+      img.src = result;
+    };
+    reader.onerror = () => resolve(file);
     reader.readAsDataURL(file);
   });
 }
@@ -794,10 +852,12 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
     file: File,
     folder: string = "uploads"
   ): Promise<string | null> => {
+    const uploadReadyFile = await optimizeFileForUpload(file);
+
     // 1. Coba upload via Next.js Server Route /api/upload (menyimpan ke public/uploads & Supabase Storage)
     try {
       const formData = new FormData();
-      formData.append("file", file);
+      formData.append("file", uploadReadyFile);
       formData.append("folder", folder);
 
       const res = await fetch("/api/upload", {
@@ -808,11 +868,6 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
       if (res.ok) {
         const data = await res.json();
         if (data?.url) {
-          toast.info(
-            `Foto dimuat ke folder Supabase "images/${
-              data.folder || folder
-            }". Klik tombol 'Simpan' pada segmen ini untuk menerapkan permanen.`
-          );
           return data.url;
         }
       }
@@ -821,7 +876,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
     }
 
     // 2. Coba upload via direct Supabase Client
-    const ext = file.name.split(".").pop()?.toLowerCase() || "jpg";
+    const ext = uploadReadyFile.name.split(".").pop()?.toLowerCase() || "jpg";
     const fileName = `${folder}/${Date.now()}-${Math.random()
       .toString(36)
       .substring(2, 8)}.${ext}`;
@@ -830,7 +885,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
       if (supabase) {
         const { error } = await supabase.storage
           .from("images")
-          .upload(fileName, file, {
+          .upload(fileName, uploadReadyFile, {
             cacheControl: "3600",
             upsert: true,
           });
@@ -839,10 +894,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
             .from("images")
             .getPublicUrl(fileName);
           if (data?.publicUrl) {
-            toast.info(
-              `Foto dimuat ke folder Supabase "images/${folder}". Klik tombol 'Simpan' pada segmen ini untuk menerapkan permanen.`
-            );
-            return data.publicUrl;
+            return `${data.publicUrl}?v=${Date.now()}`;
           }
         }
       }
@@ -851,9 +903,8 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
     }
 
     // 3. Fallback kompresi kanvas (ukuran ringan ~100KB agar aman di localStorage)
-    const compressedDataUrl = await compressImageToDataUrl(file);
+    const compressedDataUrl = await compressImageToDataUrl(uploadReadyFile);
     if (compressedDataUrl) {
-      toast.success("Foto berhasil dimuat dan dioptimasi!");
       return compressedDataUrl;
     }
 
@@ -887,6 +938,15 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
       });
       if (res.ok) {
         savedServer = true;
+        const resData = await res.json();
+        if (resData?.settings && typeof resData.settings === "object") {
+          const syncedServer = mergeSiteSettings(resData.settings);
+          setSiteSettings(syncedServer);
+          safeSetLocalStorage(
+            "kbh_site_settings",
+            JSON.stringify(syncedServer)
+          );
+        }
       }
     } catch {
       // lanjut fallback

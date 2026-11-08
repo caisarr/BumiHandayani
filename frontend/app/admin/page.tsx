@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import {
   ShieldCheck,
@@ -84,8 +84,23 @@ export default function AdminDashboardPage() {
   const [activeTab, setActiveTab] = useState<AdminTab>("layout");
 
   // Local editable copy of SiteLayoutConfig
-  const [draftLayout, setDraftLayout] =
+  const [draftLayout, setDraftLayoutState] =
     useState<SiteLayoutConfig>(siteSettings);
+  const draftLayoutRef = useRef<SiteLayoutConfig>(siteSettings);
+  const setDraftLayout = (
+    updater:
+      | SiteLayoutConfig
+      | ((prev: SiteLayoutConfig) => SiteLayoutConfig)
+  ) => {
+    setDraftLayoutState((prev) => {
+      const next = typeof updater === "function" ? updater(prev) : updater;
+      draftLayoutRef.current = next;
+      return next;
+    });
+    if (typeof updater !== "function") {
+      draftLayoutRef.current = updater;
+    }
+  };
   const [savingLayout, setSavingLayout] = useState(false);
   const [savingSegment, setSavingSegment] = useState<string | null>(null);
   const [savedSegment, setSavedSegment] = useState<string | null>(null);
@@ -96,19 +111,27 @@ export default function AdminDashboardPage() {
   >({});
 
   useEffect(() => {
-    setDraftLayout(siteSettings);
+    draftLayoutRef.current = siteSettings;
+    setDraftLayoutState(siteSettings);
   }, [siteSettings]);
 
   const saveLayoutSegment = async (
     segmentKey: string,
     segmentLabel: string,
-    partialUpdate: Partial<SiteLayoutConfig>
+    partialUpdate:
+      | Partial<SiteLayoutConfig>
+      | ((current: SiteLayoutConfig) => Partial<SiteLayoutConfig>)
   ) => {
     setSavingSegment(segmentKey);
     try {
+      const current = draftLayoutRef.current;
+      const resolvedPartial =
+        typeof partialUpdate === "function"
+          ? partialUpdate(current)
+          : partialUpdate;
       const nextLayout: SiteLayoutConfig = {
-        ...draftLayout,
-        ...partialUpdate,
+        ...current,
+        ...resolvedPartial,
       };
       setDraftLayout(nextLayout);
       await updateSiteSettings(nextLayout, segmentLabel);
@@ -146,14 +169,14 @@ export default function AdminDashboardPage() {
     file: File | undefined,
     folder: string,
     fieldKey: string,
-    onSuccess: (url: string) => void
+    onSuccess: (url: string) => Promise<void> | void
   ) => {
     if (!file) return;
     setUploadingField(fieldKey);
     try {
       const url = await uploadImage(file, folder);
       if (url) {
-        onSuccess(url);
+        await onSuccess(url);
       }
     } finally {
       setUploadingField(null);
@@ -187,7 +210,10 @@ export default function AdminDashboardPage() {
   const handleSaveLayout = async () => {
     setSavingLayout(true);
     try {
-      await updateSiteSettings(draftLayout, "Seluruh Layout Beranda");
+      await updateSiteSettings(
+        draftLayoutRef.current,
+        "Seluruh Layout Beranda"
+      );
     } finally {
       setSavingLayout(false);
     }
@@ -1414,15 +1440,21 @@ export default function AdminDashboardPage() {
                                     }`,
                                     `hero-${sIdx}`,
                                     async (url) => {
-                                      const next = [...draftLayout.hero.slides];
+                                      const currentHero =
+                                        draftLayoutRef.current.hero;
+                                      const next = [...currentHero.slides];
                                       next[sIdx] = {
                                         ...next[sIdx],
                                         image: url,
                                       };
                                       const nextHero = {
-                                        ...draftLayout.hero,
+                                        ...currentHero,
                                         slides: next,
                                       };
+                                      setDraftLayout({
+                                        ...draftLayoutRef.current,
+                                        hero: nextHero,
+                                      });
                                       await saveLayoutSegment(
                                         `hero-slide-${sIdx}`,
                                         `Slide Hero #${slide.id}`,
@@ -1439,10 +1471,13 @@ export default function AdminDashboardPage() {
                                 saveLayoutSegment(
                                   `hero-slide-${sIdx}`,
                                   `Slide Hero #${slide.id}`,
-                                  { hero: draftLayout.hero }
+                                  (cur) => ({ hero: cur.hero })
                                 )
                               }
-                              disabled={savingSegment === `hero-slide-${sIdx}`}
+                              disabled={
+                                savingSegment === `hero-slide-${sIdx}` ||
+                                uploadingField === `hero-${sIdx}`
+                              }
                               className="px-3 py-2 rounded-xl bg-[var(--earth-umber)] border-2 border-[var(--earth-khaki)] hover:bg-black/60 text-[var(--earth-cream)] text-[11px] font-extrabold uppercase tracking-wider flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
                             >
                               {savedSegment === `hero-slide-${sIdx}` ? (
@@ -1468,11 +1503,14 @@ export default function AdminDashboardPage() {
                   <button
                     type="button"
                     onClick={() =>
-                      saveLayoutSegment("hero", "Hero Banner Utama", {
-                        hero: draftLayout.hero,
-                      })
+                      saveLayoutSegment("hero", "Hero Banner Utama", (cur) => ({
+                        hero: cur.hero,
+                      }))
                     }
-                    disabled={savingSegment === "hero"}
+                    disabled={
+                      savingSegment === "hero" ||
+                      Boolean(uploadingField?.startsWith("hero-"))
+                    }
                     className="btn-ssg w-full py-2.5 text-xs"
                   >
                     {savedSegment === "hero" ? (
@@ -1694,17 +1732,21 @@ export default function AdminDashboardPage() {
                                       `02-sambutan-kartu/kartu-${cIdx + 1}`,
                                       `intro-card-${cIdx}`,
                                       async (url) => {
-                                        const next = [
-                                          ...draftLayout.intro.cards,
-                                        ];
+                                        const currentIntro =
+                                          draftLayoutRef.current.intro;
+                                        const next = [...currentIntro.cards];
                                         next[cIdx] = {
                                           ...next[cIdx],
                                           image: url,
                                         };
                                         const nextIntro = {
-                                          ...draftLayout.intro,
+                                          ...currentIntro,
                                           cards: next,
                                         };
+                                        setDraftLayout({
+                                          ...draftLayoutRef.current,
+                                          intro: nextIntro,
+                                        });
                                         await saveLayoutSegment(
                                           `intro-card-save-${cIdx}`,
                                           `Kartu Pintasan #${cIdx + 1}`,
@@ -1721,11 +1763,12 @@ export default function AdminDashboardPage() {
                                   saveLayoutSegment(
                                     `intro-card-save-${cIdx}`,
                                     `Kartu Pintasan #${cIdx + 1}`,
-                                    { intro: draftLayout.intro }
+                                    (cur) => ({ intro: cur.intro })
                                   )
                                 }
                                 disabled={
-                                  savingSegment === `intro-card-save-${cIdx}`
+                                  savingSegment === `intro-card-save-${cIdx}` ||
+                                  uploadingField === `intro-card-${cIdx}`
                                 }
                                 className="px-2.5 py-1.5 rounded-lg bg-[var(--earth-umber)] border border-[var(--earth-khaki)] text-[var(--earth-cream)] text-[10px] font-extrabold uppercase cursor-pointer shrink-0 flex items-center gap-1"
                               >
@@ -1753,10 +1796,13 @@ export default function AdminDashboardPage() {
                         saveLayoutSegment(
                           "intro",
                           "Seksi Sambutan & 3 Kartu Pintasan",
-                          { intro: draftLayout.intro }
+                          (cur) => ({ intro: cur.intro })
                         )
                       }
-                      disabled={savingSegment === "intro"}
+                      disabled={
+                        savingSegment === "intro" ||
+                        Boolean(uploadingField?.startsWith("intro-card-"))
+                      }
                       className="btn-ssg w-full py-2.5 text-xs mt-2"
                     >
                       {savedSegment === "intro" ? (
@@ -1892,9 +1938,13 @@ export default function AdminDashboardPage() {
                                 "split-left",
                                 async (url) => {
                                   const nextSplit = {
-                                    ...draftLayout.splitBanner,
+                                    ...draftLayoutRef.current.splitBanner,
                                     leftImage: url,
                                   };
+                                  setDraftLayout({
+                                    ...draftLayoutRef.current,
+                                    splitBanner: nextSplit,
+                                  });
                                   await saveLayoutSegment(
                                     "split-left-save",
                                     "Foto & Banner Kiri",
@@ -1912,10 +1962,13 @@ export default function AdminDashboardPage() {
                           saveLayoutSegment(
                             "split-left-save",
                             "Foto & Banner Kiri",
-                            { splitBanner: draftLayout.splitBanner }
+                            (cur) => ({ splitBanner: cur.splitBanner })
                           )
                         }
-                        disabled={savingSegment === "split-left-save"}
+                        disabled={
+                          savingSegment === "split-left-save" ||
+                          uploadingField === "split-left"
+                        }
                         className="w-full py-2 px-3 rounded-lg bg-[var(--earth-umber)] border border-[var(--earth-khaki)] text-[var(--earth-cream)] text-[10px] font-extrabold uppercase tracking-wider flex items-center justify-center gap-1.5 cursor-pointer"
                       >
                         {savedSegment === "split-left-save" ? (
@@ -2042,9 +2095,13 @@ export default function AdminDashboardPage() {
                                 "split-right",
                                 async (url) => {
                                   const nextSplit = {
-                                    ...draftLayout.splitBanner,
+                                    ...draftLayoutRef.current.splitBanner,
                                     rightImage: url,
                                   };
+                                  setDraftLayout({
+                                    ...draftLayoutRef.current,
+                                    splitBanner: nextSplit,
+                                  });
                                   await saveLayoutSegment(
                                     "split-right-save",
                                     "Foto & Banner Kanan",
@@ -2062,10 +2119,13 @@ export default function AdminDashboardPage() {
                           saveLayoutSegment(
                             "split-right-save",
                             "Foto & Banner Kanan",
-                            { splitBanner: draftLayout.splitBanner }
+                            (cur) => ({ splitBanner: cur.splitBanner })
                           )
                         }
-                        disabled={savingSegment === "split-right-save"}
+                        disabled={
+                          savingSegment === "split-right-save" ||
+                          uploadingField === "split-right"
+                        }
                         className="w-full py-2 px-3 rounded-lg bg-[var(--earth-umber)] border border-[var(--earth-khaki)] text-[var(--earth-cream)] text-[10px] font-extrabold uppercase tracking-wider flex items-center justify-center gap-1.5 cursor-pointer"
                       >
                         {savedSegment === "split-right-save" ? (
@@ -2089,10 +2149,14 @@ export default function AdminDashboardPage() {
                       saveLayoutSegment(
                         "splitBanner",
                         "Banner 2 Kolom (Cerita & Peta)",
-                        { splitBanner: draftLayout.splitBanner }
+                        (cur) => ({ splitBanner: cur.splitBanner })
                       )
                     }
-                    disabled={savingSegment === "splitBanner"}
+                    disabled={
+                      savingSegment === "splitBanner" ||
+                      uploadingField === "split-left" ||
+                      uploadingField === "split-right"
+                    }
                     className="btn-ssg w-full py-2.5 text-xs"
                   >
                     {savedSegment === "splitBanner" ? (
@@ -2243,9 +2307,13 @@ export default function AdminDashboardPage() {
                               "logo",
                               async (url) => {
                                 const nextHeader = {
-                                  ...draftLayout.header,
+                                  ...draftLayoutRef.current.header,
                                   logoUrl: url,
                                 };
+                                setDraftLayout({
+                                  ...draftLayoutRef.current,
+                                  header: nextHeader,
+                                });
                                 await saveLayoutSegment(
                                   "header",
                                   "Logo & Header Website",
@@ -2259,11 +2327,16 @@ export default function AdminDashboardPage() {
                       <button
                         type="button"
                         onClick={() =>
-                          saveLayoutSegment("header", "Logo & Header Website", {
-                            header: draftLayout.header,
-                          })
+                          saveLayoutSegment(
+                            "header",
+                            "Logo & Header Website",
+                            (cur) => ({ header: cur.header })
+                          )
                         }
-                        disabled={savingSegment === "header"}
+                        disabled={
+                          savingSegment === "header" ||
+                          uploadingField === "logo"
+                        }
                         className="px-3.5 py-2 rounded-xl bg-[var(--earth-umber)] border-2 border-[var(--earth-khaki)] text-[var(--earth-cream)] text-[11px] font-extrabold uppercase tracking-wider flex items-center gap-1.5 cursor-pointer shrink-0"
                       >
                         {savedSegment === "header" ? (

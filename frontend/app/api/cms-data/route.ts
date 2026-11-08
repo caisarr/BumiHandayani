@@ -160,6 +160,7 @@ async function cleanupUnusedSlotImages(
       (u): u is string =>
         typeof u === "string" && u.includes(`/images/${folderPath}/`)
     );
+    if (validUrls.length === 0) return;
 
     const activeFilenames = new Set(
       validUrls.map((u) => u.split(`/images/${folderPath}/`)[1]?.split("?")[0])
@@ -390,11 +391,14 @@ export async function PUT(req: NextRequest) {
         ? body.updatedAt
         : Date.now();
 
-    const merged: Record<string, unknown> = {
+    const rawMerged: Record<string, unknown> = {
       ...existing,
       ...body,
       updatedAt: timestamp,
     };
+
+    const merged = await syncCmsWithFolderImages(rawMerged);
+    merged.updatedAt = timestamp;
 
     const jsonString = JSON.stringify(merged, null, 2);
     let savedLocal = false;

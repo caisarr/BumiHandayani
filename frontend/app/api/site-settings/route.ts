@@ -83,17 +83,18 @@ async function cleanupUnusedSlotImages(
   folderPath: string,
   activeUrl: string | undefined
 ) {
+  if (!activeUrl || !activeUrl.includes(`/images/${folderPath}/`)) return;
   try {
-    const activeFileName =
-      activeUrl && activeUrl.includes(`/images/${folderPath}/`)
-        ? activeUrl.split(`/images/${folderPath}/`)[1]?.split("?")[0]
-        : null;
+    const activeFileName = activeUrl
+      .split(`/images/${folderPath}/`)[1]
+      ?.split("?")[0];
+    if (!activeFileName) return;
 
     const { data: files } = await supabaseServer.storage
       .from("images")
       .list(folderPath, { limit: 30 });
 
-    if (Array.isArray(files) && files.length > 0) {
+    if (Array.isArray(files) && files.length > 1) {
       const toRemove = files
         .filter(
           (f) =>
@@ -111,6 +112,52 @@ async function cleanupUnusedSlotImages(
   } catch {
     // abaikan jika gagal bersih-bersih
   }
+}
+
+// Jika ada gambar berupa data:image/...;base64, otomatis unggah sebagai file fisik ke folder Supabase terkait
+async function uploadBase64ToFolderIfPresent(
+  folderPath: string,
+  imageVal: string | undefined
+): Promise<string | undefined> {
+  if (!imageVal || !imageVal.startsWith("data:image/")) return imageVal;
+  try {
+    const match = imageVal.match(/^data:(image\/[a-zA-Z0-9+.-]+);base64,(.+)$/);
+    if (!match) return imageVal;
+    const mime = match[1];
+    const b64 = match[2];
+    const ext = mime.includes("png")
+      ? "png"
+      : mime.includes("webp")
+      ? "webp"
+      : "jpg";
+    const buf = Buffer.from(b64, "base64");
+    const uniqueName = `${Date.now()}-${Math.random()
+      .toString(36)
+      .substring(2, 8)}.${ext}`;
+    const fullPath = `${folderPath}/${uniqueName}`;
+
+    const { error } = await supabaseServer.storage
+      .from("images")
+      .upload(fullPath, buf, {
+        contentType: mime,
+        cacheControl: "3600",
+        upsert: true,
+      });
+
+    if (!error) {
+      const { data } = supabaseServer.storage
+        .from("images")
+        .getPublicUrl(fullPath);
+      if (data?.publicUrl) {
+        const publicUrl = `${data.publicUrl}?v=${Date.now()}`;
+        await cleanupUnusedSlotImages(folderPath, publicUrl);
+        return publicUrl;
+      }
+    }
+  } catch {
+    // abaikan jika gagal konversi
+  }
+  return imageVal;
 }
 
 async function readCloudSiteSettings(): Promise<Partial<SiteLayoutConfig> | null> {
@@ -325,12 +372,60 @@ export async function PUT(req: NextRequest) {
         ? body.updatedAt
         : Date.now();
 
-    const payload = {
+    const rawPayload: SiteLayoutConfig = {
       ...DEFAULT_SITE_SETTINGS,
       ...(existing || {}),
       ...body,
       updatedAt: timestamp,
     };
+
+    // Konversi otomatis jika ada gambar base64 menjadi file di folder Supabase masing-masing
+    if (Array.isArray(rawPayload.hero?.slides)) {
+      for (let i = 0; i < rawPayload.hero.slides.length; i++) {
+        const s = rawPayload.hero.slides[i];
+        const slideId = s.id || String(i + 1).padStart(2, "0");
+        const converted = await uploadBase64ToFolderIfPresent(
+          `01-hero-banner/slide-${slideId}`,
+          s.image
+        );
+        if (converted) rawPayload.hero.slides[i].image = converted;
+      }
+    }
+    if (Array.isArray(rawPayload.intro?.cards)) {
+      for (let i = 0; i < rawPayload.intro.cards.length; i++) {
+        const c = rawPayload.intro.cards[i];
+        const converted = await uploadBase64ToFolderIfPresent(
+          `02-sambutan-kartu/kartu-${i + 1}`,
+          c.image
+        );
+        if (converted) rawPayload.intro.cards[i].image = converted;
+      }
+    }
+    if (rawPayload.splitBanner) {
+      const leftConv = await uploadBase64ToFolderIfPresent(
+        "03-split-banner/banner-kiri",
+        rawPayload.splitBanner.leftImage
+      );
+      if (leftConv) rawPayload.splitBanner.leftImage = leftConv;
+
+      const rightConv = await uploadBase64ToFolderIfPresent(
+        "03-split-banner/banner-kanan",
+        rawPayload.splitBanner.rightImage
+      );
+      if (rightConv) rawPayload.splitBanner.rightImage = rightConv;
+    }
+    if (rawPayload.header?.logoUrl) {
+      const logoConv = await uploadBase64ToFolderIfPresent(
+        "04-header-logo/logo-utama",
+        rawPayload.header.logoUrl
+      );
+      if (logoConv) rawPayload.header.logoUrl = logoConv;
+    }
+
+    // Sinkronkan dengan file gambar terbaru yang ada di masing-masing sub-folder Supabase
+    // agar saat tombol Save ditekan, gambar hasil upload di folder tidak pernah kembali ke gambar lama
+    const payload = await syncFolderImagesToSettings(rawPayload);
+    payload.updatedAt = timestamp;
 
     const jsonString = JSON.stringify(payload, null, 2);
     let savedLocal = false;
