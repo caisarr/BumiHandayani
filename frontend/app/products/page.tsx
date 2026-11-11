@@ -3,10 +3,13 @@
 import { useState, useMemo } from "react";
 import { Search, Sparkles, X, Coffee, ArrowUpDown } from "lucide-react";
 import { useAppStore } from "@/lib/useAppStore";
+import { DEFAULT_SITE_SETTINGS } from "@/lib/coffeeData";
 import ProductCard from "@/components/ProductCard";
 
 export default function ProductsCatalogPage() {
-  const { products } = useAppStore();
+  const { products, siteSettings } = useAppStore();
+  const prodPageCfg =
+    siteSettings.productsPage || DEFAULT_SITE_SETTINGS.productsPage;
 
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedKategori, setSelectedKategori] = useState<string>("Semua");
@@ -45,15 +48,15 @@ export default function ProductsCatalogPage() {
       <section className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 sm:pt-20 pb-8 text-center">
         <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-[var(--earth-olive)] text-white text-[10px] sm:text-xs font-extrabold uppercase tracking-[0.2em] mb-3 shadow-xs">
           <Sparkles className="w-3.5 h-3.5 text-[var(--earth-cream)]" />
-          KOPI MERAPI BUMI HANDAYANI &bull; BALERANTE
+          {prodPageCfg.badge || "KOPI MERAPI BUMI HANDAYANI • BALERANTE"}
         </span>
         <h1 className="font-heading font-black text-2xl sm:text-4xl lg:text-5xl text-[var(--earth-umber)] uppercase tracking-wide leading-tight">
-          Katalog Produk Kopi
+          {prodPageCfg.title || "Katalog Produk Kopi"}
         </h1>
         <div className="w-16 h-[3px] bg-[var(--earth-khaki)] mx-auto my-4" />
         <p className="text-xs sm:text-sm text-[var(--earth-umber)]/85 max-w-xl mx-auto leading-relaxed">
-          Pilihan biji kopi sangrai (Roast Bean) dan beras kopi mentah (Green Bean)
-          Grade 1 hasil petik merah petani lereng Gunung Merapi Desa Balerante.
+          {prodPageCfg.description ||
+            "Pilihan biji kopi sangrai (Roast Bean) dan beras kopi mentah (Green Bean) Grade 1 hasil petik merah petani lereng Gunung Merapi Desa Balerante."}
         </p>
       </section>
 

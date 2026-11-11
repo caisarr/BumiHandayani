@@ -18,7 +18,7 @@ import {
   ShieldAlert,
 } from "lucide-react";
 import { useAppStore } from "@/lib/useAppStore";
-import { LocationItem } from "@/lib/coffeeData";
+import { LocationItem, DEFAULT_SITE_SETTINGS } from "@/lib/coffeeData";
 import { getDistanceToMerapi } from "@/lib/geospatialUtils";
 
 // Dynamically import Leaflet Map to avoid SSR issues
@@ -27,9 +27,9 @@ const BaleranteLeafletMap = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="w-full h-[500px] sm:h-[620px] bg-[#EFECE1] rounded-3xl flex flex-col items-center justify-center gap-3 text-[#564C3E] border border-[#B4AD78]">
-        <div className="w-9 h-9 border-3 border-[#8E9C57] border-t-transparent rounded-full animate-spin" />
-        <p className="text-xs font-bold uppercase tracking-widest text-[#8E9C57]">
+      <div className="w-full h-[500px] sm:h-[620px] bg-[var(--earth-cream)] rounded-3xl flex flex-col items-center justify-center gap-3 text-[var(--earth-umber)] border border-[var(--earth-khaki)]">
+        <div className="w-9 h-9 border-3 border-[var(--earth-olive)] border-t-transparent rounded-full animate-spin" />
+        <p className="text-xs font-bold uppercase tracking-widest text-[var(--earth-olive)]">
           Menyiapkan WebGIS Peta Balerante...
         </p>
       </div>
@@ -38,7 +38,8 @@ const BaleranteLeafletMap = dynamic(
 );
 
 function PetaSebaranContent() {
-  const { locations, openWhatsApp } = useAppStore();
+  const { locations, openWhatsApp, siteSettings } = useAppStore();
+  const petaCfg = siteSettings.petaPage || DEFAULT_SITE_SETTINGS.petaPage;
   const searchParams = useSearchParams();
   const kebunParam = searchParams.get("kebun") || searchParams.get("id");
 
@@ -98,21 +99,18 @@ function PetaSebaranContent() {
     : null;
 
   return (
-    <div className="min-h-screen bg-[#F6F4EC] text-[#564C3E] pb-24">
+    <div className="min-h-screen bg-[var(--earth-cream)] text-[var(--earth-umber)] pb-24">
       {/* 1. Relaxed Header Statement */}
       <section className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 pt-16 sm:pt-20 pb-8 text-center">
-        <span className="text-xs font-extrabold uppercase tracking-[0.26em] text-[#8E9C57] block mb-3">
-          WEBGIS KESESUAIAN LAHAN &bull; DESA BALERANTE &bull; LERENG MERAPI
+        <span className="text-xs font-extrabold uppercase tracking-[0.26em] text-[var(--earth-olive)] block mb-3">
+          {petaCfg.badge || "WEBGIS KESESUAIAN LAHAN • DESA BALERANTE • LERENG MERAPI"}
         </span>
-        <h1 className="font-heading font-black text-3xl sm:text-5xl text-[#564C3E] uppercase tracking-[0.04em] leading-tight">
-          Peta Kebun, Kesesuaian Lahan &amp; KRB Merapi
+        <h1 className="font-heading font-black text-3xl sm:text-5xl text-[var(--earth-umber)] uppercase tracking-[0.04em] leading-tight">
+          {petaCfg.title || "Peta Kebun, Kesesuaian Lahan & KRB Merapi"}
         </h1>
-        <div className="w-16 h-[3px] bg-[#B4AD78] mx-auto my-5" />
-        <p className="text-sm sm:text-base text-[#564C3E]/85 leading-relaxed max-w-2xl mx-auto">
-          Eksplorasi geospasial interaktif kesuburan tanah vulkanik,{" "}
-          {activeLocations.length} titik kebun kopi petani Balerante, radius
-          bahaya erupsi (KRB Merapi), serta pengukuran jarak dan luas lahan
-          secara digital.
+        <div className="w-16 h-[3px] bg-[var(--earth-khaki)] mx-auto my-5" />
+        <p className="text-sm sm:text-base text-[var(--earth-umber)]/85 leading-relaxed max-w-2xl mx-auto">
+          {petaCfg.description || `Eksplorasi geospasial interaktif kesuburan tanah vulkanik, ${activeLocations.length} titik kebun kopi petani Balerante, radius bahaya erupsi (KRB Merapi), serta pengukuran jarak dan luas lahan secara digital.`}
         </p>
       </section>
 
@@ -131,14 +129,14 @@ function PetaSebaranContent() {
         </div>
 
         {/* Bar Navigasi & Fitur Bawah Peta */}
-        <div className="mt-4 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[#564C3E]/80 px-2">
+        <div className="mt-4 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[var(--earth-umber)]/80 px-2">
           <p className="italic">
             💡 <strong>Panduan WebGIS:</strong> Klik zona warna untuk data
             tanah, aktifkan tombol <strong>&ldquo;Buffer KRB Merapi&rdquo;</strong> untuk melihat radius bahaya kawah, atau gunakan <strong>&ldquo;Ukur Jarak/Luas&rdquo;</strong> untuk mengukur langsung di peta.
           </p>
           <button
             onClick={() => setShowOriginalMapModal(true)}
-            className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#8E9C57] hover:text-[#564C3E] underline cursor-pointer shrink-0"
+            className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[var(--earth-olive)] hover:text-[var(--earth-umber)] underline cursor-pointer shrink-0"
           >
             <ImageIcon className="w-3.5 h-3.5" />
             Peta Asli QGIS &rarr;
@@ -147,15 +145,15 @@ function PetaSebaranContent() {
       </section>
 
       {/* 3. Penjelasan 3 Karakter Warna Zonasi Kesesuaian Lahan */}
-      <section className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 mt-16 pt-12 border-t border-[#B4AD78]/50">
+      <section className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 mt-16 pt-12 border-t border-[var(--earth-khaki)]/50">
         <div className="text-center mb-10">
-          <span className="text-[11px] font-extrabold uppercase tracking-[0.22em] text-[#8E9C57] block mb-1">
+          <span className="text-[11px] font-extrabold uppercase tracking-[0.22em] text-[var(--earth-olive)] block mb-1">
             ANALISIS SPASIAL KESESUAIAN LAHAN
           </span>
-          <h2 className="font-heading font-black text-2xl text-[#564C3E] uppercase tracking-wider">
+          <h2 className="font-heading font-black text-2xl text-[var(--earth-umber)] uppercase tracking-wider">
             Tiga Zona Kesesuaian Lahan Kopi
           </h2>
-          <p className="text-xs text-[#564C3E]/75 max-w-lg mx-auto mt-2">
+          <p className="text-xs text-[var(--earth-umber)]/75 max-w-lg mx-auto mt-2">
             Berdasarkan hasil analisis tumpang susun (overlay) parameter jenis
             tanah, lereng, pH, dan curah hujan di QGIS.
           </p>
@@ -163,14 +161,14 @@ function PetaSebaranContent() {
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           {/* S2 Hijau */}
-          <div className="p-6 rounded-2xl bg-[#EFECE1] border border-[#B4AD78] space-y-2.5 shadow-xs">
+          <div className="p-6 rounded-2xl bg-[var(--earth-cream)] border border-[var(--earth-khaki)] space-y-2.5 shadow-xs">
             <div className="flex items-center gap-2">
               <span className="w-3.5 h-3.5 rounded-full bg-[#16A34A] shrink-0" />
-              <h3 className="font-heading font-bold text-sm uppercase tracking-wider text-[#564C3E]">
+              <h3 className="font-heading font-bold text-sm uppercase tracking-wider text-[var(--earth-umber)]">
                 S2 &mdash; Cukup Sesuai
               </h3>
             </div>
-            <p className="text-xs sm:text-sm text-[#564C3E]/80 leading-relaxed">
+            <p className="text-xs sm:text-sm text-[var(--earth-umber)]/80 leading-relaxed">
               Zona paling subur dengan tanah <em>Mollic Andosols</em> di
               ketinggian 900–1.150 mdpl. Di sinilah letak kebun utama Arabika
               dan Robusta kelompok tani kami.
@@ -178,14 +176,14 @@ function PetaSebaranContent() {
           </div>
 
           {/* S3 Kuning */}
-          <div className="p-6 rounded-2xl bg-[#EFECE1] border border-[#B4AD78] space-y-2.5 shadow-xs">
+          <div className="p-6 rounded-2xl bg-[var(--earth-cream)] border border-[var(--earth-khaki)] space-y-2.5 shadow-xs">
             <div className="flex items-center gap-2">
               <span className="w-3.5 h-3.5 rounded-full bg-[#EAB308] shrink-0" />
-              <h3 className="font-heading font-bold text-sm uppercase tracking-wider text-[#564C3E]">
+              <h3 className="font-heading font-bold text-sm uppercase tracking-wider text-[var(--earth-umber)]">
                 S3 &mdash; Sesuai Marginal
               </h3>
             </div>
-            <p className="text-xs sm:text-sm text-[#564C3E]/80 leading-relaxed">
+            <p className="text-xs sm:text-sm text-[var(--earth-umber)]/80 leading-relaxed">
               Kawasan lereng sedang yang ditanami kopi dengan sistem
               agroforestri naungan pohon hutan dan pembuatan teras bangku penahan
               air.
@@ -193,14 +191,14 @@ function PetaSebaranContent() {
           </div>
 
           {/* N Merah */}
-          <div className="p-6 rounded-2xl bg-[#EFECE1] border border-[#B4AD78] space-y-2.5 shadow-xs">
+          <div className="p-6 rounded-2xl bg-[var(--earth-cream)] border border-[var(--earth-khaki)] space-y-2.5 shadow-xs">
             <div className="flex items-center gap-2">
               <span className="w-3.5 h-3.5 rounded-full bg-[#DC2626] shrink-0" />
-              <h3 className="font-heading font-bold text-sm uppercase tracking-wider text-[#564C3E]">
+              <h3 className="font-heading font-bold text-sm uppercase tracking-wider text-[var(--earth-umber)]">
                 N &mdash; Sabuk Konservasi
               </h3>
             </div>
-            <p className="text-xs sm:text-sm text-[#564C3E]/80 leading-relaxed">
+            <p className="text-xs sm:text-sm text-[var(--earth-umber)]/80 leading-relaxed">
               Lereng curam atas mendekati puncak kawah Merapi. Kawasan ini tidak
               diolah dan dibiarkan alami sebagai pelindung ekosistem lereng.
             </p>
@@ -209,16 +207,16 @@ function PetaSebaranContent() {
       </section>
 
       {/* 4. Analisis Mitigasi Bencana Erupsi: Buffer KRB Merapi */}
-      <section className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 mt-12 pt-10 border-t border-[#B4AD78]/40">
+      <section className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 mt-12 pt-10 border-t border-[var(--earth-khaki)]/40">
         <div className="text-center mb-8">
           <span className="text-[11px] font-extrabold uppercase tracking-[0.22em] text-[#DC2626] block mb-1">
             MITIGASI VULKANIK &amp; BUFFER SPASIAL
           </span>
-          <h2 className="font-heading font-black text-2xl text-[#564C3E] uppercase tracking-wider flex items-center justify-center gap-2">
+          <h2 className="font-heading font-black text-2xl text-[var(--earth-umber)] uppercase tracking-wider flex items-center justify-center gap-2">
             <Flame className="w-5 h-5 text-[#DC2626]" />
             Zonasi Kawasan Rawan Bencana (KRB) Merapi
           </h2>
-          <p className="text-xs text-[#564C3E]/75 max-w-xl mx-auto mt-2">
+          <p className="text-xs text-[var(--earth-umber)]/75 max-w-xl mx-auto mt-2">
             Standar mitigasi geologi PVMBG / BPPTKG untuk memetakan keterancaman
             wilayah terhadap awan panas, lontaran batu, dan banjir lahar.
           </p>
@@ -270,17 +268,17 @@ function PetaSebaranContent() {
       </section>
 
       {/* 5. Titik Kebun Petani di Balerante — 11 Titik Riil GPS */}
-      <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 mt-16 pt-12 border-t border-[#B4AD78]/50">
+      <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 mt-16 pt-12 border-t border-[var(--earth-khaki)]/50">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
           <div>
-            <span className="text-[11px] font-extrabold uppercase tracking-[0.22em] text-[#8E9C57] block mb-1">
+            <span className="text-[11px] font-extrabold uppercase tracking-[0.22em] text-[var(--earth-olive)] block mb-1">
               KETERTELUSURAN GEOSPASIAL (TRACEABILITY)
             </span>
-            <h2 className="font-heading font-black text-2xl text-[#564C3E] uppercase tracking-wider">
+            <h2 className="font-heading font-black text-2xl text-[var(--earth-umber)] uppercase tracking-wider">
               {activeLocations.length} Titik Lahan Kopi Balerante
             </h2>
           </div>
-          <p className="text-xs text-[#564C3E]/70 max-w-sm sm:text-right">
+          <p className="text-xs text-[var(--earth-umber)]/70 max-w-sm sm:text-right">
             Setiap blok kebun memiliki data elevasi GPS, koordinat WGS84, dan
             jarak langsung ke kawah aktif Gunung Merapi.
           </p>
@@ -296,8 +294,8 @@ function PetaSebaranContent() {
                 key={loc.id}
                 onClick={() => handleSelectLocation(loc)}
                 className={`p-5 rounded-2xl border transition-all duration-300 cursor-pointer flex flex-col justify-between ${isSelected
-                    ? "bg-[#564C3E] text-[#F6F4EC] border-[#8E9C57] shadow-xl scale-[1.01]"
-                    : "bg-[#EFECE1] text-[#564C3E] border-[#B4AD78] hover:border-[#8E9C57]"
+                    ? "bg-[var(--earth-umber)] text-[var(--earth-cream)] border-[var(--earth-olive)] shadow-xl scale-[1.01]"
+                    : "bg-[var(--earth-cream)] text-[var(--earth-umber)] border-[var(--earth-khaki)] hover:border-[var(--earth-olive)]"
                   }`}
               >
                 <div>
@@ -307,7 +305,7 @@ function PetaSebaranContent() {
                       alt={loc.nama_kebun}
                       className="w-full h-full object-cover"
                     />
-                    <span className="absolute bottom-2.5 left-2.5 px-2.5 py-1 rounded-md bg-[#8E9C57] text-white text-[10px] font-extrabold uppercase tracking-wider">
+                    <span className="absolute bottom-2.5 left-2.5 px-2.5 py-1 rounded-md bg-[var(--earth-olive)] text-white text-[10px] font-extrabold uppercase tracking-wider">
                       {loc.jenis_kopi || "Arabika Merapi"}
                     </span>
                     <span
@@ -318,9 +316,9 @@ function PetaSebaranContent() {
                   </div>
 
                   <div className="space-y-1.5">
-                    <div className="flex flex-wrap items-center gap-2 text-[10px] font-bold text-[#B4AD78]">
+                    <div className="flex flex-wrap items-center gap-2 text-[10px] font-bold text-[var(--earth-khaki)]">
                       <span className="flex items-center gap-1">
-                        <Mountain className="w-3 h-3 text-[#8E9C57]" />
+                        <Mountain className="w-3 h-3 text-[var(--earth-olive)]" />
                         {loc.elevasi} mdpl
                       </span>
                       <span>&bull;</span>
@@ -331,13 +329,13 @@ function PetaSebaranContent() {
                     </div>
 
                     <h3
-                      className={`font-heading font-extrabold text-base uppercase tracking-wider ${isSelected ? "text-[#F6F4EC]" : "text-[#564C3E]"
+                      className={`font-heading font-extrabold text-base uppercase tracking-wider ${isSelected ? "text-[var(--earth-cream)]" : "text-[var(--earth-umber)]"
                         }`}
                     >
                       {loc.nama_kebun}
                     </h3>
                     <p
-                      className={`text-xs line-clamp-2 leading-relaxed mt-1 ${isSelected ? "text-[#EFECE1]/80" : "text-[#564C3E]/80"
+                      className={`text-xs line-clamp-2 leading-relaxed mt-1 ${isSelected ? "text-[var(--earth-cream)]/80" : "text-[var(--earth-umber)]/80"
                         }`}
                     >
                       {loc.deskripsi}
@@ -345,9 +343,9 @@ function PetaSebaranContent() {
                   </div>
                 </div>
 
-                <div className="mt-4 pt-3 border-t border-[#B4AD78]/30 flex items-center justify-between text-xs">
+                <div className="mt-4 pt-3 border-t border-[var(--earth-khaki)]/30 flex items-center justify-between text-xs">
                   <span
-                    className={`font-semibold ${isSelected ? "text-[#B4AD78]" : "text-[#564C3E]/70"
+                    className={`font-semibold ${isSelected ? "text-[var(--earth-khaki)]" : "text-[var(--earth-umber)]/70"
                       }`}
                   >
                     Petani: {loc.petani_nama?.split(" ")[0] || "Kelompok Tani"}
@@ -358,7 +356,7 @@ function PetaSebaranContent() {
                       handleSelectLocation(loc);
                       setDetailModalLoc(loc);
                     }}
-                    className={`font-extrabold uppercase tracking-wider flex items-center gap-1 hover:underline ${isSelected ? "text-[#8E9C57]" : "text-[#8E9C57]"
+                    className={`font-extrabold uppercase tracking-wider flex items-center gap-1 hover:underline ${isSelected ? "text-[var(--earth-olive)]" : "text-[var(--earth-olive)]"
                       }`}
                   >
                     Detail Kebun
@@ -373,8 +371,8 @@ function PetaSebaranContent() {
 
       {/* Modal Detail Kebun */}
       {detailModalLoc && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#564C3E]/80 backdrop-blur-xs p-4">
-          <div className="bg-[#F6F4EC] text-[#564C3E] rounded-3xl border-2 border-[#8E9C57] max-w-lg w-full overflow-hidden shadow-2xl animate-in zoom-in-95 duration-200">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--earth-umber)]/80 backdrop-blur-xs p-4">
+          <div className="bg-[var(--earth-cream)] text-[var(--earth-umber)] rounded-3xl border-2 border-[var(--earth-olive)] max-w-lg w-full overflow-hidden shadow-2xl animate-in zoom-in-95 duration-200">
             <div className="relative h-56 w-full">
               <img
                 src={detailModalLoc.foto}
@@ -383,12 +381,12 @@ function PetaSebaranContent() {
               />
               <button
                 onClick={() => setDetailModalLoc(null)}
-                className="absolute top-4 right-4 w-9 h-9 rounded-full bg-[#564C3E] border border-[#B4AD78] text-[#F6F4EC] flex items-center justify-center cursor-pointer"
+                className="absolute top-4 right-4 w-9 h-9 rounded-full bg-[var(--earth-umber)] border border-[var(--earth-khaki)] text-[var(--earth-cream)] flex items-center justify-center cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
               <div className="absolute bottom-3 left-4 flex gap-2">
-                <span className="rounded-lg bg-[#8E9C57] text-white px-3 py-1 text-xs font-extrabold uppercase tracking-wider">
+                <span className="rounded-lg bg-[var(--earth-olive)] text-white px-3 py-1 text-xs font-extrabold uppercase tracking-wider">
                   Elevasi {detailModalLoc.elevasi} MDPL
                 </span>
                 {krbDetail && (
@@ -403,53 +401,53 @@ function PetaSebaranContent() {
 
             <div className="p-6 space-y-4">
               <div>
-                <span className="text-[11px] font-extrabold text-[#8E9C57] uppercase tracking-[0.18em]">
+                <span className="text-[11px] font-extrabold text-[var(--earth-olive)] uppercase tracking-[0.18em]">
                   {detailModalLoc.desa}, {detailModalLoc.kecamatan},{" "}
                   {detailModalLoc.kabupaten}
                 </span>
-                <h3 className="font-heading font-black text-2xl text-[#564C3E] uppercase tracking-wider mt-1">
+                <h3 className="font-heading font-black text-2xl text-[var(--earth-umber)] uppercase tracking-wider mt-1">
                   {detailModalLoc.nama_kebun}
                 </h3>
               </div>
 
-              <p className="text-xs sm:text-sm text-[#564C3E]/90 leading-relaxed">
+              <p className="text-xs sm:text-sm text-[var(--earth-umber)]/90 leading-relaxed">
                 {detailModalLoc.deskripsi}
               </p>
 
               <div className="grid grid-cols-2 gap-3 text-xs">
-                <div className="p-3 rounded-xl bg-[#EFECE1] border border-[#B4AD78]">
-                  <span className="text-[#8E9C57] uppercase font-bold tracking-wider flex items-center gap-1">
+                <div className="p-3 rounded-xl bg-[var(--earth-cream)] border border-[var(--earth-khaki)]">
+                  <span className="text-[var(--earth-olive)] uppercase font-bold tracking-wider flex items-center gap-1">
                     <Sprout className="w-3.5 h-3.5" /> Varietas &amp; Luas
                   </span>
-                  <p className="font-bold text-[#564C3E] uppercase mt-0.5">
+                  <p className="font-bold text-[var(--earth-umber)] uppercase mt-0.5">
                     {detailModalLoc.jenis_kopi || "Arabika & Robusta"}{" "}
                     {detailModalLoc.luas_kebun
                       ? `(${detailModalLoc.luas_kebun} Ha)`
                       : ""}
                   </p>
                 </div>
-                <div className="p-3 rounded-xl bg-[#EFECE1] border border-[#B4AD78]">
-                  <span className="text-[#AC8B82] uppercase font-bold tracking-wider">
+                <div className="p-3 rounded-xl bg-[var(--earth-cream)] border border-[var(--earth-khaki)]">
+                  <span className="text-[var(--earth-taupe)] uppercase font-bold tracking-wider">
                     Koordinator
                   </span>
-                  <p className="font-bold text-[#564C3E] uppercase mt-0.5">
+                  <p className="font-bold text-[var(--earth-umber)] uppercase mt-0.5">
                     {detailModalLoc.petani_nama || "Kelompok Tani"}
                   </p>
                 </div>
 
                 {/* Box Khusus KRB Merapi */}
                 {krbDetail && (
-                  <div className="p-3 rounded-xl bg-[#EFECE1] border border-[#B4AD78] col-span-2 space-y-1">
+                  <div className="p-3 rounded-xl bg-[var(--earth-cream)] border border-[var(--earth-khaki)] col-span-2 space-y-1">
                     <span className="text-[#EA580C] uppercase font-extrabold tracking-wider flex items-center gap-1 text-[11px]">
                       <Flame className="w-3.5 h-3.5 text-[#EA580C]" /> Analisis Geospasial Kawah Merapi
                     </span>
-                    <p className="font-bold text-[#564C3E] text-xs">
+                    <p className="font-bold text-[var(--earth-umber)] text-xs">
                       Jarak: <strong>{krbDetail.distanceKm} km</strong> &bull; Status:{" "}
                       <span style={{ color: krbDetail.color }}>
                         {krbDetail.krbZone}
                       </span>
                     </p>
-                    <p className="text-[11px] text-[#564C3E]/75 leading-relaxed">
+                    <p className="text-[11px] text-[var(--earth-umber)]/75 leading-relaxed">
                       Lokasi lahan mendapatkan pasokan mineral tanah vulkanik Andosol yang kaya hara dari erupsi Merapi, menghasilkan cita rasa kopi yang manis, lembut, dan berkarakter khas.
                     </p>
                   </div>
@@ -478,29 +476,29 @@ function PetaSebaranContent() {
 
       {/* Modal Peta Dokumen Asli QGIS */}
       {showOriginalMapModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#564C3E]/85 backdrop-blur-sm p-4">
-          <div className="bg-[#F6F4EC] text-[#564C3E] rounded-3xl border-2 border-[#8E9C57] max-w-2xl w-full p-6 shadow-2xl space-y-4 animate-in zoom-in-95 duration-200">
-            <div className="flex items-center justify-between pb-3 border-b border-[#B4AD78]">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--earth-umber)]/85 backdrop-blur-sm p-4">
+          <div className="bg-[var(--earth-cream)] text-[var(--earth-umber)] rounded-3xl border-2 border-[var(--earth-olive)] max-w-2xl w-full p-6 shadow-2xl space-y-4 animate-in zoom-in-95 duration-200">
+            <div className="flex items-center justify-between pb-3 border-b border-[var(--earth-khaki)]">
               <div>
-                <h3 className="font-heading font-black text-lg text-[#564C3E] uppercase tracking-wider">
-                  Peta Referensi Kesesuaian Lahan Balerante (QGIS)
+                <h3 className="font-heading font-black text-lg text-[var(--earth-umber)] uppercase tracking-wider">
+                  {petaCfg.qgisMapTitle || "Peta Referensi Kesesuaian Lahan Balerante (QGIS)"}
                 </h3>
-                <p className="text-xs text-[#564C3E]/80">
+                <p className="text-xs text-[var(--earth-umber)]/80">
                   Kecamatan Kemalang, Kabupaten Klaten
                 </p>
               </div>
               <button
                 onClick={() => setShowOriginalMapModal(false)}
-                className="p-2 rounded-xl border border-[#B4AD78] hover:bg-[#AC8B82] hover:text-white text-[#564C3E] cursor-pointer"
+                className="p-2 rounded-xl border border-[var(--earth-khaki)] hover:bg-[var(--earth-taupe)] hover:text-white text-[var(--earth-umber)] cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <div className="rounded-2xl overflow-hidden border-2 border-[#B4AD78] bg-white p-2">
+            <div className="rounded-2xl overflow-hidden border-2 border-[var(--earth-khaki)] bg-white p-2">
               <img
-                src="/peta-kesesuaian-lahan-balerante.jpg"
-                alt="Peta Kesesuaian Lahan Balerante QGIS"
+                src={petaCfg.qgisMapImage || "/peta-kesesuaian-lahan-balerante.jpg"}
+                alt={petaCfg.qgisMapTitle || "Peta Kesesuaian Lahan Balerante QGIS"}
                 className="w-full h-auto max-h-[60vh] object-contain mx-auto"
               />
             </div>
@@ -515,9 +513,9 @@ export default function PetaSebaranPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen bg-[#F6F4EC] py-20 flex flex-col items-center justify-center gap-3 text-[#564C3E]">
-          <div className="w-9 h-9 border-3 border-[#8E9C57] border-t-transparent rounded-full animate-spin" />
-          <p className="text-xs font-bold uppercase tracking-widest text-[#8E9C57]">
+        <div className="min-h-screen bg-[var(--earth-cream)] py-20 flex flex-col items-center justify-center gap-3 text-[var(--earth-umber)]">
+          <div className="w-9 h-9 border-3 border-[var(--earth-olive)] border-t-transparent rounded-full animate-spin" />
+          <p className="text-xs font-bold uppercase tracking-widest text-[var(--earth-olive)]">
             Memuat WebGIS Balerante...
           </p>
         </div>

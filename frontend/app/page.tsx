@@ -32,6 +32,14 @@ export default function HomePage() {
       ? siteSettings.homeSections
       : DEFAULT_SITE_SETTINGS.homeSections;
 
+  const partnerLogos =
+    siteSettings.partnerLogos && siteSettings.partnerLogos.length > 0
+      ? siteSettings.partnerLogos
+      : PARTNER_LOGOS;
+
+  const storiesCfg =
+    siteSettings.homeStoriesSection || DEFAULT_SITE_SETTINGS.homeStoriesSection;
+
   // Dynamic Grid Classes for Product Showcase
   const mobileColClass =
     prodCfg.mobileColumns === 2 ? "grid-cols-2 gap-3 sm:gap-6" : "grid-cols-1 gap-6";
@@ -54,14 +62,14 @@ export default function HomePage() {
           <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 min-h-[500px] sm:min-h-[580px]">
             <div className="lg:col-span-6 flex flex-col justify-center px-6 sm:px-10 lg:px-12 py-12 sm:py-16 space-y-5 text-left">
               {/* Logo Kolaborasi Mitra Beriringan di Atas Gambar Hero (Transparan) */}
-              <div className="flex items-center gap-3 sm:gap-4 flex-wrap pb-1">
-                {PARTNER_LOGOS.map((p) => (
+              <div className="flex items-center gap-2.5 sm:gap-3.5 flex-wrap pb-1">
+                {partnerLogos.map((p) => (
                   <img
                     key={p.id}
                     src={p.src}
                     alt={p.name}
                     title={`${p.name} — ${p.role}`}
-                    className="h-8 sm:h-10 w-auto max-w-[100px] sm:max-w-[130px] object-contain drop-shadow-[0_2px_8px_rgba(0,0,0,0.85)] hover:scale-105 transition-transform"
+                    className="h-7 sm:h-9 w-auto max-w-[90px] sm:max-w-[120px] object-contain drop-shadow-[0_2px_8px_rgba(0,0,0,0.85)] hover:scale-105 transition-transform"
                   />
                 ))}
               </div>
@@ -124,14 +132,14 @@ export default function HomePage() {
 
             <div className="relative z-10 max-w-4xl mx-auto px-4 space-y-5">
               {/* Logo Kolaborasi Mitra Beriringan di Atas Gambar Hero (Transparan) */}
-              <div className="flex items-center justify-center gap-3 sm:gap-5 md:gap-6 flex-wrap pb-1">
-                {PARTNER_LOGOS.map((p) => (
+              <div className="flex items-center justify-center gap-2.5 sm:gap-4 md:gap-5 flex-wrap pb-1">
+                {partnerLogos.map((p) => (
                   <img
                     key={p.id}
                     src={p.src}
                     alt={p.name}
                     title={`${p.name} — ${p.role}`}
-                    className="h-8 sm:h-10 md:h-12 w-auto max-w-[100px] sm:max-w-[130px] md:max-w-[150px] object-contain drop-shadow-[0_2px_8px_rgba(0,0,0,0.85)] hover:scale-105 transition-transform"
+                    className="h-7 sm:h-9 md:h-10 w-auto max-w-[90px] sm:max-w-[120px] md:max-w-[135px] object-contain drop-shadow-[0_2px_8px_rgba(0,0,0,0.85)] hover:scale-105 transition-transform"
                   />
                 ))}
               </div>
@@ -172,14 +180,14 @@ export default function HomePage() {
 
           <div className="relative z-10 max-w-4xl mx-auto px-4 space-y-5 sm:space-y-6">
             {/* Logo Kolaborasi Mitra Beriringan di Atas Gambar Hero (Transparan) */}
-            <div className="flex items-center justify-center gap-3 sm:gap-5 md:gap-6 flex-wrap pb-1">
-              {PARTNER_LOGOS.map((p) => (
+            <div className="flex items-center justify-center gap-2.5 sm:gap-4 md:gap-5 flex-wrap pb-1">
+              {partnerLogos.map((p) => (
                 <img
                   key={p.id}
                   src={p.src}
                   alt={p.name}
                   title={`${p.name} — ${p.role}`}
-                  className="h-8 sm:h-10 md:h-12 w-auto max-w-[100px] sm:max-w-[130px] md:max-w-[150px] object-contain drop-shadow-[0_2px_8px_rgba(0,0,0,0.85)] hover:scale-105 transition-transform"
+                  className="h-7 sm:h-9 md:h-10 w-auto max-w-[90px] sm:max-w-[120px] md:max-w-[135px] object-contain drop-shadow-[0_2px_8px_rgba(0,0,0,0.85)] hover:scale-105 transition-transform"
                 />
               ))}
             </div>
@@ -263,7 +271,7 @@ export default function HomePage() {
 
       <div className="text-center mt-10 sm:mt-12">
         <Link href="/products" className="btn-ssg">
-          Lihat Semua Kopi
+          {storiesCfg.allProductsButtonText || "Lihat Semua Kopi"}
           <ArrowRight className="w-4 h-4" />
         </Link>
       </div>
@@ -325,10 +333,10 @@ export default function HomePage() {
     >
       <div className="text-center mb-12 sm:mb-14">
         <span className="text-[11px] font-extrabold uppercase tracking-[0.28em] text-[var(--earth-taupe)] block mb-2">
-          JOURNAL &amp; STORIES
+          {storiesCfg.badge || "JOURNAL & STORIES"}
         </span>
         <h2 className="font-heading font-black text-2xl sm:text-4xl text-[var(--earth-umber)] uppercase tracking-[0.08em]">
-          Cerita Kopi
+          {storiesCfg.title || "Cerita Kopi"}
         </h2>
         <div className="w-16 h-[3px] bg-[var(--earth-olive)] mx-auto mt-4" />
       </div>

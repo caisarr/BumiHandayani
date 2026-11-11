@@ -250,6 +250,41 @@ async function syncFolderImagesToSettings(
       ...DEFAULT_SITE_SETTINGS.splitBanner,
       ...(base?.splitBanner || {}),
     },
+    homeStoriesSection: {
+      ...DEFAULT_SITE_SETTINGS.homeStoriesSection,
+      ...(base?.homeStoriesSection || {}),
+    },
+    ceritaPage: {
+      ...DEFAULT_SITE_SETTINGS.ceritaPage,
+      ...(base?.ceritaPage || {}),
+      features:
+        Array.isArray(base?.ceritaPage?.features) &&
+        base.ceritaPage.features.length > 0
+          ? base.ceritaPage.features.map((f) => ({ ...f }))
+          : DEFAULT_SITE_SETTINGS.ceritaPage?.features || [],
+      timeline:
+        Array.isArray(base?.ceritaPage?.timeline) &&
+        base.ceritaPage.timeline.length > 0
+          ? base.ceritaPage.timeline.map((t) => ({ ...t }))
+          : DEFAULT_SITE_SETTINGS.ceritaPage?.timeline || [],
+    },
+    petaPage: {
+      ...DEFAULT_SITE_SETTINGS.petaPage,
+      ...(base?.petaPage || {}),
+      infoCards:
+        Array.isArray(base?.petaPage?.infoCards) &&
+        base.petaPage.infoCards.length > 0
+          ? base.petaPage.infoCards.map((c) => ({ ...c }))
+          : DEFAULT_SITE_SETTINGS.petaPage?.infoCards || [],
+    },
+    productsPage: {
+      ...DEFAULT_SITE_SETTINGS.productsPage,
+      ...(base?.productsPage || {}),
+    },
+    partnerLogos:
+      Array.isArray(base?.partnerLogos) && base.partnerLogos.length > 0
+        ? base.partnerLogos.map((l) => ({ ...l }))
+        : DEFAULT_SITE_SETTINGS.partnerLogos || [],
     footer: {
       ...DEFAULT_SITE_SETTINGS.footer,
       ...(base?.footer || {}),
@@ -263,6 +298,8 @@ async function syncFolderImagesToSettings(
     leftBannerImg,
     rightBannerImg,
     logoImg,
+    ceritaHeroImg,
+    petaQgisImg,
   ] = await Promise.all([
     Promise.all(
       merged.hero.slides.map((slide, idx) =>
@@ -279,6 +316,8 @@ async function syncFolderImagesToSettings(
     getLatestFolderImageUrl("03-split-banner/banner-kiri"),
     getLatestFolderImageUrl("03-split-banner/banner-kanan"),
     getLatestFolderImageUrl("04-header-logo/logo-utama"),
+    getLatestFolderImageUrl("07-cerita-kopi/hero-sampul"),
+    getLatestFolderImageUrl("06-peta-kebun/peta-qgis"),
   ]);
 
   slideImages.forEach((imgUrl, idx) => {
@@ -301,6 +340,12 @@ async function syncFolderImagesToSettings(
   }
   if (logoImg) {
     merged.header.logoUrl = logoImg;
+  }
+  if (ceritaHeroImg && merged.ceritaPage) {
+    merged.ceritaPage.heroImage = ceritaHeroImg;
+  }
+  if (petaQgisImg && merged.petaPage) {
+    merged.petaPage.qgisMapImage = petaQgisImg;
   }
 
   return merged;
@@ -420,6 +465,32 @@ export async function PUT(req: NextRequest) {
         rawPayload.header.logoUrl
       );
       if (logoConv) rawPayload.header.logoUrl = logoConv;
+    }
+    if (rawPayload.ceritaPage?.heroImage) {
+      const ceritaConv = await uploadBase64ToFolderIfPresent(
+        "07-cerita-kopi/hero-sampul",
+        rawPayload.ceritaPage.heroImage
+      );
+      if (ceritaConv) rawPayload.ceritaPage.heroImage = ceritaConv;
+    }
+    if (rawPayload.petaPage?.qgisMapImage) {
+      const petaConv = await uploadBase64ToFolderIfPresent(
+        "06-peta-kebun/peta-qgis",
+        rawPayload.petaPage.qgisMapImage
+      );
+      if (petaConv) rawPayload.petaPage.qgisMapImage = petaConv;
+    }
+    if (Array.isArray(rawPayload.partnerLogos)) {
+      for (let i = 0; i < rawPayload.partnerLogos.length; i++) {
+        const item = rawPayload.partnerLogos[i];
+        if (item?.src?.startsWith("data:image/")) {
+          const logoConv = await uploadBase64ToFolderIfPresent(
+            `09-mitra-logos/logo-${item.id || i + 1}`,
+            item.src
+          );
+          if (logoConv) rawPayload.partnerLogos[i].src = logoConv;
+        }
+      }
     }
 
     // Sinkronkan dengan file gambar terbaru yang ada di masing-masing sub-folder Supabase

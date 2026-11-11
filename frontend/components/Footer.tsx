@@ -10,6 +10,10 @@ export default function Footer() {
 
   const headerCfg = siteSettings.header;
   const footerCfg = siteSettings.footer;
+  const partnerLogos =
+    siteSettings.partnerLogos && siteSettings.partnerLogos.length > 0
+      ? siteSettings.partnerLogos
+      : PARTNER_LOGOS;
 
   return (
     <footer className="bg-[var(--earth-umber)] text-[var(--earth-cream)] border-t-2 border-[var(--earth-khaki)]/40">
@@ -115,18 +119,18 @@ export default function Footer() {
         <div className="pt-10 pb-8 border-b border-[var(--earth-khaki)]/25">
           <div className="text-center max-w-2xl mx-auto mb-6">
             <span className="text-[10px] font-extrabold uppercase tracking-[0.25em] text-[var(--earth-khaki)] block mb-1">
-              MAHASISWA BERDAMPAK &bull; PENGABDIAN KEPADA MASYARAKAT
+              DIKTISAINTEK BERDAMPAK &bull; PENGABDIAN KEPADA MASYARAKAT
             </span>
             <h4 className="font-heading font-black text-sm sm:text-base uppercase tracking-wider text-[var(--earth-cream)]">
               Didukung &amp; Dikolaborasikan Bersama
             </h4>
             <p className="text-xs text-[var(--earth-cream)]/75 mt-1">
-              Pengabdian Tim Universitas Negeri Semarang (UNNES) didanai oleh BIMA Kemendikbudristek &bull; Bersama Pemerintah Kabupaten Klaten dan Kelompok Tani Kopi Merapi Bumi Handayani Balerante.
+              Pengabdian Tim Universitas Negeri Semarang (UNNES) didanai oleh Ditjen Risbang melalui BIMA Kemendiktisaintek (Diktisaintek Berdampak) &bull; Bersama Pemerintah Kabupaten Klaten dan Kelompok Tani Kopi Merapi Bumi Handayani Balerante.
             </p>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 sm:gap-6 max-w-5xl mx-auto">
-            {PARTNER_LOGOS.map((p) => (
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4 sm:gap-6 max-w-5xl mx-auto items-start">
+            {partnerLogos.map((p) => (
               <div
                 key={p.id}
                 className="bg-transparent flex flex-col items-center justify-center text-center gap-2 group transition-transform duration-300 hover:scale-105"
@@ -135,14 +139,20 @@ export default function Footer() {
                   <img
                     src={p.src}
                     alt={p.name}
-                    className="max-h-full max-w-[130px] object-contain drop-shadow-[0_2px_8px_rgba(0,0,0,0.7)] group-hover:scale-105 transition-transform"
+                    className="max-h-full max-w-[120px] sm:max-w-[130px] object-contain drop-shadow-[0_2px_8px_rgba(0,0,0,0.7)] group-hover:scale-105 transition-transform"
                   />
                 </div>
                 <div className="w-full">
-                  <span className="text-[11px] font-extrabold text-[var(--earth-cream)] uppercase tracking-wide block truncate">
+                  <span
+                    className="text-[11px] font-extrabold text-[var(--earth-cream)] uppercase tracking-wide block truncate"
+                    title={p.name}
+                  >
                     {p.shortName}
                   </span>
-                  <span className="text-[10px] text-[var(--earth-khaki)] block truncate">
+                  <span
+                    className="text-[10px] text-[var(--earth-khaki)] block truncate"
+                    title={p.role}
+                  >
                     {p.role}
                   </span>
                 </div>

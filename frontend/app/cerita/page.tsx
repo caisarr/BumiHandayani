@@ -4,11 +4,14 @@ import { useState } from "react";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { useAppStore } from "@/lib/useAppStore";
-import { HARVEST_TIMELINE } from "@/lib/coffeeData";
+import { HARVEST_TIMELINE, DEFAULT_SITE_SETTINGS } from "@/lib/coffeeData";
 
 export default function CeritaKopiPage() {
   const { stories, siteSettings } = useAppStore();
   const [selectedCategory, setSelectedCategory] = useState<string>("Semua");
+
+  const ceritaCfg =
+    siteSettings.ceritaPage || DEFAULT_SITE_SETTINGS.ceritaPage;
 
   const categories = Array.from(
     new Set([
@@ -34,18 +37,18 @@ export default function CeritaKopiPage() {
       {/* 1. Relaxed Editorial Hero */}
       <section className="relative h-[420px] sm:h-[480px] flex items-end overflow-hidden bg-[var(--earth-umber)]">
         <img
-          src={siteSettings.splitBanner?.leftImage || "/intro.jpg"}
-          alt="Kebun Kopi Lereng Merapi Balerante"
+          src={ceritaCfg.heroImage || "/intro.jpg"}
+          alt={ceritaCfg.heroTitle || "Kebun Kopi Lereng Merapi Balerante"}
           className="absolute inset-0 w-full h-full object-cover opacity-65"
         />
         <div className="absolute inset-0 bg-gradient-to-t from-[var(--earth-umber)] via-[var(--earth-umber)]/40 to-transparent" />
 
         <div className="relative z-10 max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 pb-14 w-full text-center">
           <span className="text-xs font-bold uppercase tracking-[0.28em] text-[var(--earth-khaki)] block mb-3">
-            CATATAN DARI LERENG MERAPI &bull; DESA BALERANTE
+            {ceritaCfg.heroSubtitle || "CATATAN DARI LERENG MERAPI • DESA BALERANTE"}
           </span>
           <h1 className="font-heading font-black text-3xl sm:text-5xl text-[var(--earth-cream)] tracking-wide leading-tight">
-            Secangkir Cerita dari Kaki Gunung.
+            {ceritaCfg.heroTitle || "Secangkir Cerita dari Kaki Gunung."}
           </h1>
         </div>
       </section>
@@ -120,89 +123,61 @@ export default function CeritaKopiPage() {
         {/* 3. Karakter Alam, Varietas & Rasa — Conversational Editorial Flow */}
         <div className="pt-6 space-y-12">
           <div className="max-w-2xl">
-            <span className="text-xs font-extrabold uppercase tracking-[0.24em] text-[#AC8B82]">
-              TANAH, POHON &amp; RASA
+            <span className="text-xs font-extrabold uppercase tracking-[0.24em] text-[var(--earth-taupe)]">
+              {ceritaCfg.featureSubtitle || "TANAH, POHON & RASA"}
             </span>
-            <h3 className="font-heading font-bold text-2xl sm:text-3xl text-[#564C3E] mt-2">
-              Apa yang Membuat Kopi Lereng Merapi Berbeda?
+            <h3 className="font-heading font-bold text-2xl sm:text-3xl text-[var(--earth-umber)] mt-2">
+              {ceritaCfg.featureTitle || "Apa yang Membuat Kopi Lereng Merapi Berbeda?"}
             </h3>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-10 pt-2 border-t border-[#B4AD78]">
-            <div className="space-y-2">
-              <span className="text-xs font-extrabold uppercase tracking-[0.2em] text-[#8E9C57]">
-                01 / Tanah Vulkanik
-              </span>
-              <h4 className="font-heading font-bold text-lg text-[#564C3E]">
-                Ketinggian 950 – 1.250 MDPL
-              </h4>
-              <p className="text-sm text-[#564C3E]/80 leading-relaxed">
-                Abu vulkanik Gunung Merapi memperkaya unsur hara tanah secara
-                alami. Suhu malam yang dingin memperlambat pematangan buah ceri
-                kopi sehingga rasa manis alaminya lebih padat.
-              </p>
-            </div>
-
-            <div className="space-y-2">
-              <span className="text-xs font-extrabold uppercase tracking-[0.2em] text-[#AC8B82]">
-                02 / Varietas Kebun
-              </span>
-              <h4 className="font-heading font-bold text-lg text-[#564C3E]">
-                Arabika, Robusta &amp; Liberika
-              </h4>
-              <p className="text-sm text-[#564C3E]/80 leading-relaxed">
-                Kami merawat Arabika di blok lereng atas yang sejuk, Fine
-                Robusta di lereng tengah yang teduh, serta pohon-pohon Liberika
-                Nangka berdaun lebar yang beraroma khas.
-              </p>
-            </div>
-
-            <div className="space-y-2">
-              <span className="text-xs font-extrabold uppercase tracking-[0.2em] text-[#8E9C57]">
-                03 / Karakter Seduhan
-              </span>
-              <h4 className="font-heading font-bold text-lg text-[#564C3E]">
-                Manis Gula Aren &amp; Bersih
-              </h4>
-              <p className="text-sm text-[#564C3E]/80 leading-relaxed">
-                Hasil akhirnya adalah cangkir kopi dengan keasaman buah yang
-                lembut, manis menyerupai gula merah dan karamel, serta{" "}
-                <em>aftertaste</em> cokelat yang nyaman.
-              </p>
-            </div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-10 pt-2 border-t border-[var(--earth-khaki)]">
+            {(ceritaCfg.features || []).map((feat, fIdx) => (
+              <div key={fIdx} className="space-y-2">
+                <span className={`text-xs font-extrabold uppercase tracking-[0.2em] ${fIdx % 2 === 0 ? "text-[var(--earth-olive)]" : "text-[var(--earth-taupe)]"}`}>
+                  {feat.step}
+                </span>
+                <h4 className="font-heading font-bold text-lg text-[var(--earth-umber)]">
+                  {feat.title}
+                </h4>
+                <p className="text-sm text-[var(--earth-umber)]/80 leading-relaxed">
+                  {feat.desc}
+                </p>
+              </div>
+            ))}
           </div>
         </div>
       </section>
 
       {/* 4. Proses Panen — Flowing Vertical Storyline on Soft Warm Surface */}
-      <section className="bg-[#EFECE1] py-20 sm:py-24 border-y border-[#B4AD78]">
+      <section className="bg-black/[0.04] py-20 sm:py-24 border-y border-[var(--earth-khaki)]">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="mb-14">
-            <span className="text-xs font-extrabold uppercase tracking-[0.24em] text-[#8E9C57]">
-              DARI POHON HINGGA KE CANGKIR
+            <span className="text-xs font-extrabold uppercase tracking-[0.24em] text-[var(--earth-olive)]">
+              {ceritaCfg.timelineSubtitle || "DARI POHON HINGGA KE CANGKIR"}
             </span>
-            <h2 className="font-heading font-bold text-2xl sm:text-4xl text-[#564C3E] mt-2">
-              Perjalanan Panjang Sebutir Kopi
+            <h2 className="font-heading font-bold text-2xl sm:text-4xl text-[var(--earth-umber)] mt-2">
+              {ceritaCfg.timelineTitle || "Perjalanan Panjang Sebutir Kopi"}
             </h2>
-            <p className="text-sm sm:text-base text-[#564C3E]/80 mt-2 max-w-xl">
-              Tidak ada jalan pintas. Setiap panen melewati tangan-tangan
-              sabar petani kami melalui enam tahapan alami.
+            <p className="text-sm sm:text-base text-[var(--earth-umber)]/80 mt-2 max-w-xl">
+              {ceritaCfg.timelineDesc ||
+                "Tidak ada jalan pintas. Setiap panen melewati tangan-tangan sabar petani kami melalui enam tahapan alami."}
             </p>
           </div>
 
-          <div className="relative border-l-2 border-[#B4AD78] ml-3 sm:ml-6 pl-8 sm:pl-12 space-y-12">
-            {HARVEST_TIMELINE.map((item) => (
+          <div className="relative border-l-2 border-[var(--earth-khaki)] ml-3 sm:ml-6 pl-8 sm:pl-12 space-y-12">
+            {(ceritaCfg.timeline || HARVEST_TIMELINE).map((item) => (
               <div key={item.step} className="relative group">
                 {/* Timeline Dot */}
-                <span className="absolute -left-[41px] sm:-left-[57px] top-1 w-4 h-4 rounded-full bg-[#8E9C57] ring-4 ring-[#EFECE1]" />
+                <span className="absolute -left-[41px] sm:-left-[57px] top-1 w-4 h-4 rounded-full bg-[var(--earth-olive)] ring-4 ring-[var(--earth-cream)]" />
 
-                <span className="text-xs font-extrabold uppercase tracking-[0.2em] text-[#AC8B82]">
+                <span className="text-xs font-extrabold uppercase tracking-[0.2em] text-[var(--earth-taupe)]">
                   Tahap 0{item.step} &mdash; {item.subtitle}
                 </span>
-                <h3 className="font-heading font-bold text-xl text-[#564C3E] mt-1">
+                <h3 className="font-heading font-bold text-xl text-[var(--earth-umber)] mt-1">
                   {item.title}
                 </h3>
-                <p className="text-sm sm:text-base text-[#564C3E]/80 leading-relaxed mt-1.5 max-w-2xl">
+                <p className="text-sm sm:text-base text-[var(--earth-umber)]/80 leading-relaxed mt-1.5 max-w-2xl">
                   {item.desc}
                 </p>
               </div>
@@ -213,12 +188,12 @@ export default function CeritaKopiPage() {
 
       {/* 5. Catatan & Artikel Lainnya — Clean, Unboxed Journal Style */}
       <section className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-20 sm:py-24">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-8 border-b border-[#B4AD78]">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-8 border-b border-[var(--earth-khaki)]">
           <div>
-            <span className="text-xs font-extrabold uppercase tracking-[0.24em] text-[#AC8B82]">
+            <span className="text-xs font-extrabold uppercase tracking-[0.24em] text-[var(--earth-taupe)]">
               JURNAL KEBUN
             </span>
-            <h2 className="font-heading font-bold text-2xl sm:text-3xl text-[#564C3E] mt-1">
+            <h2 className="font-heading font-bold text-2xl sm:text-3xl text-[var(--earth-umber)] mt-1">
               Catatan &amp; Tulisan Lainnya
             </h2>
           </div>
@@ -231,8 +206,8 @@ export default function CeritaKopiPage() {
                 onClick={() => setSelectedCategory(cat)}
                 className={`text-xs font-extrabold uppercase tracking-[0.16em] pb-1 transition-all cursor-pointer ${
                   selectedCategory === cat
-                    ? "text-[#8E9C57] border-b-2 border-[#8E9C57]"
-                    : "text-[#564C3E]/60 hover:text-[#564C3E]"
+                    ? "text-[var(--earth-olive)] border-b-2 border-[var(--earth-olive)]"
+                    : "text-[var(--earth-umber)]/60 hover:text-[var(--earth-umber)]"
                 }`}
               >
                 {cat}
@@ -241,14 +216,14 @@ export default function CeritaKopiPage() {
           </div>
         </div>
 
-        <div className="divide-y divide-[#B4AD78]/60">
+        <div className="divide-y divide-[var(--earth-khaki)]/60">
           {filteredStories.map((story) => (
             <article
               key={story.id}
               id={`cerita-${story.id}`}
               className="py-12 grid grid-cols-1 md:grid-cols-12 gap-8 items-start group scroll-mt-28"
             >
-              <div className="md:col-span-5 rounded-2xl overflow-hidden aspect-[4/3] bg-[#EFECE1] shadow-sm border border-[#B4AD78]/40">
+              <div className="md:col-span-5 rounded-2xl overflow-hidden aspect-[4/3] bg-black/10 shadow-sm border border-[var(--earth-khaki)]/40">
                 <img
                   src={story.thumbnail || "/hero.jpg"}
                   alt={story.judul}
@@ -292,12 +267,13 @@ export default function CeritaKopiPage() {
         </div>
 
         {/* Simple Bottom Invite */}
-        <div className="mt-12 pt-12 border-t border-[#B4AD78] flex flex-col sm:flex-row items-center justify-between gap-6">
-          <p className="text-sm sm:text-base text-[#564C3E]/85">
-            Ingin mencicipi langsung hasil panen dari kebun Balerante?
+        <div className="mt-12 pt-12 border-t border-[var(--earth-khaki)] flex flex-col sm:flex-row items-center justify-between gap-6">
+          <p className="text-sm sm:text-base text-[var(--earth-umber)]/85">
+            {ceritaCfg.bottomInviteText ||
+              "Ingin mencicipi langsung hasil panen dari kebun Balerante?"}
           </p>
           <Link href="/products" className="btn-ssg shrink-0">
-            Lihat Katalog Kopi
+            {ceritaCfg.bottomInviteButtonText || "Lihat Katalog Kopi"}
             <ArrowRight className="w-4 h-4" />
           </Link>
         </div>

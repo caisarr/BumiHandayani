@@ -541,6 +541,51 @@ export interface SiteLayoutConfig {
     rightCtaText: string;
     rightCtaHref: string;
   };
+  homeStoriesSection: {
+    badge: string;
+    title: string;
+    allProductsButtonText: string;
+  };
+  ceritaPage: {
+    heroSubtitle: string;
+    heroTitle: string;
+    heroImage: string;
+    featureSubtitle: string;
+    featureTitle: string;
+    features: {
+      step: string;
+      title: string;
+      desc: string;
+    }[];
+    timelineSubtitle: string;
+    timelineTitle: string;
+    timelineDesc: string;
+    timeline: {
+      step: number;
+      subtitle: string;
+      title: string;
+      desc: string;
+    }[];
+    bottomInviteText: string;
+    bottomInviteButtonText: string;
+  };
+  petaPage: {
+    badge: string;
+    title: string;
+    description: string;
+    infoCards: {
+      title: string;
+      desc: string;
+    }[];
+    qgisMapTitle: string;
+    qgisMapImage: string;
+  };
+  productsPage: {
+    badge: string;
+    title: string;
+    description: string;
+  };
+  partnerLogos: PartnerLogoItem[];
   footer: {
     description: string;
     address: string;
@@ -550,6 +595,59 @@ export interface SiteLayoutConfig {
   whatsappDefaultMessage: string;
   updatedAt?: number;
 }
+
+export interface PartnerLogoItem {
+  id: string;
+  name: string;
+  shortName: string;
+  role: string;
+  src: string;
+}
+
+export const PARTNER_LOGOS: PartnerLogoItem[] = [
+  {
+    id: "diktisaintek",
+    name: "Diktisaintek Berdampak",
+    shortName: "Diktisaintek",
+    role: "Kemendiktisaintek RI",
+    src: "/logos/logo-diktisaintek-berdampak.webp",
+  },
+  {
+    id: "ditjen-risbang",
+    name: "Direktorat Jenderal Riset dan Pengembangan",
+    shortName: "Ditjen Risbang",
+    role: "Kemendiktisaintek RI",
+    src: "/logos/logo-ditjen-risbang.webp",
+  },
+  {
+    id: "bima",
+    name: "BIMA Kemendiktisaintek",
+    shortName: "BiMA",
+    role: "Basis Riset & Pengabdian",
+    src: "/logos/logo-bima.png",
+  },
+  {
+    id: "mahasiswa-berdampak",
+    name: "Mahasiswa Berdampak",
+    shortName: "Mahasiswa Berdampak",
+    role: "Kemendiktisaintek RI",
+    src: "/logos/logo-kampus-merdeka.png",
+  },
+  {
+    id: "unnes",
+    name: "Universitas Negeri Semarang",
+    shortName: "UNNES",
+    role: "Tim Pengabdian Masyarakat",
+    src: "/logos/logo-unnes.png",
+  },
+  {
+    id: "klaten",
+    name: "Pemerintah Kabupaten Klaten",
+    shortName: "Kab. Klaten",
+    role: "Pemerintah Daerah Balerante",
+    src: "/logos/logo-klaten.png",
+  },
+];
 
 export const DEFAULT_SITE_SETTINGS: SiteLayoutConfig = {
   themePreset: "merapi_olive",
@@ -655,6 +753,72 @@ export const DEFAULT_SITE_SETTINGS: SiteLayoutConfig = {
     rightCtaText: "Buka Peta Kebun",
     rightCtaHref: "/peta",
   },
+  homeStoriesSection: {
+    badge: "JOURNAL & STORIES",
+    title: "Cerita Kopi",
+    allProductsButtonText: "Lihat Semua Kopi",
+  },
+  ceritaPage: {
+    heroSubtitle: "CATATAN DARI LERENG MERAPI • DESA BALERANTE",
+    heroTitle: "Secangkir Cerita dari Kaki Gunung.",
+    heroImage: "/intro.jpg",
+    featureSubtitle: "TANAH, POHON & RASA",
+    featureTitle: "Apa yang Membuat Kopi Lereng Merapi Berbeda?",
+    features: [
+      {
+        step: "01 / Tanah Vulkanik",
+        title: "Ketinggian 950 – 1.250 MDPL",
+        desc: "Abu vulkanik Gunung Merapi memperkaya unsur hara tanah secara alami. Suhu malam yang dingin memperlambat pematangan buah ceri kopi sehingga rasa manis alaminya lebih padat.",
+      },
+      {
+        step: "02 / Varietas Kebun",
+        title: "Arabika, Robusta & Liberika",
+        desc: "Kami merawat Arabika di blok lereng atas yang sejuk, Fine Robusta di lereng tengah yang teduh, serta pohon-pohon Liberika Nangka berdaun lebar yang beraroma khas.",
+      },
+      {
+        step: "03 / Karakter Seduhan",
+        title: "Manis Gula Aren & Bersih",
+        desc: "Hasil akhirnya adalah cangkir kopi dengan keasaman buah yang lembut, manis menyerupai gula merah dan karamel, serta aftertaste cokelat yang nyaman.",
+      },
+    ],
+    timelineSubtitle: "DARI POHON HINGGA KE CANGKIR",
+    timelineTitle: "Perjalanan Panjang Sebutir Kopi",
+    timelineDesc:
+      "Tidak ada jalan pintas. Setiap panen melewati tangan-tangan sabar petani kami melalui enam tahapan alami.",
+    timeline: HARVEST_TIMELINE.map((item) => ({ ...item })),
+    bottomInviteText:
+      "Ingin mencicipi langsung hasil panen dari kebun Balerante?",
+    bottomInviteButtonText: "Lihat Katalog Kopi",
+  },
+  petaPage: {
+    badge: "WEBGIS KESESUAIAN LAHAN • DESA BALERANTE • LERENG MERAPI",
+    title: "Peta Kesesuaian Lahan Kopi Balerante",
+    description:
+      "WebGIS interaktif berbasis spasial untuk memetakan kesesuaian komoditas kopi (Arabika, Robusta, Liberika) di lereng selatan Gunung Merapi, Desa Balerante, Kemalang, Klaten.",
+    infoCards: [
+      {
+        title: "Ketinggian & Mikroklimat",
+        desc: "Ketinggian 950 – 1.250 mdpl sangat ideal untuk Arabika Specialty dengan suhu sejuk 16–22°C.",
+      },
+      {
+        title: "Kemiringan Lereng & Drainase",
+        desc: "Topografi lereng vulkanik 15–30% menjamin sirkulasi air tanah alami tanpa genangan merusak perakaran.",
+      },
+      {
+        title: "Curah Hujan & Vulkanik",
+        desc: "Abu vulkanik kaya fosfor dan kalium berpadu curah hujan tahunan 2.000–2.800 mm/tahun.",
+      },
+    ],
+    qgisMapTitle: "Peta Referensi Kesesuaian Lahan Balerante (QGIS)",
+    qgisMapImage: "/peta-kesesuaian-lahan-balerante.jpg",
+  },
+  productsPage: {
+    badge: "KATALOG & BELANJA KOPI",
+    title: "Koleksi Kopi Pilihan Petani Balerante",
+    description:
+      "Biji kopi sangrai (roast bean) dan bubuk segar hasil petik merah petani lereng vulkanik Gunung Merapi, Desa Balerante, Klaten.",
+  },
+  partnerLogos: PARTNER_LOGOS.map((item) => ({ ...item })),
   footer: {
     description:
       "Biji kopi sangrai (roastbean) dan bubuk segar hasil petik merah petani lereng vulkanik Gunung Merapi, Desa Balerante, Kec. Kemalang, Kab. Klaten.",
@@ -665,49 +829,3 @@ export const DEFAULT_SITE_SETTINGS: SiteLayoutConfig = {
   whatsappDefaultMessage:
     "Halo Kelompok Petani Kopi Merapi Bumi Handayani Balerante, saya tertarik memesan kopi.",
 };
-
-export interface PartnerLogoItem {
-  id: string;
-  name: string;
-  shortName: string;
-  role: string;
-  src: string;
-}
-
-export const PARTNER_LOGOS: PartnerLogoItem[] = [
-  {
-    id: "cerita-balerante",
-    name: "Cerita Balerante",
-    shortName: "Cerita Balerante",
-    role: "Tim Mahasiswa Berdampak UNNES",
-    src: "/logos/logo-cerita-balerante.png",
-  },
-  {
-    id: "klaten",
-    name: "Pemerintah Kabupaten Klaten",
-    shortName: "Kab. Klaten",
-    role: "Pemerintah Daerah Balerante",
-    src: "/logos/logo-klaten.png",
-  },
-  {
-    id: "unnes",
-    name: "Universitas Negeri Semarang",
-    shortName: "UNNES",
-    role: "Tim Pengabdian Masyarakat",
-    src: "/logos/logo-unnes.png",
-  },
-  {
-    id: "bima",
-    name: "BIMA Kemendikbudristek",
-    shortName: "BiMA",
-    role: "Basis Informasi Riset & Pengabdian",
-    src: "/logos/logo-bima.png",
-  },
-  {
-    id: "kampus-merdeka",
-    name: "Kampus Merdeka",
-    shortName: "Mahasiswa Berdampak",
-    role: "Kemendikbudristek RI",
-    src: "/logos/logo-kampus-merdeka.png",
-  },
-];

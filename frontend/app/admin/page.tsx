@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useMemo } from "react";
 import Link from "next/link";
 import {
   ShieldCheck,
@@ -27,6 +27,7 @@ import {
   Sparkles,
   Star,
   X,
+  Compass,
 } from "lucide-react";
 import { useAppStore } from "@/lib/useAppStore";
 import {
@@ -36,6 +37,9 @@ import {
   StoryItem,
   Seller,
   SiteLayoutConfig,
+  PARTNER_LOGOS,
+  PartnerLogoItem,
+  DEFAULT_SITE_SETTINGS,
 } from "@/lib/coffeeData";
 
 type AdminTab =
@@ -114,6 +118,25 @@ export default function AdminDashboardPage() {
     draftLayoutRef.current = siteSettings;
     setDraftLayoutState(siteSettings);
   }, [siteSettings]);
+
+  // Deteksi perubahan belum tersimpan untuk melindungi petani dari kehilangan ketikan/pengaturan
+  const isDirty = useMemo(() => {
+    try {
+      return JSON.stringify(draftLayout) !== JSON.stringify(siteSettings);
+    } catch {
+      return false;
+    }
+  }, [draftLayout, siteSettings]);
+
+  useEffect(() => {
+    if (!isDirty) return;
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", handleBeforeUnload);
+    return () => window.removeEventListener("beforeunload", handleBeforeUnload);
+  }, [isDirty]);
 
   const saveLayoutSegment = async (
     segmentKey: string,
@@ -726,7 +749,15 @@ export default function AdminDashboardPage() {
               <div className="flex flex-wrap items-center gap-2.5 shrink-0">
                 <button
                   type="button"
-                  onClick={resetSiteSettings}
+                  onClick={() => {
+                    if (
+                      window.confirm(
+                        "PERINGATAN: Semua pengaturan tampilan (banner, foto, teks, tema, logo) akan dikembalikan ke bawaan awal dan TIDAK BISA dibatalkan.\n\nYakin ingin reset?"
+                      )
+                    ) {
+                      resetSiteSettings();
+                    }
+                  }}
                   className="px-4 py-2.5 rounded-xl bg-black/30 hover:bg-black/50 border border-[var(--earth-khaki)]/50 text-[var(--earth-cream)] text-xs font-extrabold uppercase tracking-wider flex items-center gap-1.5 cursor-pointer"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
@@ -2452,6 +2483,44 @@ export default function AdminDashboardPage() {
                     />
                   </div>
 
+                  {/* Pratinjau 6 Logo Kolaborasi Mitra & Kelembagaan */}
+                  <div className="p-3.5 rounded-xl bg-black/20 border border-[var(--earth-khaki)]/30 space-y-2">
+                    <div className="flex flex-wrap items-center justify-between gap-1">
+                      <span className="text-[10px] font-extrabold uppercase tracking-wider text-[var(--earth-khaki)] block">
+                        🏛️ 6 Logo Kolaborasi Mitra &amp; Kelembagaan
+                      </span>
+                      <span className="text-[10px] text-[var(--earth-cream)]/70">
+                        Aktif di Hero Beranda &amp; Footer Global
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 pt-1">
+                      {PARTNER_LOGOS.map((p) => (
+                        <div
+                          key={p.id}
+                          className="p-2 rounded-lg bg-black/30 border border-white/10 flex flex-col items-center justify-center text-center gap-1.5"
+                        >
+                          <img
+                            src={p.src}
+                            alt={p.name}
+                            className="h-8 max-w-[80px] object-contain drop-shadow"
+                          />
+                          <span
+                            className="text-[9px] font-bold text-[var(--earth-cream)] truncate w-full"
+                            title={p.name}
+                          >
+                            {p.shortName}
+                          </span>
+                          <span
+                            className="text-[8px] text-[var(--earth-khaki)]/80 truncate w-full"
+                            title={p.role}
+                          >
+                            {p.role}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
                   <button
                     type="button"
                     onClick={() =>
@@ -2980,7 +3049,15 @@ export default function AdminDashboardPage() {
                       <Edit3 className="w-4 h-4" />
                     </button>
                     <button
-                      onClick={() => deleteProduct(p.id)}
+                      onClick={() => {
+                        if (
+                          window.confirm(
+                            `Hapus produk "${p.nama}"?\n\nProduk akan hilang dari website dan tidak bisa dikembalikan.`
+                          )
+                        ) {
+                          deleteProduct(p.id);
+                        }
+                      }}
                       className="p-2.5 rounded-xl bg-[var(--earth-taupe)] border border-[var(--earth-khaki)] text-white cursor-pointer"
                       title="Hapus Produk"
                     >
@@ -3411,7 +3488,15 @@ export default function AdminDashboardPage() {
                       <Edit3 className="w-4 h-4" />
                     </button>
                     <button
-                      onClick={() => deleteLocation(l.id)}
+                      onClick={() => {
+                        if (
+                          window.confirm(
+                            "Hapus titik kebun ini dari peta?\n\nData lokasi tidak bisa dikembalikan."
+                          )
+                        ) {
+                          deleteLocation(l.id);
+                        }
+                      }}
                       className="p-2.5 rounded-xl bg-[var(--earth-taupe)] border border-[var(--earth-khaki)] text-white cursor-pointer"
                       title="Hapus Lokasi"
                     >
@@ -3764,7 +3849,15 @@ export default function AdminDashboardPage() {
                       <Edit3 className="w-4 h-4" />
                     </button>
                     <button
-                      onClick={() => deleteStory(s.id)}
+                      onClick={() => {
+                        if (
+                          window.confirm(
+                            `Hapus cerita "${s.judul}"?\n\nTulisan tidak bisa dikembalikan.`
+                          )
+                        ) {
+                          deleteStory(s.id);
+                        }
+                      }}
                       className="p-2.5 rounded-xl bg-[var(--earth-taupe)] border border-[var(--earth-khaki)] text-white cursor-pointer"
                       title="Hapus Cerita"
                     >
@@ -4123,7 +4216,15 @@ export default function AdminDashboardPage() {
                       </button>
                       {sellers.length > 1 && (
                         <button
-                          onClick={() => deleteSeller(s.id)}
+                          onClick={() => {
+                            if (
+                              window.confirm(
+                                `Hapus kontak WhatsApp "${s.nama}"?\n\nPembeli tidak akan bisa menghubungi nomor ini lagi dari website.`
+                              )
+                            ) {
+                              deleteSeller(s.id);
+                            }
+                          }}
                           className="p-2.5 rounded-xl bg-[var(--earth-taupe)] text-white cursor-pointer"
                           title="Hapus Kontak WA"
                         >
