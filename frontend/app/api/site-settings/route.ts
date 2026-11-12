@@ -300,6 +300,7 @@ async function syncFolderImagesToSettings(
     logoImg,
     ceritaHeroImg,
     petaQgisImg,
+    partnerLogoImages,
   ] = await Promise.all([
     Promise.all(
       merged.hero.slides.map((slide, idx) =>
@@ -318,6 +319,11 @@ async function syncFolderImagesToSettings(
     getLatestFolderImageUrl("04-header-logo/logo-utama"),
     getLatestFolderImageUrl("07-cerita-kopi/hero-sampul"),
     getLatestFolderImageUrl("06-peta-kebun/peta-qgis"),
+    Promise.all(
+      merged.partnerLogos.map((logo, idx) =>
+        getLatestFolderImageUrl(`09-mitra-logos/logo-${logo.id || idx + 1}`)
+      )
+    ),
   ]);
 
   slideImages.forEach((imgUrl, idx) => {
@@ -347,6 +353,12 @@ async function syncFolderImagesToSettings(
   if (petaQgisImg && merged.petaPage) {
     merged.petaPage.qgisMapImage = petaQgisImg;
   }
+
+  partnerLogoImages.forEach((imgUrl, idx) => {
+    if (imgUrl && merged.partnerLogos[idx]) {
+      merged.partnerLogos[idx].src = imgUrl;
+    }
+  });
 
   return merged;
 }

@@ -2494,7 +2494,10 @@ export default function AdminDashboardPage() {
                       </span>
                     </div>
                     <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 pt-1">
-                      {PARTNER_LOGOS.map((p) => (
+                      {(draftLayout.partnerLogos && draftLayout.partnerLogos.length > 0
+                        ? draftLayout.partnerLogos
+                        : PARTNER_LOGOS
+                      ).map((p) => (
                         <div
                           key={p.id}
                           className="p-2 rounded-lg bg-black/30 border border-white/10 flex flex-col items-center justify-center text-center gap-1.5"

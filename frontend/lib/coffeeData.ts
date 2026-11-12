@@ -631,7 +631,7 @@ export const PARTNER_LOGOS: PartnerLogoItem[] = [
     name: "Mahasiswa Berdampak",
     shortName: "Mahasiswa Berdampak",
     role: "Kemendiktisaintek RI",
-    src: "/logos/logo-kampus-merdeka.png",
+    src: "/logos/logo-mahasiswa-berdampak.png",
   },
   {
     id: "unnes",
